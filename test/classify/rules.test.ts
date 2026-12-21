@@ -58,6 +58,29 @@ describe('PATH_SEPARATOR', () => {
   });
 });
 
+describe('PATH_SEPARATOR inside a URL, URI or IRI', () => {
+  const IRI = 'InvalidIriError: Invalid IRI-reference: ./src\\bundle\\file-schemas\\main.schema.json \u2014 "\\\\" isn\'t allowed in a path, at 5';
+  test('positive: the real json-schema InvalidIriError, evidence is the backslash token', () => {
+    expectClass({ message: IRI }, 'PATH_SEPARATOR', 'path-separator-url', './src\\bundle\\file-schemas\\main.schema.json');
+  });
+  test('positive: Node ERR_INVALID_URL and Invalid URL', () => {
+    expectClass({ message: 'TypeError [ERR_INVALID_URL]: Invalid URL: file://C:\\work\\a.json' }, 'PATH_SEPARATOR', 'path-separator-url');
+    expectClass({ message: 'Invalid URL "..\\lib\\x.js"' }, 'PATH_SEPARATOR', 'path-separator-url', '..\\lib\\x.js');
+  });
+  test('positive: the phrase "isn\'t allowed in a path" alone names the problem', () => {
+    expectClass({ message: "bad ref a\\b.json: '\\\\' isn't allowed in a path" }, 'PATH_SEPARATOR', 'path-separator-url', 'a\\b.json:');
+  });
+  test('negative: an invalid URL without a backslash path stays OTHER', () => {
+    expectClass({ message: 'Invalid URL: not a url' }, 'OTHER', 'none');
+  });
+  test('negative: a backslash path without an invalid-URL phrase stays OTHER', () => {
+    expectClass({ message: 'cannot open src\\lib\\a.js' }, 'OTHER', 'none');
+  });
+  test('negative: the backslash path only in the stack does not count', () => {
+    expectClass({ message: 'Invalid URL', stack: '    at load (C:\\work\\src\\a.js:1:1)' }, 'OTHER', 'none');
+  });
+});
+
 describe('LINE_ENDINGS', () => {
   test('positive: CRLF versus LF', () => {
     expectClass({ message: 'not equal', expected: 'a\nb\n', actual: 'a\r\nb\r\n' }, 'LINE_ENDINGS', 'line-endings-diff', '\r\n');
@@ -67,6 +90,14 @@ describe('LINE_ENDINGS', () => {
   });
   test('positive: escaped \\r\\n in an assertion diff', () => {
     expectClass({ message: "+ 'a\\r\\nb'" }, 'LINE_ENDINGS', 'line-endings-cr', '\\r\\n');
+  });
+  test('positive: expected and actual differ only by a printed \\r escape (Mocha, util.inspect)', () => {
+    const expected = '[\n  "one"\n  "two"\n]';
+    const actual = '[\n  "one\\r"\n  "two"\n]';
+    expectClass({ message: 'not equal', expected, actual }, 'LINE_ENDINGS', 'line-endings-escaped-cr', '\\r');
+  });
+  test('negative: a \\r that starts a path segment is not a carriage return', () => {
+    expectClass({ message: 'x', expected: 'src\\repo', actual: 'srcepo' }, 'OTHER');
   });
   test('negative: LF only and equal text', () => {
     expectClass({ message: 'not equal', expected: 'a\nb', actual: 'a\nb' }, 'OTHER');

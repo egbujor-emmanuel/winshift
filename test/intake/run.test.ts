@@ -101,6 +101,23 @@ describe('runIntake with fake runner packages', () => {
     assert.equal(result.evidence.reportPath, join(dir, 'run', 'reporter.json'));
   });
 
+  test('Mocha JSON: the real fixture comes back with its exact totals and classes', async () => {
+    const dir = await project('mocha');
+    await copyFile(new URL('mocha-sample.json', FIXTURES), join(dir, 'fixture.json'));
+    const source = [
+      "import { copyFileSync } from 'node:fs';",
+      "const out = process.argv.find((arg) => arg.startsWith('output=')).slice('output='.length);",
+      "copyFileSync(new URL('../../fixture.json', import.meta.url), out);",
+      'process.exit(2);',
+    ].join('\n');
+    await fakeRunner(dir, 'mocha', source);
+    const result = completed(await runIntake(dir, join(dir, 'run'), OPTIONS));
+    assert.equal(result.runner, 'mocha');
+    assert.deepEqual([result.totals.total, result.totals.passed, result.totals.failed, result.totals.skipped], [3, 1, 2, 0]);
+    assert.deepEqual(result.failures.map((failure) => failure.classification.cls), ['PATH_SEPARATOR', 'LINE_ENDINGS']);
+    assert.equal(result.evidence.reportPath, join(dir, 'run', 'reporter.json'));
+  });
+
   test('AVA TAP: the real fixture comes back as five failures', async () => {
     const dir = await project('xo && ava');
     await copyFile(new URL('ava-trash-cli.tap', FIXTURES), join(dir, 'fixture.tap'));
@@ -169,9 +186,8 @@ describe('runIntake without a runnable project', () => {
     const result = await runIntake(notInstalled, join(notInstalled, 'run'), OPTIONS);
     assert.ok(result.status === 'unsupported' && result.reason === 'runner-not-installed');
     const mocha = await project('mocha');
-    await fakeRunner(mocha, 'mocha', '');
     const mochaResult = await runIntake(mocha, join(mocha, 'run'), OPTIONS);
-    assert.ok(mochaResult.status === 'unsupported' && mochaResult.reason === 'runner-not-supported');
+    assert.ok(mochaResult.status === 'unsupported' && mochaResult.reason === 'runner-not-installed');
   });
 
   test('invalid arguments throw a clear TypeError', async () => {

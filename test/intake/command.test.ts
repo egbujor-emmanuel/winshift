@@ -79,7 +79,27 @@ describe('buildCommand', () => {
     for (const text of [command.file, ...command.args]) assert.ok(!/\.cmd$|npx|cmd\.exe/i.test(text), text);
   });
 
-  test('typed failures: not installed, no bin, bin outside the package, bin missing, mocha', async () => {
+  test('mocha: --reporter json with --reporter-option output=<file>, resolved through its bin', async () => {
+    const project = await tempDir();
+    await installRunner(project, 'mocha', { mocha: './bin/mocha.js', _mocha: './bin/_mocha' }, 'unused.js');
+    await mkdir(join(project, 'node_modules', 'mocha', 'bin'), { recursive: true });
+    await writeFile(join(project, 'node_modules', 'mocha', 'bin', 'mocha.js'), '');
+    const run = join(project, 'run');
+    const command = ok(await buildCommand({ runner: 'mocha', testPaths: [] }, project, run, OPTIONS));
+    const outputFile = resolve(run, 'reporter.json');
+    assert.equal(command.file, process.execPath);
+    assert.deepEqual(command.args, [join(project, 'node_modules', 'mocha', 'bin', 'mocha.js'), '--reporter', 'json', '--reporter-option', `output=${outputFile}`]);
+    assert.deepEqual(command.report, { kind: 'file', format: 'json', path: outputFile });
+  });
+
+  test('mocha: a comma in the run directory is refused, Mocha would cut the option there', async () => {
+    const project = await tempDir();
+    await installRunner(project, 'mocha', { mocha: 'cli.js' });
+    const result = await buildCommand({ runner: 'mocha', testPaths: [] }, project, join(project, 'a,b'), OPTIONS);
+    assert.ok(!result.ok && result.reason === 'runner-not-supported' && result.detail.includes('comma'));
+  });
+
+  test('typed failures: not installed, no bin, bin outside the package, bin missing', async () => {
     const project = await tempDir();
     const run = join(project, 'run');
     const detail = async (runner: RunnerKind): Promise<string> => {
@@ -94,7 +114,7 @@ describe('buildCommand', () => {
     assert.equal(await detail('vitest'), 'invalid-runner-package');
     await installRunner(project, 'ava', 'missing.js');
     assert.equal(await detail('ava'), 'invalid-runner-package');
-    assert.equal(await detail('mocha'), 'runner-not-supported');
+    assert.equal(await detail('mocha'), 'runner-not-installed');
   });
 
   test('finds the runner in a parent node_modules (monorepo hoisting)', async () => {

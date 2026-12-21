@@ -56,6 +56,25 @@ describe('adversarial input stays linear (SonarQube typescript:S8786)', () => {
     expectFast({ message: 'x', expected, actual }, 'late backslash');
   });
 
+  test('path-separator-url: 50k characters of the trigger phrase with no backslash path', () => {
+    expectFast({ message: 'Invalid URL '.repeat(SIZE / 12) }, 'url phrase repeated');
+  });
+
+  test('path-separator-url: the phrase, then 12,500 distinct backslash tokens', () => {
+    const tokens = Array.from({ length: SIZE / 4 }, (_, i) => `a\\${i}`).join(' ');
+    expectFast({ message: `Invalid IRI ${tokens}` }, 'url with many tokens');
+  });
+
+  test('path-separator-url: the phrase, then one 50k token of backslash runs', () => {
+    expectFast({ message: `InvalidIriError ${'a\\\\'.repeat(SIZE / 3)}.` }, 'url with one long token');
+  });
+
+  test('line-endings-escaped-cr: 50k characters of `\\r` escapes on each side', () => {
+    const expected = 'a'.repeat(SIZE);
+    expectFast({ message: 'x', expected, actual: `${'\\r'.repeat(SIZE / 2)}${expected}` }, 'escaped cr');
+    expectFast({ message: 'x', expected: '\\r\\'.repeat(SIZE / 3), actual: '\\\\r'.repeat(SIZE / 3) }, 'escaped cr and backslashes');
+  });
+
   test('case-insensitive-paths: one 50k path token with no repeated candidate', () => {
     expectFast({ message: `${'a/'.repeat(SIZE / 2)}` }, 'one long path');
   });
@@ -79,6 +98,11 @@ describe('adversarial input still classifies correctly', () => {
   test('a long prefix does not hide an inline-env rejection', () => {
     const message = `${'A='.repeat(SIZE / 2)} 'NODE_ENV' is not recognized as an internal or external command`;
     assert.equal(classifyFailure({ message }).cls, 'INLINE_ENV');
+  });
+
+  test('a long prefix does not hide a backslash path in an invalid IRI', () => {
+    const message = `${'Invalid URL '.repeat(SIZE / 12)} ./src\\a\\b.json`;
+    assert.equal(classifyFailure({ message }).rule, 'path-separator-url');
   });
 
   test('a long EPERM line before a real symlink failure on a later line', () => {

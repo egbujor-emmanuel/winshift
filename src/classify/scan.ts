@@ -26,6 +26,30 @@ export function backslashPathTokens(text: string): string[] {
   return quoteFreeTokens(text).filter((token) => BACKSLASH_BETWEEN_NAME_CHARS.test(token));
 }
 
+// Alternation of fixed words only: nothing to backtrack into.
+const INVALID_URL_PHRASE = /InvalidIriError|Invalid IRI|Invalid URI|Invalid URL|ERR_INVALID_URL|isn't allowed in a path/i;
+
+/**
+ * The first backslash path token of a message that names an invalid URL, URI or IRI
+ * (a `path.join` result that was put into one), or `undefined`. One phrase search, then one token scan.
+ */
+export function urlBackslashToken(text: string): string | undefined {
+  if (!INVALID_URL_PHRASE.test(text)) return undefined;
+  return backslashPathTokens(text)[0];
+}
+
+const ESCAPED_CR = /(?<!\\)\\r(?!\w)/g;
+
+/**
+ * A literal `\r` escape (as `util.inspect` prints a carriage return) when removing every such
+ * escape from `a` and `b` makes them equal, else `undefined`. Linear: one replace per side.
+ */
+export function escapedCrDifference(a: string, b: string): string | undefined {
+  if (a === b || !(a.includes('\\r') || b.includes('\\r'))) return undefined;
+  if (a.replaceAll(ESCAPED_CR, '') !== b.replaceAll(ESCAPED_CR, '')) return undefined;
+  return '\\r';
+}
+
 /** Tokens, delimited by whitespace, quotes and shell metacharacters, that hold a `/` or a `\`. */
 export function slashTokens(text: string): string[] {
   return text.split(ANY_PATH_DELIMS).filter((token) => token.includes('\\') || token.includes('/'));

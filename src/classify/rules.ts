@@ -9,9 +9,10 @@
  *  3. FILE_LOCK           EBUSY, "resource busy or locked", EPERM on unlink/rename/rmdir
  *  4. INLINE_ENV          cmd.exe rejecting `NAME=value cmd` / `'NAME' is not recognized`
  *  5. SHELL_SHIM          `spawn npm ENOENT`, `spawn ./cli.js ENOENT`, "not a valid Win32 application"
- *  6. LINE_ENDINGS        expected/actual differ only by \r\n vs \n, or a \r appears
+ *  6. LINE_ENDINGS        expected/actual differ only by \r\n vs \n (or a printed `\r` escape), or a \r appears
  *  7. DRIVE_LETTER        a drive-letter path compared with a relative path, "across drives"
- *  8. PATH_SEPARATOR      expected/actual differ only by \ vs /, or both forms in one message
+ *  8. PATH_SEPARATOR      expected/actual differ only by \ vs /, both forms in one message, or a
+ *                         backslash path inside an invalid URL/URI/IRI error
  *  9. CASE_INSENSITIVE    two paths equal ignoring case but not exactly
  * 10. OTHER (rule `none`) nothing above matched
  *
@@ -21,7 +22,16 @@
  * Evidence is always the exact substring of the input that matched.
  */
 
-import { backslashPathTokens, firstBackslashToken, firstCaseOnlyMatch, inlineEnvRejection, sameLineSequence, slashTokens } from './scan.ts';
+import {
+  backslashPathTokens,
+  escapedCrDifference,
+  firstBackslashToken,
+  firstCaseOnlyMatch,
+  inlineEnvRejection,
+  sameLineSequence,
+  slashTokens,
+  urlBackslashToken,
+} from './scan.ts';
 
 export type FailureClass =
   | 'PATH_SEPARATOR'
@@ -94,6 +104,16 @@ function lineEndingDiff(ctx: Context): string | undefined {
   return same ? '\r\n' : undefined;
 }
 
+function escapedCrDiff(ctx: Context): string | undefined {
+  const { expected, actual } = ctx;
+  if (expected === undefined || actual === undefined) return undefined;
+  return escapedCrDifference(expected, actual);
+}
+
+function urlWithBackslash(ctx: Context): string | undefined {
+  return urlBackslashToken(ctx.message);
+}
+
 function driveCompare(ctx: Context): string | undefined {
   const { expected, actual } = ctx;
   if (expected === undefined || actual === undefined) return undefined;
@@ -151,10 +171,12 @@ const RULES: readonly Rule[] = [
   regexRule('SHELL_SHIM', 'shell-shim-win32', /is not a valid Win32 application/, 'errorText'),
   { cls: 'LINE_ENDINGS', id: 'line-endings-diff', match: lineEndingDiff },
   regexRule('LINE_ENDINGS', 'line-endings-cr', /\r|\\r\\n/, 'shape'),
+  { cls: 'LINE_ENDINGS', id: 'line-endings-escaped-cr', match: escapedCrDiff },
   regexRule('DRIVE_LETTER', 'drive-letter-phrase', /relative paths? across drives/i, 'shape'),
   { cls: 'DRIVE_LETTER', id: 'drive-letter-compare', match: driveCompare },
   { cls: 'PATH_SEPARATOR', id: 'path-separator-diff', match: separatorDiff },
   { cls: 'PATH_SEPARATOR', id: 'path-separator-message', match: separatorInMessage },
+  { cls: 'PATH_SEPARATOR', id: 'path-separator-url', match: urlWithBackslash },
   { cls: 'CASE_INSENSITIVE', id: 'case-insensitive-paths', match: caseOnlyDiff },
 ];
 

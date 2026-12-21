@@ -126,13 +126,18 @@ export async function buildCommand(
     const args = ['--test', '--test-reporter=tap', ...detected.testPaths];
     return make(runner, projectDir, args, { kind: 'stdout', format: 'tap' }, options);
   }
-  if (runner === 'mocha') {
-    return { ok: false, reason: 'runner-not-supported', detail: 'mocha is detected but has no reporter parser yet (its JSON shape is not Jest-compatible)' };
-  }
   const bin = await resolveRunnerBin(projectDir, runner);
   if (!bin.ok) return bin;
   if (runner === 'ava') return make(runner, projectDir, [bin.path, '--tap'], { kind: 'stdout', format: 'tap' }, options);
   const outputFile = resolve(runDir, 'reporter.json');
+  if (runner === 'mocha') {
+    // Mocha splits --reporter-option on commas, so a comma in the path would silently cut it.
+    if (outputFile.includes(',')) {
+      return { ok: false, reason: 'runner-not-supported', detail: `mocha's --reporter-option cannot carry a path with a comma: ${outputFile}` };
+    }
+    const args = [bin.path, '--reporter', 'json', '--reporter-option', `output=${outputFile}`];
+    return make(runner, projectDir, args, { kind: 'file', format: 'json', path: outputFile }, options);
+  }
   const args = runner === 'vitest' ? [bin.path, 'run', '--reporter=json', `--outputFile=${outputFile}`] : [bin.path, '--json', `--outputFile=${outputFile}`];
   return make(runner, projectDir, args, { kind: 'file', format: 'json', path: outputFile }, options);
 }

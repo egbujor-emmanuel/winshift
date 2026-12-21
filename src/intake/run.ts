@@ -15,6 +15,7 @@ import type { UnsupportedReason } from './detect.ts';
 import { runCommand } from './exec.ts';
 import type { ExecOutcome } from './exec.ts';
 import { parseJestJson } from './parse/jest-json.ts';
+import { parseMochaJson } from './parse/mocha-json.ts';
 import { parseTap } from './parse/tap.ts';
 import { ReporterParseError } from './types.ts';
 import type { FailureRecord, PackageManager, ParsedReport, RunnerKind } from './types.ts';
@@ -88,7 +89,8 @@ async function readReport(command: RunnerCommand, outcome: { stdout: string }): 
 }
 
 function parse(command: RunnerCommand, text: string): ParsedReport {
-  return command.report.format === 'json' ? parseJestJson(text, command.cwd) : parseTap(text, command.cwd);
+  if (command.report.format === 'tap') return parseTap(text, command.cwd);
+  return command.runner === 'mocha' ? parseMochaJson(text, command.cwd) : parseJestJson(text, command.cwd);
 }
 
 function classify(failures: FailureRecord[]): ClassifiedFailure[] {
