@@ -63,7 +63,7 @@ export function runCommand(command: RunnerCommand): Promise<ExecOutcome> {
     const child = execFile(
       command.file,
       command.args,
-      { cwd: command.cwd, env: runnerEnvironment(), maxBuffer: command.maxOutputBytes, windowsHide: true, encoding: 'utf8' },
+      { cwd: command.cwd, env: { ...runnerEnvironment(), ...command.env }, maxBuffer: command.maxOutputBytes, windowsHide: true, encoding: 'utf8' },
       (error: Failure | null, stdout: string, stderr: string) => {
         clearTimeout(timer);
         const durationMs = performance.now() - started;

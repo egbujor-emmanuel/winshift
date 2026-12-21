@@ -93,6 +93,47 @@ export function firstCaseOnlyMatch(candidates: readonly string[]): string | unde
   return best?.differing;
 }
 
+const FILE_URL_PREFIX = 'file:///';
+// A drive letter right after `file:///`: `C:` or its encoded form `C%3A`, not followed by a word character.
+const URL_DRIVE = /[A-Za-z](?::|%3[Aa])(?!\w)/y;
+
+interface FileUrlShape {
+  /** The first drive prefix (`C:/`) of a `file:///` URL, or `undefined`. */
+  drive?: string;
+  /** At least one `file:///` URL has no drive letter. */
+  driveless: boolean;
+}
+
+function fileUrlShape(text: string): FileUrlShape {
+  const shape: FileUrlShape = { driveless: false };
+  let from = text.indexOf(FILE_URL_PREFIX);
+  while (from !== -1) {
+    const start = from + FILE_URL_PREFIX.length;
+    URL_DRIVE.lastIndex = start;
+    const found = URL_DRIVE.exec(text);
+    if (found === null) shape.driveless = true;
+    else if (shape.drive === undefined) {
+      const next = text.charAt(start + found[0].length);
+      shape.drive = next === '/' || next === '\\' ? `${found[0]}${next}` : found[0];
+    }
+    from = text.indexOf(FILE_URL_PREFIX, start);
+  }
+  return shape;
+}
+
+/**
+ * The drive prefix (`C:/`) that one side has in a `file:///` URL while every `file:///` URL on the
+ * other side lacks it, wherever in the text the URLs are. `undefined` when the sides agree or one has no URL.
+ * One `indexOf` pass and one sticky match per URL.
+ */
+export function fileUrlDriveDifference(a: string, b: string): string | undefined {
+  const left = fileUrlShape(a);
+  const right = fileUrlShape(b);
+  if (left.drive !== undefined && right.drive === undefined && right.driveless) return left.drive;
+  if (right.drive !== undefined && left.drive === undefined && left.driveless) return right.drive;
+  return undefined;
+}
+
 const NOT_RECOGNIZED = ' is not recognized as an internal or external command';
 const ENV_ASSIGNMENT = /[A-Za-z_]\w*=/y;
 const UPPER_NAME = /[A-Z][A-Z0-9_]*$/y;

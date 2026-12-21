@@ -89,6 +89,12 @@ describe('adversarial input stays linear (SonarQube typescript:S8786)', () => {
     expectFast({ message }, 'many slash tokens');
   });
 
+  test('drive-letter-file-url: 50k characters of `file:///` prefixes on each side', () => {
+    const repeated = 'file:///a '.repeat(SIZE / 10);
+    expectFast({ message: 'x', expected: repeated, actual: `${repeated}file:///C:/a` }, 'file url prefixes');
+    expectFast({ message: 'x', expected: 'file:///'.repeat(SIZE / 8), actual: 'file://'.repeat(SIZE / 7) }, 'bare prefixes');
+  });
+
   test('case-insensitive-paths: a 50k message of separator-free text', () => {
     expectFast({ message: 'a'.repeat(SIZE), expected: '/'.repeat(SIZE) }, 'slashes only');
   });

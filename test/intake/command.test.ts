@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, describe, test } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildCommand, resolveRunnerBin, validateOptions } from '../../src/intake/command.ts';
 import type { RunnerCommand } from '../../src/intake/command.ts';
 import type { RunnerKind } from '../../src/intake/types.ts';
@@ -33,14 +35,20 @@ after(async () => {
 });
 
 describe('buildCommand', () => {
-  test('vitest: process.execPath, the resolved bin and a JSON file under the run directory', async () => {
+  test('vitest: the evidence reporter by file URL, then the JSON reporter and its file under the run directory', async () => {
     const project = await tempDir();
     await installRunner(project, 'vitest', { vitest: 'vitest.mjs' }, 'vitest.mjs');
     const run = join(project, 'run');
     const command = ok(await buildCommand({ runner: 'vitest', testPaths: [] }, project, run, OPTIONS));
     const outputFile = resolve(run, 'reporter.json');
     assert.equal(command.file, process.execPath);
-    assert.deepEqual(command.args, [join(project, 'node_modules', 'vitest', 'vitest.mjs'), 'run', '--reporter=json', `--outputFile=${outputFile}`]);
+    const reporterUrl = pathToFileURL(resolve(import.meta.dirname, '..', '..', 'src', 'intake', 'reporters', 'vitest-evidence.mjs')).href;
+    assert.deepEqual(command.args, [join(project, 'node_modules', 'vitest', 'vitest.mjs'), 'run', `--reporter=${reporterUrl}`, '--reporter=json', `--outputFile=${outputFile}`]);
+    assert.ok(reporterUrl.startsWith('file:///'));
+    assert.ok(existsSync(fileURLToPath(reporterUrl)));
+    const evidencePath = resolve(run, 'vitest-evidence.json');
+    assert.deepEqual(command.env, { WINSHIFT_VITEST_OUT: evidencePath });
+    assert.deepEqual(command.evidence, { format: 'vitest-evidence', path: evidencePath });
     assert.deepEqual(command.report, { kind: 'file', format: 'json', path: outputFile });
     assert.equal(command.cwd, resolve(project));
     assert.deepEqual([command.timeoutMs, command.maxOutputBytes], [60_000, 1_000_000]);
@@ -53,6 +61,8 @@ describe('buildCommand', () => {
     await writeFile(join(project, 'node_modules', 'jest', 'bin', 'jest.js'), '');
     const command = ok(await buildCommand({ runner: 'jest', testPaths: [] }, project, join(project, 'run'), OPTIONS));
     assert.deepEqual(command.args.slice(1, 2), ['--json']);
+    assert.equal(command.evidence, undefined);
+    assert.equal(command.env, undefined);
     assert.ok(command.args[2].startsWith('--outputFile='));
     assert.equal(command.report.kind, 'file');
   });

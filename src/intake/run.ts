@@ -17,6 +17,7 @@ import type { ExecOutcome } from './exec.ts';
 import { parseJestJson } from './parse/jest-json.ts';
 import { parseMochaJson } from './parse/mocha-json.ts';
 import { parseTap } from './parse/tap.ts';
+import { parseVitestEvidence } from './parse/vitest-evidence.ts';
 import { ReporterParseError } from './types.ts';
 import type { FailureRecord, PackageManager, ParsedReport, RunnerKind } from './types.ts';
 
@@ -38,6 +39,8 @@ export interface Evidence {
   stdoutPath: string;
   stderrPath: string;
   reportPath?: string;
+  /** The Vitest evidence reporter's file, when its report was the one used. */
+  evidencePath?: string;
 }
 
 export type CrashReason = 'spawn-failed' | 'killed' | 'no-report' | 'unparseable-report' | 'exited-without-failures';
@@ -56,6 +59,8 @@ export type IntakeResult =
       totals: Totals;
       failures: ClassifiedFailure[];
       evidence: Evidence;
+      /** Set when the evidence reporter was requested but its file could not be used; the JSON report was read instead. */
+      reporterFallback?: string;
     };
 
 function requireString(name: string, value: unknown): string {
@@ -76,16 +81,47 @@ async function writeEvidence(command: RunnerCommand, runDir: string, outcome: Ex
   return evidence;
 }
 
-async function readReport(command: RunnerCommand, outcome: { stdout: string }): Promise<string | undefined> {
-  if (command.report.kind === 'stdout') return outcome.stdout === '' ? undefined : outcome.stdout;
+/** The file's text, `undefined` when it is missing or unreadable, a ReporterParseError when over the limit. */
+async function readCapped(path: string, maxBytes: number): Promise<string | undefined> {
   try {
-    const { size } = await stat(command.report.path);
-    if (size > command.maxOutputBytes) throw new ReporterParseError(`reporter file is ${size} bytes, over the limit of ${command.maxOutputBytes}`);
-    return await readFile(command.report.path, 'utf8');
+    const { size } = await stat(path);
+    if (size > maxBytes) throw new ReporterParseError(`reporter file is ${size} bytes, over the limit of ${maxBytes}`);
+    return await readFile(path, 'utf8');
   } catch (error) {
     if (error instanceof ReporterParseError) throw error;
     return undefined;
   }
+}
+
+async function readReport(command: RunnerCommand, outcome: { stdout: string }): Promise<string | undefined> {
+  if (command.report.kind === 'stdout') return outcome.stdout === '' ? undefined : outcome.stdout;
+  return readCapped(command.report.path, command.maxOutputBytes);
+}
+
+interface Loaded {
+  report: ParsedReport;
+  /** Why the richer evidence report was not used, when the command asked for one. */
+  fallback?: string;
+  evidencePath?: string;
+}
+
+/** The richer evidence report when the runner wrote a readable one, else the plain report; `undefined` when there is neither. */
+async function loadReport(command: RunnerCommand, outcome: { stdout: string }): Promise<Loaded | undefined> {
+  let fallback: string | undefined;
+  if (command.evidence !== undefined) {
+    const { path } = command.evidence;
+    try {
+      const evidenceText = await readCapped(path, command.maxOutputBytes);
+      if (evidenceText !== undefined) return { report: parseVitestEvidence(evidenceText, command.cwd), evidencePath: path };
+      fallback = `evidence file missing or unreadable: ${path}`;
+    } catch (error) {
+      if (!(error instanceof ReporterParseError)) throw error;
+      fallback = error.message;
+    }
+  }
+  const text = await readReport(command, outcome);
+  if (text === undefined) return undefined;
+  return fallback === undefined ? { report: parse(command, text) } : { report: parse(command, text), fallback };
 }
 
 function parse(command: RunnerCommand, text: string): ParsedReport {
@@ -108,20 +144,22 @@ async function finish(
   const crashed = (reason: CrashReason, detail: string): IntakeResult => ({ status: 'crashed', runner, reason, detail, exitCode: outcome.exitCode, evidence });
   if (outcome.kind === 'killed') return crashed('killed', `the runner was killed by a signal; stderr: ${outcome.stderr.slice(-500)}`);
   const exitCode = outcome.exitCode;
-  let report: ParsedReport;
+  let loaded: Loaded | undefined;
   try {
-    const text = await readReport(command, outcome);
-    if (text === undefined) return crashed('no-report', `exit code ${exitCode} and no reporter output; stderr: ${outcome.stderr.slice(-500)}`);
-    report = parse(command, text);
+    loaded = await loadReport(command, outcome);
+    if (loaded === undefined) return crashed('no-report', `exit code ${exitCode} and no reporter output; stderr: ${outcome.stderr.slice(-500)}`);
   } catch (error) {
     if (!(error instanceof ReporterParseError)) throw error;
     return crashed('unparseable-report', error.message);
   }
+  const { report, fallback, evidencePath } = loaded;
   if (exitCode !== 0 && report.failed === 0 && report.failures.length === 0) {
     return crashed('exited-without-failures', `exit code ${exitCode} but the report lists no failing test; stderr: ${outcome.stderr.slice(-500)}`);
   }
+  if (evidencePath !== undefined) evidence.evidencePath = evidencePath;
   const { failures, ...totals } = report;
-  return { status: 'completed', runner, packageManager, exitCode, durationMs: outcome.durationMs, totals, failures: classify(failures), evidence };
+  const result: IntakeResult = { status: 'completed', runner, packageManager, exitCode, durationMs: outcome.durationMs, totals, failures: classify(failures), evidence };
+  return fallback === undefined ? result : { ...result, reporterFallback: fallback };
 }
 
 export async function runIntake(projectDir: string, runDir: string, options: IntakeOptions): Promise<IntakeResult> {

@@ -25,6 +25,11 @@ describe('runCommand', () => {
     assert.ok(outcome.kind === 'exited' && outcome.stdout.trim() === 'out' && outcome.stderr.trim() === 'err');
   });
 
+  test('command.env is added to the child environment', async () => {
+    const outcome = await runCommand(command('console.log(process.env.WINSHIFT_VITEST_OUT)', { env: { WINSHIFT_VITEST_OUT: 'somewhere' } }));
+    assert.ok(outcome.kind === 'exited' && outcome.stdout.trim() === 'somewhere');
+  });
+
   test('a non-zero exit code is an outcome, not an error', async () => {
     const outcome = await runCommand(command('process.exit(3)'));
     assert.ok(outcome.kind === 'exited' && outcome.exitCode === 3);

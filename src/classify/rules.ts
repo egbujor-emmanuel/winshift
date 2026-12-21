@@ -10,7 +10,9 @@
  *  4. INLINE_ENV          cmd.exe rejecting `NAME=value cmd` / `'NAME' is not recognized`
  *  5. SHELL_SHIM          `spawn npm ENOENT`, `spawn ./cli.js ENOENT`, "not a valid Win32 application"
  *  6. LINE_ENDINGS        expected/actual differ only by \r\n vs \n (or a printed `\r` escape), or a \r appears
- *  7. DRIVE_LETTER        a drive-letter path compared with a relative path, "across drives"
+ *  7. DRIVE_LETTER        a drive-letter path compared with a relative path, "across drives",
+ *                         a `file:///` URL with a drive letter on one side only, or the
+ *                         ERR_INVALID_FILE_URL_PATH / "File URL path must be absolute" error
  *  8. PATH_SEPARATOR      expected/actual differ only by \ vs /, both forms in one message, or a
  *                         backslash path inside an invalid URL/URI/IRI error
  *  9. CASE_INSENSITIVE    two paths equal ignoring case but not exactly
@@ -25,6 +27,7 @@
 import {
   backslashPathTokens,
   escapedCrDifference,
+  fileUrlDriveDifference,
   firstBackslashToken,
   firstCaseOnlyMatch,
   inlineEnvRejection,
@@ -124,6 +127,12 @@ function driveCompare(ctx: Context): string | undefined {
   return undefined;
 }
 
+function driveUrlCompare(ctx: Context): string | undefined {
+  const { expected, actual } = ctx;
+  if (expected === undefined || actual === undefined) return undefined;
+  return fileUrlDriveDifference(expected, actual);
+}
+
 function separatorDiff(ctx: Context): string | undefined {
   const { expected, actual } = ctx;
   if (expected === undefined || actual === undefined) return undefined;
@@ -172,7 +181,10 @@ const RULES: readonly Rule[] = [
   { cls: 'LINE_ENDINGS', id: 'line-endings-diff', match: lineEndingDiff },
   regexRule('LINE_ENDINGS', 'line-endings-cr', /\r|\\r\\n/, 'shape'),
   { cls: 'LINE_ENDINGS', id: 'line-endings-escaped-cr', match: escapedCrDiff },
+  // A drive-less or relative path was turned into a file URL (`fileURLToPath`, `pathToFileURL` on a bare path).
+  regexRule('DRIVE_LETTER', 'drive-letter-file-url-error', /ERR_INVALID_FILE_URL_PATH|File URL path must be absolute/, 'errorText'),
   regexRule('DRIVE_LETTER', 'drive-letter-phrase', /relative paths? across drives/i, 'shape'),
+  { cls: 'DRIVE_LETTER', id: 'drive-letter-file-url', match: driveUrlCompare },
   { cls: 'DRIVE_LETTER', id: 'drive-letter-compare', match: driveCompare },
   { cls: 'PATH_SEPARATOR', id: 'path-separator-diff', match: separatorDiff },
   { cls: 'PATH_SEPARATOR', id: 'path-separator-message', match: separatorInMessage },

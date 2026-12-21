@@ -47,7 +47,7 @@ describe('real json-schema Vitest fixture: class counts', () => {
     assert.equal(failures.length, 31);
     assert.deepEqual(tally(failures.map((failure) => failure.classification.cls)), { DRIVE_LETTER: 1, OTHER: 27, PATH_SEPARATOR: 3 });
     assert.deepEqual(tally(failures.map((failure) => failure.classification.rule)), {
-      'drive-letter-compare': 1,
+      'drive-letter-file-url': 1,
       none: 27,
       'path-separator-diff': 1,
       'path-separator-url': 2,

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
   backslashPathTokens,
+  fileUrlDriveDifference,
   firstBackslashToken,
   firstCaseOnlyMatch,
   inlineEnvRejection,
@@ -9,6 +10,26 @@ import {
   sameLineSequence,
   slashTokens,
 } from '../../src/classify/scan.ts';
+
+describe('fileUrlDriveDifference', () => {
+  test('returns the drive prefix that only one side has', () => {
+    assert.equal(fileUrlDriveDifference('file:///a/b', 'file:///C:/a/b'), 'C:/');
+    assert.equal(fileUrlDriveDifference('x file:///c:\\a', 'file:///a'), 'c:\\');
+    assert.equal(fileUrlDriveDifference('file:///E:', 'file:///a'), 'E:');
+  });
+
+  test('undefined when both or neither side has a drive, or a side has no file URL', () => {
+    assert.equal(fileUrlDriveDifference('file:///C:/a', 'file:///C:/b'), undefined);
+    assert.equal(fileUrlDriveDifference('file:///a', 'file:///b'), undefined);
+    assert.equal(fileUrlDriveDifference('file:///C:/a', 'C:/a'), undefined);
+    assert.equal(fileUrlDriveDifference('file:///C:/a', 'file:///x/a file:///C:/a'), undefined);
+  });
+
+  test('a path segment that merely starts with a letter and colon word is not a drive', () => {
+    assert.equal(fileUrlDriveDifference('file:///ab:cd', 'file:///a'), undefined);
+    assert.equal(fileUrlDriveDifference('file:///a:bc', 'file:///x'), undefined);
+  });
+});
 
 describe('token helpers', () => {
   test('quoteFreeTokens splits on whitespace, quotes and backticks and drops empties', () => {

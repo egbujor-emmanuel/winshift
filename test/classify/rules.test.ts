@@ -10,6 +10,48 @@ function expectClass(input: FailureInput, cls: FailureClass, rule?: string, evid
   if (evidence !== undefined) assert.equal(result.evidence, evidence);
 }
 
+describe('Vitest evidence: drive letters in file URLs', () => {
+  test('a drive letter on one side only, inside a larger value', () => {
+    expectClass(
+      {
+        message: 'expected { schema: [Object] } to deeply equal { schema: [Object] }',
+        expected: '{\n  "schema": "file:///schemas/a.schema.json#/not"\n}',
+        actual: '{\n  "schema": "file:///C:/schemas/a.schema.json#/not"\n}',
+      },
+      'DRIVE_LETTER',
+      'drive-letter-file-url',
+      'C:/',
+    );
+  });
+
+  test('it wins over another drive path that both sides share', () => {
+    expectClass(
+      { message: 'x', expected: 'C:\\work file:///a/b', actual: 'C:\\work file:///D%3A/a/b' },
+      'DRIVE_LETTER',
+      'drive-letter-file-url',
+      'D%3A/',
+    );
+  });
+
+  test('a drive letter on both sides, or no URL, is not this rule', () => {
+    const both = classifyFailure({ message: 'x', expected: 'file:///C:/a', actual: 'file:///C:/b' });
+    assert.notEqual(both.rule, 'drive-letter-file-url');
+    const noUrl = classifyFailure({ message: 'x', expected: 'file:///a', actual: 'b' });
+    assert.notEqual(noUrl.rule, 'drive-letter-file-url');
+  });
+
+  test('ERR_INVALID_FILE_URL_PATH and "File URL path must be absolute" in the message', () => {
+    expectClass(
+      { message: 'TypeError: File URL path must be absolute [code: ERR_INVALID_FILE_URL_PATH]' },
+      'DRIVE_LETTER',
+      'drive-letter-file-url-error',
+      'File URL path must be absolute',
+    );
+    expectClass({ message: 'boom', stack: 'TypeError [ERR_INVALID_FILE_URL_PATH]: x\n    at fileURLToPath' }, 'DRIVE_LETTER', 'drive-letter-file-url-error', 'ERR_INVALID_FILE_URL_PATH');
+    expectClass({ message: 'File URL path must be absolute' }, 'DRIVE_LETTER', 'drive-letter-file-url-error', 'File URL path must be absolute');
+  });
+});
+
 describe('real Windows failures', () => {
   test('hyperjump-io/json-schema: backslash in expected path', () => {
     const expected = "The reference doesn't find a schema. '.reference-without-target-test-urVVZq/missing.schema.json' doesn't exist";

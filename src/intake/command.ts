@@ -8,6 +8,7 @@
  */
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import type { Detected } from './detect.ts';
 import type { RunnerKind } from './types.ts';
 
@@ -22,12 +23,28 @@ export type ReportSource =
   | { kind: 'file'; format: 'json'; path: string }
   | { kind: 'stdout'; format: 'tap' };
 
+/** A second, richer report some runners can write next to `report`. */
+export interface EvidenceSource {
+  format: 'vitest-evidence';
+  path: string;
+}
+
+/** The evidence reporter's file URL, which Vitest loads from outside our package. */
+export const VITEST_REPORTER_URL = pathToFileURL(join(import.meta.dirname, 'reporters', 'vitest-evidence.mjs')).href;
+
+/** The environment variable that tells the evidence reporter where to write. */
+export const VITEST_OUT_VARIABLE = 'WINSHIFT_VITEST_OUT';
+
 export interface RunnerCommand {
   runner: RunnerKind;
   file: string;
   args: string[];
   cwd: string;
+  /** Extra environment for the child, added after the sanitised base environment. */
+  env?: Record<string, string>;
   report: ReportSource;
+  /** Optional richer report; when it cannot be read, `report` is the fallback. */
+  evidence?: EvidenceSource;
   timeoutMs: number;
   maxOutputBytes: number;
 }
@@ -109,9 +126,23 @@ export async function resolveRunnerBin(projectDir: string, runner: string): Prom
   return { ok: true, path };
 }
 
-function make(runner: RunnerKind, projectDir: string, args: string[], report: ReportSource, options: CommandOptions): CommandResult {
+function make(
+  runner: RunnerKind,
+  projectDir: string,
+  args: string[],
+  report: ReportSource,
+  options: CommandOptions,
+  extra: Pick<RunnerCommand, 'env' | 'evidence'> = {},
+): CommandResult {
   const { timeoutMs, maxOutputBytes } = options;
-  return { ok: true, command: { runner, file: process.execPath, args, cwd: resolve(projectDir), report, timeoutMs, maxOutputBytes } };
+  return { ok: true, command: { runner, file: process.execPath, args, cwd: resolve(projectDir), report, timeoutMs, maxOutputBytes, ...extra } };
+}
+
+function vitestCommand(binPath: string, projectDir: string, runDir: string, outputFile: string, options: CommandOptions): CommandResult {
+  const evidencePath = resolve(runDir, 'vitest-evidence.json');
+  const args = [binPath, 'run', `--reporter=${VITEST_REPORTER_URL}`, '--reporter=json', `--outputFile=${outputFile}`];
+  const extra = { env: { [VITEST_OUT_VARIABLE]: evidencePath }, evidence: { format: 'vitest-evidence' as const, path: evidencePath } };
+  return make('vitest', projectDir, args, { kind: 'file', format: 'json', path: outputFile }, options, extra);
 }
 
 export async function buildCommand(
@@ -138,6 +169,7 @@ export async function buildCommand(
     const args = [bin.path, '--reporter', 'json', '--reporter-option', `output=${outputFile}`];
     return make(runner, projectDir, args, { kind: 'file', format: 'json', path: outputFile }, options);
   }
-  const args = runner === 'vitest' ? [bin.path, 'run', '--reporter=json', `--outputFile=${outputFile}`] : [bin.path, '--json', `--outputFile=${outputFile}`];
+  if (runner === 'vitest') return vitestCommand(bin.path, projectDir, runDir, outputFile, options);
+  const args = [bin.path, '--json', `--outputFile=${outputFile}`];
   return make(runner, projectDir, args, { kind: 'file', format: 'json', path: outputFile }, options);
 }

@@ -99,6 +99,56 @@ describe('runIntake with fake runner packages', () => {
     assert.equal(result.failures.length, 31);
     assert.ok(result.failures.some((failure) => failure.classification.cls === 'PATH_SEPARATOR'));
     assert.equal(result.evidence.reportPath, join(dir, 'run', 'reporter.json'));
+    assert.match(result.reporterFallback ?? '', /evidence file missing or unreadable/);
+    assert.equal(result.evidence.evidencePath, undefined);
+  });
+
+  const EVIDENCE = JSON.stringify({
+    totals: { total: 3, passed: 1, failed: 2, skipped: 0 },
+    failures: [
+      { file: 'a.test.js', fullName: 'a', errors: [{ message: 'expected {} to deeply equal {}', expected: 'file:///a', actual: 'file:///C:/a' }] },
+      { file: 'b.test.js', fullName: 'b', errors: [{ name: 'TypeError', message: 'File URL path must be absolute', code: 'ERR_INVALID_FILE_URL_PATH' }] },
+    ],
+    unhandledErrors: [],
+  });
+
+  /** A fake Vitest that writes `evidence` where WINSHIFT_VITEST_OUT says (when given) and a one-failure JSON report. */
+  function fakeVitest(evidence: string | undefined): string {
+    const json = JSON.stringify({ numTotalTests: 1, numPassedTests: 0, numFailedTests: 1, numPendingTests: 0, testResults: [{ name: 'a.test.js', status: 'failed', assertionResults: [{ status: 'failed', fullName: 'a', failureMessages: ['x'] }] }] });
+    return [
+      "import { writeFileSync } from 'node:fs';",
+      "const out = process.argv.find((arg) => arg.startsWith('--outputFile=')).slice('--outputFile='.length);",
+      `writeFileSync(out, ${JSON.stringify(json)});`,
+      evidence === undefined ? '' : `writeFileSync(process.env.WINSHIFT_VITEST_OUT, ${JSON.stringify(evidence)});`,
+      'process.exit(1);',
+    ].join('\n');
+  }
+
+  test('Vitest evidence: the reporter file wins over the JSON report, with its expected, actual and code', async () => {
+    const dir = await project('vitest run');
+    await fakeRunner(dir, 'vitest', fakeVitest(EVIDENCE));
+    const result = completed(await runIntake(dir, join(dir, 'run'), OPTIONS));
+    assert.deepEqual([result.totals.total, result.totals.passed, result.totals.failed], [3, 1, 2]);
+    assert.deepEqual(result.failures.map((failure) => failure.classification.cls), ['DRIVE_LETTER', 'DRIVE_LETTER']);
+    assert.equal(result.reporterFallback, undefined);
+    assert.equal(result.evidence.evidencePath, join(dir, 'run', 'vitest-evidence.json'));
+    assert.equal(result.evidence.reportPath, join(dir, 'run', 'reporter.json'));
+  });
+
+  test('Vitest evidence: a corrupt evidence file falls back to the JSON report and says why', async () => {
+    const dir = await project('vitest run');
+    await fakeRunner(dir, 'vitest', fakeVitest('not json'));
+    const result = completed(await runIntake(dir, join(dir, 'run'), OPTIONS));
+    assert.equal(result.totals.failed, 1);
+    assert.match(result.reporterFallback ?? '', /Vitest evidence/);
+    assert.equal(result.evidence.evidencePath, undefined);
+  });
+
+  test('Vitest evidence: an oversize evidence file falls back too', async () => {
+    const dir = await project('vitest run');
+    await fakeRunner(dir, 'vitest', fakeVitest(JSON.stringify({ pad: 'x'.repeat(6000) })));
+    const result = completed(await runIntake(dir, join(dir, 'run'), { timeoutMs: 30_000, maxOutputBytes: 5000 }));
+    assert.match(result.reporterFallback ?? '', /over the limit/);
   });
 
   test('Mocha JSON: the real fixture comes back with its exact totals and classes', async () => {
