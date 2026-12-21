@@ -27,7 +27,8 @@ export type Comparison =
 
 type Completed = Extract<IntakeResult, { status: 'completed' }>;
 
-function testKey(failure: { file: string; title: string }): string {
+/** The identity of a test across runs: its file and full title. */
+export function testKey(failure: { file: string; title: string }): string {
   return JSON.stringify([failure.file, failure.title]);
 }
 

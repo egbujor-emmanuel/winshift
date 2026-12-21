@@ -17,6 +17,8 @@ export interface CommandOptions {
   timeoutMs: number;
   /** Stop and kill the runner when stdout or stderr passes this many characters. */
   maxOutputBytes: number;
+  /** Run only these test files (project-relative); they go on the runner's command line. */
+  files?: readonly string[];
 }
 
 export type ReportSource =
@@ -58,6 +60,18 @@ export function validateOptions(options: CommandOptions): void {
     const value: unknown = options?.[key];
     if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
       throw new TypeError(`intake option '${key}' must be a positive integer, got ${String(value)}`);
+    }
+  }
+  validateFiles(options.files);
+}
+
+/** A file name goes on a command line: it must be a plain relative path, never an option or a path that leaves the project. */
+function validateFiles(files: unknown): void {
+  if (files === undefined) return;
+  if (!Array.isArray(files) || files.length === 0) throw new TypeError("intake option 'files' must be a non-empty array");
+  for (const file of files) {
+    if (typeof file !== 'string' || file === '' || file.startsWith('-') || isAbsolute(file) || file.split(/[\\/]/).includes('..') || file.includes('\0')) {
+      throw new TypeError(`intake option 'files' holds an unusable path: ${JSON.stringify(file)}`);
     }
   }
 }
@@ -151,10 +165,21 @@ export async function buildCommand(
   runDir: string,
   options: CommandOptions,
 ): Promise<CommandResult> {
+  const built = await buildBase(detected, projectDir, runDir, options);
+  if (!built.ok || options.files === undefined || built.command.runner === 'node-test') return built;
+  return { ok: true, command: { ...built.command, args: [...built.command.args, ...options.files] } };
+}
+
+async function buildBase(
+  detected: Pick<Detected, 'runner' | 'testPaths'>,
+  projectDir: string,
+  runDir: string,
+  options: CommandOptions,
+): Promise<CommandResult> {
   validateOptions(options);
   const { runner } = detected;
   if (runner === 'node-test') {
-    const args = ['--test', '--test-reporter=tap', ...detected.testPaths];
+    const args = ['--test', '--test-reporter=tap', ...(options.files ?? detected.testPaths)];
     return make(runner, projectDir, args, { kind: 'stdout', format: 'tap' }, options);
   }
   const bin = await resolveRunnerBin(projectDir, runner);

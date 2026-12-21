@@ -56,14 +56,28 @@ interface Failure {
   message: string;
 }
 
+/** What `execProcess` needs; a RunnerCommand satisfies it. */
+export interface ProcessSpec {
+  file: string;
+  args: readonly string[];
+  cwd: string;
+  timeoutMs: number;
+  maxOutputBytes: number;
+}
+
 export function runCommand(command: RunnerCommand): Promise<ExecOutcome> {
+  return execProcess(command, { ...runnerEnvironment(), ...command.env });
+}
+
+/** Run any program with an argument array and the given (complete) environment; the outcome is typed, never thrown. */
+export function execProcess(command: ProcessSpec, environment: NodeJS.ProcessEnv): Promise<ExecOutcome> {
   const started = performance.now();
   return new Promise((resolvePromise) => {
     let timedOut = false;
     const child = execFile(
       command.file,
-      command.args,
-      { cwd: command.cwd, env: { ...runnerEnvironment(), ...command.env }, maxBuffer: command.maxOutputBytes, windowsHide: true, encoding: 'utf8' },
+      [...command.args],
+      { cwd: command.cwd, env: environment, maxBuffer: command.maxOutputBytes, windowsHide: true, encoding: 'utf8' },
       (error: Failure | null, stdout: string, stderr: string) => {
         clearTimeout(timer);
         const durationMs = performance.now() - started;
