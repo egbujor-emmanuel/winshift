@@ -34,6 +34,8 @@ export interface RunSideEffectsInput {
   steps: readonly SideEffectStep[];
   /** Ids of steps whose live claim to take over, once the process that held it is known to be gone. */
   takeOverStepIds?: readonly string[];
+  /** Overrides the default `winshift:<repo>:<clusterId>:<stepId>` key, for side effects not tied to a cluster (the Witness). */
+  idempotencyKeyFor?: (stepId: string) => string;
 }
 
 export interface PlanRecoveryInput {
@@ -100,7 +102,7 @@ export async function runSideEffects(input: RunSideEffectsInput): Promise<OmegaD
     return {
       stepId: step.stepId,
       stepKind: 'activity' as const,
-      idempotencyKey: sideEffectKey(input.repo, input.clusterId, step.stepId),
+      idempotencyKey: input.idempotencyKeyFor === undefined ? sideEffectKey(input.repo, input.clusterId, step.stepId) : input.idempotencyKeyFor(step.stepId),
       handler: step.handler,
       ...(step.input === undefined ? {} : { input: step.input }),
       ...(step.metadata === undefined ? {} : { metadata: step.metadata }),

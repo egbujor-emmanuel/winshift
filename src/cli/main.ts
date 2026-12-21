@@ -1,20 +1,21 @@
-export interface CliResult {
-  code: number;
-  stdout: string;
-  stderr: string;
-}
+import type { CliResult } from './types.ts';
+import { witnessRun } from './witness-run.ts';
+
+export type { CliResult } from './types.ts';
 
 const COMMANDS: ReadonlyArray<readonly [string, string]> = [
   ['night --hours <n>', 'run the shift over patients.json and write the morning report'],
   ['resume', 'continue an interrupted shift'],
   ['report', 'rebuild the morning report from the logs'],
   ['doctor', 'check keys, tools, Windows facts and model reachability'],
+  ['witness-run --project <dir> --out <file>', 'run the tests here and write the result as JSON (run by the Witness on Linux)'],
 ];
 
 export function usage(): string {
+  const width = Math.max(...COMMANDS.map(([name]) => name.length)) + 2;
   const lines = ['Usage: winshift <command> [options]', '', 'Commands:'];
   for (const [name, text] of COMMANDS) {
-    lines.push(`  ${name.padEnd(18)}${text}`);
+    lines.push(`  ${name.padEnd(width)}${text}`);
   }
   lines.push('', 'Options:', '  --help            show this help');
   return `${lines.join('\n')}\n`;
@@ -24,8 +25,8 @@ function commandName(entry: string): string {
   return entry.split(' ')[0] ?? entry;
 }
 
-export function run(argv: readonly string[]): CliResult {
-  const [first] = argv;
+export async function run(argv: readonly string[]): Promise<CliResult> {
+  const [first, ...rest] = argv;
   if (first === '--help' || first === '-h') {
     return { code: 0, stdout: usage(), stderr: '' };
   }
@@ -36,5 +37,6 @@ export function run(argv: readonly string[]): CliResult {
   if (!known) {
     return { code: 2, stdout: '', stderr: `winshift: unknown command '${first}'\n\n${usage()}` };
   }
+  if (first === 'witness-run') return witnessRun(rest);
   return { code: 1, stdout: '', stderr: `winshift: '${first}' is not implemented yet\n` };
 }
