@@ -1,0 +1,613 @@
+{
+  "numTotalTestSuites": 3534,
+  "numPassedTestSuites": 3501,
+  "numFailedTestSuites": 33,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 13616,
+  "numPassedTests": 13561,
+  "numFailedTests": 31,
+  "numPendingTests": 24,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1797874927569,
+  "success": false,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "bundle",
+            "files"
+          ],
+          "fullName": "bundle files a relative path is resolved against the working directory",
+          "status": "failed",
+          "title": "a relative path is resolved against the working directory",
+          "duration": 43.83419999999933,
+          "failureMessages": [
+            "InvalidIriError: Invalid IRI-reference: ./src\\bundle\\file-schemas\\main.schema.json — \"\\\\\" isn't allowed in a path, at 5\n    at invalidIri (file:///C:/work/json-schema/node_modules/@hyperjump/uri/src/index.js:448:46)\n    at file:///C:/work/json-schema/node_modules/@hyperjump/uri/src/index.js:716:13\n    at resolveId (C:/work/json-schema/src/identifiers.js:48:3)\n    at bundle (C:/work/json-schema/src/bundle/bundle.js:54:50)\n    at bundle (C:/work/json-schema/src/operations/bundle.js:11:10)\n    at C:/work/json-schema/src/bundle/bundle.test.js:444:20\n    at file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35\n    at file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26\n    at file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3402:20\n    at new Promise (<anonymous>)"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "bundle",
+            "files"
+          ],
+          "fullName": "bundle files a relative path in externalSchemas is resolved against the working directory",
+          "status": "failed",
+          "title": "a relative path in externalSchemas is resolved against the working directory",
+          "duration": 6.190799999999399,
+          "failureMessages": [
+            "InvalidIriError: Invalid IRI-reference: ./src\\bundle\\file-schemas\\string.schema.json — \"\\\\\" isn't allowed in a path, at 5\n    at invalidIri (file:///C:/work/json-schema/node_modules/@hyperjump/uri/src/index.js:448:46)\n    at file:///C:/work/json-schema/node_modules/@hyperjump/uri/src/index.js:716:13\n    at resolveId (C:/work/json-schema/src/identifiers.js:48:3)\n    at C:/work/json-schema/src/bundle/bundle.js:52:73\n    at Array.map (<anonymous>)\n    at bundle (C:/work/json-schema/src/bundle/bundle.js:52:60)\n    at bundle (C:/work/json-schema/src/operations/bundle.js:11:10)\n    at C:/work/json-schema/src/bundle/bundle.test.js:449:64\n    at file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35\n    at file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1797874931426,
+      "endTime": 1797874936127.162,
+      "status": "failed",
+      "message": "",
+      "name": "C:/work/json-schema/src/bundle/bundle.test.js"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "Validator",
+            "output formats"
+          ],
+          "fullName": "Validator output formats a location in a file is relative to the working directory",
+          "status": "failed",
+          "title": "a location in a file is relative to the working directory",
+          "duration": 255.67350000000033,
+          "failureMessages": [
+            "AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]\n    at C:/work/json-schema/src/kernel/validator.test.js:755:108\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "Validator",
+            "output formats"
+          ],
+          "fullName": "Validator output formats a location that isn't in a file stays absolute",
+          "status": "failed",
+          "title": "a location that isn't in a file stays absolute",
+          "duration": 74.24389999999948,
+          "failureMessages": [
+            "AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]\n    at C:/work/json-schema/src/kernel/validator.test.js:786:109\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "Validator",
+            "serialize"
+          ],
+          "fullName": "Validator serialize it's restored wherever its files are now",
+          "status": "failed",
+          "title": "it's restored wherever its files are now",
+          "duration": 36.4991,
+          "failureMessages": [
+            "AssertionError: expected [ 'moved/110.schema.json#/type' ] to deeply equal [ 'moved\\110.schema.json#/type' ]\n    at C:/work/json-schema/src/kernel/validator.test.js:1700:109\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1797874930342,
+      "endTime": 1797874935509.218,
+      "status": "failed",
+      "message": "",
+      "name": "C:/work/json-schema/src/kernel/validator.test.js"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "documentForLint"
+          ],
+          "fullName": "documentForLint a reference that finds nothing",
+          "status": "failed",
+          "title": "a reference that finds nothing",
+          "duration": 30.605000000000018,
+          "failureMessages": [
+            "AssertionError: expected undefined to equal 'missing'\n    at C:/work/json-schema/src/lint/document.test.js:44:88\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "documentForLint",
+            "a reference that isn't to a schema"
+          ],
+          "fullName": "documentForLint a reference that isn't to a schema what it finds is found, and isn't a schema",
+          "status": "failed",
+          "title": "what it finds is found, and isn't a schema",
+          "duration": 16.997800000000097,
+          "failureMessages": [
+            "AssertionError: expected undefined to match object { status: 'not-a-schema', …(1) }\n    at Proxy.<anonymous> (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1767:10)\n    at Proxy.<anonymous> (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1659:14)\n    at Proxy.methodWrapper (file:///C:/work/json-schema/node_modules/chai/index.js:1737:25)\n    at C:/work/json-schema/src/lint/document.test.js:71:79\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "documentForLint",
+            "a reference that isn't to a schema"
+          ],
+          "fullName": "documentForLint a reference that isn't to a schema one that finds nothing",
+          "status": "failed",
+          "title": "one that finds nothing",
+          "duration": 6.870199999999841,
+          "failureMessages": [
+            "AssertionError: expected undefined to equal 'missing'\n    at C:/work/json-schema/src/lint/document.test.js:93:93\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1797874940973,
+      "endTime": 1797874941200.87,
+      "status": "failed",
+      "message": "",
+      "name": "C:/work/json-schema/src/lint/document.test.js"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "findSchema",
+            "missing"
+          ],
+          "fullName": "findSchema missing a file that doesn't exist",
+          "status": "failed",
+          "title": "a file that doesn't exist",
+          "duration": 106.03189999999995,
+          "failureMessages": [
+            "AssertionError: expected { status: 'unknown', …(1) } to match object { status: 'missing', …(1) }\n(1 matching property omitted from actual)\n    at Proxy.<anonymous> (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1767:10)\n    at Proxy.<anonymous> (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1659:14)\n    at Proxy.methodWrapper (file:///C:/work/json-schema/node_modules/chai/index.js:1737:25)\n    at C:/work/json-schema/src/lint/find-schema.test.js:64:22\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "findSchema",
+            "the document being linted"
+          ],
+          "fullName": "findSchema the document being linted a JSON Pointer into it",
+          "status": "failed",
+          "title": "a JSON Pointer into it",
+          "duration": 18.94690000000037,
+          "failureMessages": [
+            "AssertionError: expected [ 'unknown', 'unknown' ] to deeply equal [ 'found', 'missing' ]\n    at C:/work/json-schema/src/lint/find-schema.test.js:156:27\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1797874937849,
+      "endTime": 1797874938223.0593,
+      "status": "failed",
+      "message": "",
+      "name": "C:/work/json-schema/src/lint/find-schema.test.js"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "lint",
+            "files"
+          ],
+          "fullName": "lint files JSON whose $schema isn't a dialect is an instance",
+          "status": "failed",
+          "title": "JSON whose $schema isn't a dialect is an instance",
+          "duration": 141.6792000000005,
+          "failureMessages": [
+            "AssertionError: expected [ Array(1) ] to match object [ { ruleId: 'unknown-value', …(3) } ]\n(4 matching properties omitted from actual)\n    at Proxy.<anonymous> (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1767:10)\n    at Proxy.<anonymous> (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1659:14)\n    at Proxy.methodWrapper (file:///C:/work/json-schema/node_modules/chai/index.js:1737:25)\n    at C:/work/json-schema/src/lint/lint.test.js:317:23\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "lint",
+            "files"
+          ],
+          "fullName": "lint files an instance with a syntax error",
+          "status": "failed",
+          "title": "an instance with a syntax error",
+          "duration": 14.29489999999987,
+          "failureMessages": [
+            "SyntaxError: Trailing commas are not allowed at ../../../../AppData/Local/Temp/json-schema-8CsZl6/broken.json:1:36\n    at documentSyntaxError (file:///C:/work/json-schema/node_modules/@hyperjump/browser/src/media-types/syntax-error.js:18:24)\n    at Object.parse (file:///C:/work/json-schema/node_modules/@hyperjump/browser/src/media-types/json-media-type.js:18:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1797874931497,
+      "endTime": 1797874933152.2417,
+      "status": "failed",
+      "message": "",
+      "name": "C:/work/json-schema/src/lint/lint.test.js"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "LintDocument.schemas"
+          ],
+          "fullName": "LintDocument.schemas a subschema is apply of its location, and a reference of what it resolves to",
+          "status": "failed",
+          "title": "a subschema is apply of its location, and a reference of what it resolves to",
+          "duration": 72.16460000000006,
+          "failureMessages": [
+            "AssertionError: expected [ [ 'not', …(1) ] ] to deeply equal [ [ 'not', …(1) ] ]\n    at C:/work/json-schema/src/lint/lower.test.js:35:36\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "LintDocument.schemas"
+          ],
+          "fullName": "LintDocument.schemas a schema that's a reference is apply of what it resolves to",
+          "status": "failed",
+          "title": "a schema that's a reference is apply of what it resolves to",
+          "duration": 11.119200000000092,
+          "failureMessages": [
+            "AssertionError: expected [ [ 'not', …(1) ] ] to deeply equal [ [ 'not', …(1) ] ]\n    at C:/work/json-schema/src/lint/lower.test.js:41:36\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "LintDocument.schemas"
+          ],
+          "fullName": "LintDocument.schemas a schema that's a reference that isn't normalized is apply of its target's location",
+          "status": "failed",
+          "title": "a schema that's a reference that isn't normalized is apply of its target's location",
+          "duration": 8.808899999999994,
+          "failureMessages": [
+            "AssertionError: expected [ [ 'not', …(1) ] ] to deeply equal [ [ 'not', …(1) ] ]\n    at C:/work/json-schema/src/lint/lower.test.js:46:36\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "LintDocument.schemas"
+          ],
+          "fullName": "LintDocument.schemas a dynamic reference into a resource in the document",
+          "status": "failed",
+          "title": "a dynamic reference into a resource in the document",
+          "duration": 9.66720000000032,
+          "failureMessages": [
+            "AssertionError: expected [ [ '$dynamicRef', …(1) ] ] to deeply equal [ [ '$dynamicRef', …(1) ] ]\n    at C:/work/json-schema/src/lint/lower.test.js:59:51\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "LintDocument.schemas"
+          ],
+          "fullName": "LintDocument.schemas a recursive reference",
+          "status": "failed",
+          "title": "a recursive reference",
+          "duration": 10.10400000000027,
+          "failureMessages": [
+            "AssertionError: expected [ [ '$recursiveRef', …(1) ] ] to deeply equal [ [ '$recursiveRef', …(1) ] ]\n    at C:/work/json-schema/src/lint/lower.test.js:84:51\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "LintDocument.schemas"
+          ],
+          "fullName": "LintDocument.schemas the siblings a keyword read",
+          "status": "failed",
+          "title": "the siblings a keyword read",
+          "duration": 5.055100000000039,
+          "failureMessages": [
+            "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at C:/work/json-schema/src/lint/lower.test.js:130:38\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1797874938493,
+      "endTime": 1797874938849.3584,
+      "status": "failed",
+      "message": "",
+      "name": "C:/work/json-schema/src/lint/lower.test.js"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "schemaGroup"
+          ],
+          "fullName": "schemaGroup a reference to another document",
+          "status": "failed",
+          "title": "a reference to another document",
+          "duration": 78.53790000000026,
+          "failureMessages": [
+            "AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]\n    at C:/work/json-schema/src/lint/schema-group.test.js:74:71\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1797874940286,
+      "endTime": 1797874940658.4705,
+      "status": "failed",
+      "message": "",
+      "name": "C:/work/json-schema/src/lint/schema-group.test.js"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "codePointLengthIsWithin"
+          ],
+          "fullName": "codePointLengthIsWithin agrees with codePointLength",
+          "status": "failed",
+          "title": "agrees with codePointLength",
+          "duration": 6736.9062,
+          "failureMessages": [
+            "TestTimeoutError: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n    at task (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2763:43)\n    at Object.<anonymous> (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2780:16)\n    at Object.<anonymous> (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2549:28)\n    at chain (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1933:14)\n    at C:/work/json-schema/src/keywords/utilities.test.js:43:3\n    at file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2844:52\n    at runWithSuite (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3330:8)\n    at Object.collect (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2844:22)\n    at Object.collect (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2849:51)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1797874952030,
+      "endTime": 1797874958784.9062,
+      "status": "failed",
+      "message": "",
+      "name": "C:/work/json-schema/src/keywords/utilities.test.js"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "jsonSchemaValidate"
+          ],
+          "fullName": "jsonSchemaValidate a validation error's ancestor is the failing value",
+          "status": "failed",
+          "title": "a validation error's ancestor is the failing value",
+          "duration": 160.64709999999968,
+          "failureMessages": [
+            "AssertionError: expected [ { type: 'json', …(4) } ] to match object [ { jsonType: 'number', …(2) } ]\n(4 matching properties omitted from actual)\n    at Proxy.<anonymous> (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1767:10)\n    at Proxy.<anonymous> (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1659:14)\n    at Proxy.methodWrapper (file:///C:/work/json-schema/node_modules/chai/index.js:1737:25)\n    at C:/work/json-schema/src/validate/validate.test.js:69:40\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "jsonSchemaValidate",
+            "a schema in a file"
+          ],
+          "fullName": "jsonSchemaValidate a schema in a file is said relative to the working directory",
+          "status": "failed",
+          "title": "is said relative to the working directory",
+          "duration": 6.087999999999738,
+          "failureMessages": [
+            "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at C:/work/json-schema/src/validate/validate.test.js:168:65\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1797874941241,
+      "endTime": 1797874941690.088,
+      "status": "failed",
+      "message": "",
+      "name": "C:/work/json-schema/src/validate/validate.test.js"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "jsonSchemaResolve",
+            "schema resources"
+          ],
+          "fullName": "jsonSchemaResolve schema resources the document's URI comes from the file's path",
+          "status": "failed",
+          "title": "the document's URI comes from the file's path",
+          "duration": 98.94299999999976,
+          "failureMessages": [
+            "AssertionError: expected 'file:///C:/path/to/my%20schema.json' to equal 'file:///path/to/my%20schema.json'\n    at C:/work/json-schema/src/schema/resolve.test.js:525:31\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "jsonSchemaResolve",
+            "anchors"
+          ],
+          "fullName": "jsonSchemaResolve anchors a duplicate anchor in a file is said relative to the working directory",
+          "status": "failed",
+          "title": "a duplicate anchor in a file is said relative to the working directory",
+          "duration": 17.30450000000019,
+          "failureMessages": [
+            "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at C:/work/json-schema/src/schema/resolve.test.js:715:65\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "jsonSchemaResolve",
+            "retrieving schemas"
+          ],
+          "fullName": "jsonSchemaResolve retrieving schemas a .schema.json file is a schema",
+          "status": "failed",
+          "title": "a .schema.json file is a schema",
+          "duration": 67.12920000000031,
+          "failureMessages": [
+            "AssertionError: expected { type: 'json-schema', …(5) } to have property 'location' of 'file:///C:/Users/user/AppData/L…', but got 'file:///C:/Users/user/AppData…'\n    at C:/work/json-schema/src/schema/resolve.test.js:1248:27\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "jsonSchemaResolve",
+            "retrieving schemas"
+          ],
+          "fullName": "jsonSchemaResolve retrieving schemas a reference that's a keyword's value is followed, like a schema that's a reference",
+          "status": "failed",
+          "title": "a reference that's a keyword's value is followed, like a schema that's a reference",
+          "duration": 18.380099999999857,
+          "failureMessages": [
+            "AssertionError: expected { type: 'jref-reference', …(4) } to have property 'href' of 'file:///C:/Users/user/AppData/L…', but got 'file:///C:/Users/user/AppData…'\n    at C:/work/json-schema/src/schema/resolve.test.js:1260:31\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "jsonSchemaResolve",
+            "retrieving schemas"
+          ],
+          "fullName": "jsonSchemaResolve retrieving schemas a schema with problems can't be retrieved",
+          "status": "failed",
+          "title": "a schema with problems can't be retrieved",
+          "duration": 31.514400000000023,
+          "failureMessages": [
+            "Error: expected SchemaError: The schema at '../../../../A… { messages: [ { …(6) } ] } to match object { name: 'SchemaError', …(1) }\n(5 matching properties omitted from actual)\n    at _Assertion.__VITEST_REJECTS__ (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:2181:33)\n    at _Assertion.propertyGetter (file:///C:/work/json-schema/node_modules/chai/index.js:1607:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///C:/work/json-schema/node_modules/chai/index.js:1696:22)\n    at C:/work/json-schema/src/schema/resolve.test.js:1336:41\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "jsonSchemaResolve",
+            "retrieving schemas"
+          ],
+          "fullName": "jsonSchemaResolve retrieving schemas every problem in a schema is in the error",
+          "status": "failed",
+          "title": "every problem in a schema is in the error",
+          "duration": 113.23090000000002,
+          "failureMessages": [
+            "Error: expected SchemaError: The schema at '../../../../A… { messages: [ …(4) ] } to match object { messages: [ { …(5) }, …(3) ] }\n(2 matching properties omitted from actual)\n    at _Assertion.__VITEST_REJECTS__ (file:///C:/work/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:2181:33)\n    at _Assertion.propertyGetter (file:///C:/work/json-schema/node_modules/chai/index.js:1607:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///C:/work/json-schema/node_modules/chai/index.js:1696:22)\n    at C:/work/json-schema/src/schema/resolve.test.js:1352:41\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1797874937463,
+      "endTime": 1797874938872.231,
+      "status": "failed",
+      "message": "",
+      "name": "C:/work/json-schema/src/schema/resolve.test.js"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "reference-without-target"
+          ],
+          "fullName": "reference-without-target a JSON Pointer into the same document that finds nothing",
+          "status": "failed",
+          "title": "a JSON Pointer into the same document that finds nothing",
+          "duration": 107.5007999999998,
+          "failureMessages": [
+            "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at C:/work/json-schema/src/lint/rules/reference-without-target.test.js:47:30\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "reference-without-target"
+          ],
+          "fullName": "reference-without-target an anchor that isn't in the document",
+          "status": "failed",
+          "title": "an anchor that isn't in the document",
+          "duration": 6.987799999999879,
+          "failureMessages": [
+            "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at C:/work/json-schema/src/lint/rules/reference-without-target.test.js:64:30\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": [
+            "reference-without-target"
+          ],
+          "fullName": "reference-without-target a file that doesn't exist",
+          "status": "failed",
+          "title": "a file that doesn't exist",
+          "duration": 15.445600000000013,
+          "failureMessages": [
+            "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at C:/work/json-schema/src/lint/rules/reference-without-target.test.js:114:30\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1797874935274,
+      "endTime": 1797874935735.7322,
+      "status": "failed",
+      "message": "",
+      "name": "C:/work/json-schema/src/lint/rules/reference-without-target.test.js"
+    }
+  ]
+}
