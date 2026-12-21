@@ -494,7 +494,7 @@
           "title": "a .schema.json file is a schema",
           "duration": 67.12920000000031,
           "failureMessages": [
-            "AssertionError: expected { type: 'json-schema', …(5) } to have property 'location' of 'file:///C:/Users/user/AppData/L…', but got 'file:///C:/Users/user/AppData…'\n    at C:/work/json-schema/src/schema/resolve.test.js:1248:27\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+            "AssertionError: expected { type: 'json-schema', …(5) } to have property 'location' of 'file:///C:/Users/USERNA%7E1/AppData/L…', but got 'file:///C:/Users/User%20Name/AppData…'\n    at C:/work/json-schema/src/schema/resolve.test.js:1248:27\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
           ],
           "meta": {},
           "tags": [],
@@ -510,7 +510,7 @@
           "title": "a reference that's a keyword's value is followed, like a schema that's a reference",
           "duration": 18.380099999999857,
           "failureMessages": [
-            "AssertionError: expected { type: 'jref-reference', …(4) } to have property 'href' of 'file:///C:/Users/user/AppData/L…', but got 'file:///C:/Users/user/AppData…'\n    at C:/work/json-schema/src/schema/resolve.test.js:1260:31\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+            "AssertionError: expected { type: 'jref-reference', …(4) } to have property 'href' of 'file:///C:/Users/USERNA%7E1/AppData/L…', but got 'file:///C:/Users/User%20Name/AppData…'\n    at C:/work/json-schema/src/schema/resolve.test.js:1260:31\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///C:/work/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
           ],
           "meta": {},
           "tags": [],
