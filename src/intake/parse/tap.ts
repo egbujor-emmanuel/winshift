@@ -140,7 +140,10 @@ export function parseTap(text: string, projectDir: string, maxChars: number = MA
   const tally: Tally = { total: 0, passed: 0, failed: 0, skipped: 0 };
   const suites: { indent: number; name: string }[] = [];
   let sawTap = false;
-  for (let i = 0; i < lines.length; i++) {
+  let cursor = 0;
+  while (cursor < lines.length) {
+    const i = cursor;
+    cursor = i + 1;
     const line = lines[i];
     const indent = indentOf(line);
     const trimmed = line.trim();
@@ -154,7 +157,7 @@ export function parseTap(text: string, projectDir: string, maxChars: number = MA
       if (test === undefined) continue;
       sawTap = true;
       const { block, next } = readDiagnostics(lines, i + 1, indent);
-      i = next - 1;
+      cursor = next;
       const diag = parseYamlBlock(block);
       // A suite that "failed" only because a subtest did is not a failure of its own.
       const isParent = diag.failureType === 'subtestsFailed';

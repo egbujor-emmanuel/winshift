@@ -7,6 +7,7 @@
  */
 import { execFile } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
+import { join } from 'node:path';
 import type { RunnerCommand } from './command.ts';
 
 export type ExecOutcome =
@@ -32,10 +33,17 @@ export function runnerEnvironment(base: NodeJS.ProcessEnv = process.env): NodeJS
   return env;
 }
 
+/** Resolved taskkill.exe path for Windows, or the bare name elsewhere. */
+export function resolveTaskkill(): string {
+  if (process.platform !== 'win32') return 'taskkill';
+  const systemRoot = process.env.SystemRoot ?? 'C:\\Windows';
+  return join(systemRoot, 'System32', 'taskkill.exe');
+}
+
 function killTree(child: ChildProcess): void {
   const pid = child.pid;
   if (process.platform === 'win32' && pid !== undefined) {
-    execFile('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true }, () => {
+    execFile(resolveTaskkill(), ['/pid', String(pid), '/T', '/F'], { windowsHide: true }, () => {
       child.kill();
     });
     return;

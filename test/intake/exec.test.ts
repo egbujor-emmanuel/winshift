@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { RunnerCommand } from '../../src/intake/command.ts';
-import { runCommand, runnerEnvironment } from '../../src/intake/exec.ts';
+import { isAbsolute } from 'node:path';
+import { resolveTaskkill, runCommand, runnerEnvironment } from '../../src/intake/exec.ts';
 
 function command(script: string, overrides: Partial<RunnerCommand> = {}): RunnerCommand {
   return {
@@ -49,6 +50,24 @@ describe('runCommand', () => {
   test('a runner killed by a signal is a killed outcome', { skip: process.platform === 'win32' }, async () => {
     const outcome = await runCommand(command("process.kill(process.pid, 'SIGKILL')"));
     assert.equal(outcome.kind, 'killed');
+  });
+});
+
+describe('resolveTaskkill', () => {
+  test('is an absolute System32 path on Windows, never a bare name', { skip: process.platform !== 'win32' }, () => {
+    const path = resolveTaskkill();
+    assert.ok(isAbsolute(path));
+    assert.ok(path.toLowerCase().endsWith('\\system32\\taskkill.exe'));
+  });
+
+  test('falls back to C:\\Windows when SystemRoot is unset', { skip: process.platform !== 'win32' }, () => {
+    const saved = process.env.SystemRoot;
+    delete process.env.SystemRoot;
+    try {
+      assert.equal(resolveTaskkill().toLowerCase(), 'c:\\windows\\system32\\taskkill.exe');
+    } finally {
+      if (saved !== undefined) process.env.SystemRoot = saved;
+    }
   });
 });
 
