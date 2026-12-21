@@ -183,6 +183,17 @@ describe('bounds and safety', () => {
     assert.equal(errors[2].message, 'null');
   });
 
+  test('an error object with no message gets an empty message', () => {
+    const reporter = new Reporter();
+    reporter.onTestCaseResult(testCase('failed', 'bad', [{ name: 'Error', code: 'ERR_X' }, { message: null }]));
+    reporter.onTestRunEnd([], [{ stack: 's' }], 'failed');
+    const data = evidence();
+    assert.equal(data.failures[0].errors[0].message, '');
+    assert.equal(data.failures[0].errors[0].code, 'ERR_X');
+    assert.equal(data.failures[0].errors[1].message, '');
+    assert.equal(data.unhandledErrors[0].message, '');
+  });
+
   test('no output variable: nothing is written and nothing throws', () => {
     delete process.env.WINSHIFT_VITEST_OUT;
     const reporter = new Reporter();

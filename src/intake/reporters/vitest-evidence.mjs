@@ -84,12 +84,12 @@ function readProperty(source, key) {
 
 function serializeError(error) {
   const source = error !== null && typeof error === 'object' ? error : { message: String(error) };
-  const out = {};
+  /** `message` is always present; a field the error lacks (or null) leaves the default. */
+  const out = { message: '' };
   for (const key of ERROR_FIELDS) {
     const text = asText(readProperty(source, key));
     if (text !== undefined) out[key] = text;
   }
-  if (out.message === undefined) out.message = '';
   return out;
 }
 
