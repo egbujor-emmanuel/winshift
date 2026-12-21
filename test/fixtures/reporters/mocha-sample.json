@@ -1,0 +1,109 @@
+{
+  "stats": {
+    "suites": 2,
+    "tests": 3,
+    "passes": 1,
+    "pending": 0,
+    "failures": 2,
+    "start": "2026-12-21T17:59:14.341Z",
+    "end": "2026-12-21T17:59:14.352Z",
+    "duration": 11
+  },
+  "tests": [
+    {
+      "title": "joins with a forward slash",
+      "fullTitle": "paths joins with a forward slash",
+      "file": "C:\\work\\mocha-sample\\test\\sample.test.js",
+      "duration": 3,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'fixtures\\\\a.json'\n- 'fixtures/a.json'\n           ^\n\n    at Context.<anonymous> (file:///C:/work/mocha-sample/test/sample.test.js:7:12)\n    at process.processImmediate (node:internal/timers:504:21)",
+        "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'fixtures\\\\a.json'\n- 'fixtures/a.json'\n           ^\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "actual": "fixtures\\a.json",
+        "expected": "fixtures/a.json",
+        "operator": "strictEqual",
+        "diff": "simple"
+      }
+    },
+    {
+      "title": "keeps the file name",
+      "fullTitle": "paths keeps the file name",
+      "file": "C:\\work\\mocha-sample\\test\\sample.test.js",
+      "duration": 0,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    },
+    {
+      "title": "splits lines on LF",
+      "fullTitle": "text splits lines on LF",
+      "file": "C:\\work\\mocha-sample\\test\\sample.test.js",
+      "duration": 2,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   'one\\r',\n-   'one',\n    'two'\n  ]\n\n    at Context.<anonymous> (file:///C:/work/mocha-sample/test/sample.test.js:16:12)\n    at process.processImmediate (node:internal/timers:504:21)",
+        "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   'one\\r',\n-   'one',\n    'two'\n  ]\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "actual": "[\n  \"one\\r\"\n  \"two\"\n]",
+        "expected": "[\n  \"one\"\n  \"two\"\n]",
+        "operator": "deepStrictEqual",
+        "diff": "simple"
+      }
+    }
+  ],
+  "pending": [],
+  "failures": [
+    {
+      "title": "joins with a forward slash",
+      "fullTitle": "paths joins with a forward slash",
+      "file": "C:\\work\\mocha-sample\\test\\sample.test.js",
+      "duration": 3,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'fixtures\\\\a.json'\n- 'fixtures/a.json'\n           ^\n\n    at Context.<anonymous> (file:///C:/work/mocha-sample/test/sample.test.js:7:12)\n    at process.processImmediate (node:internal/timers:504:21)",
+        "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'fixtures\\\\a.json'\n- 'fixtures/a.json'\n           ^\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "actual": "fixtures\\a.json",
+        "expected": "fixtures/a.json",
+        "operator": "strictEqual",
+        "diff": "simple"
+      }
+    },
+    {
+      "title": "splits lines on LF",
+      "fullTitle": "text splits lines on LF",
+      "file": "C:\\work\\mocha-sample\\test\\sample.test.js",
+      "duration": 2,
+      "currentRetry": 0,
+      "err": {
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   'one\\r',\n-   'one',\n    'two'\n  ]\n\n    at Context.<anonymous> (file:///C:/work/mocha-sample/test/sample.test.js:16:12)\n    at process.processImmediate (node:internal/timers:504:21)",
+        "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   'one\\r',\n-   'one',\n    'two'\n  ]\n",
+        "generatedMessage": true,
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "actual": "[\n  \"one\\r\"\n  \"two\"\n]",
+        "expected": "[\n  \"one\"\n  \"two\"\n]",
+        "operator": "deepStrictEqual",
+        "diff": "simple"
+      }
+    }
+  ],
+  "passes": [
+    {
+      "title": "keeps the file name",
+      "fullTitle": "paths keeps the file name",
+      "file": "C:\\work\\mocha-sample\\test\\sample.test.js",
+      "duration": 0,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    }
+  ]
+}
