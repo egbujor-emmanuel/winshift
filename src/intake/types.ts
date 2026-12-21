@@ -11,6 +11,8 @@ export interface FailureRecord {
   stack?: string;
   expected?: string;
   actual?: string;
+  /** The runner's `-`/`+` diff of expected against actual, when it gives one. */
+  diff?: string;
 }
 
 /** What a reporter output says about the whole run. */

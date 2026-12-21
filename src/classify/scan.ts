@@ -21,6 +21,21 @@ export function firstBackslashToken(text: string): string | undefined {
   return quoteFreeTokens(text).find((token) => token.includes('\\'));
 }
 
+/** Every run of backslashes becomes one `/`. */
+export function toForwardSlashes(text: string): string {
+  return text.replaceAll(/\\+/g, '/');
+}
+
+/**
+ * The first backslash token of whichever of `a` and `b` has a backslash, when the two are equal
+ * once separators are normalised and only one has a backslash; else `undefined`.
+ */
+export function separatorPair(a: string, b: string): string | undefined {
+  if (a.includes('\\') === b.includes('\\')) return undefined;
+  if (toForwardSlashes(a) !== toForwardSlashes(b)) return undefined;
+  return firstBackslashToken(a.includes('\\') ? a : b);
+}
+
 /** Quote-free tokens with a backslash run between two name characters (`a\b`). */
 export function backslashPathTokens(text: string): string[] {
   return quoteFreeTokens(text).filter((token) => BACKSLASH_BETWEEN_NAME_CHARS.test(token));

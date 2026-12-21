@@ -98,6 +98,30 @@ describe('adversarial input stays linear (SonarQube typescript:S8786)', () => {
   test('case-insensitive-paths: a 50k message of separator-free text', () => {
     expectFast({ message: 'a'.repeat(SIZE), expected: '/'.repeat(SIZE) }, 'slashes only');
   });
+
+  test('short-path-8dot3: 50k characters of near-miss segments, one long token, many short-name tokens', () => {
+    expectFast({ message: 'x', expected: 'abcdefg~1 '.repeat(SIZE / 10), actual: 'abcdef~ '.repeat(SIZE / 8) }, 'near misses');
+    expectFast({ message: 'x', expected: 'a'.repeat(SIZE), actual: 'a~1/'.repeat(SIZE / 4) }, 'one long token');
+    expectFast({ message: 'x', expected: '/USERNA~1/a '.repeat(SIZE / 12), actual: '/User/b '.repeat(SIZE / 8) }, 'many short tokens');
+    expectFast({ message: 'x', expected: `${'%7E1'.repeat(SIZE / 4)}`, actual: `${'~1'.repeat(SIZE / 2)}` }, 'encoded tildes');
+  });
+
+  test('short-path-8dot3: short tokens against 50k one-character tokens that all end alike', () => {
+    const actual = Array.from({ length: SIZE / 2 }, () => 'a').join(' ');
+    expectFast({ message: 'x', expected: 'C:/a/USERNA~1/a '.repeat(SIZE / 16), actual }, 'tokens against tokens');
+  });
+
+  test('path-separator-diff-lines: 50k diff lines, and one 50k pair of backslash runs', () => {
+    const diff = `${'- a\\b\n'.repeat(SIZE / 6)}${'+ a\\c\n'.repeat(SIZE / 6)}`;
+    expectFast({ message: 'x', diff }, 'many diff lines');
+    expectFast({ message: 'x', diff: `-${'a\\'.repeat(SIZE / 2)}.\n+${'a/'.repeat(SIZE / 2)}x` }, 'one long pair');
+    expectFast({ message: 'x', diff: `${'@@\n'.repeat(SIZE / 3)}` }, 'many hunks');
+  });
+
+  test('drive-letter-file-url-error: 50k characters of a near-miss code in actual and on + lines', () => {
+    expectFast({ message: 'x', actual: 'ERR_INVALID_FILE_URL_PAT '.repeat(SIZE / 25) }, 'near-miss in actual');
+    expectFast({ message: 'x', diff: '+ File URL path must be absolut\n'.repeat(SIZE / 32) }, 'near-miss on + lines');
+  });
 });
 
 describe('adversarial input still classifies correctly', () => {

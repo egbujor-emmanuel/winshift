@@ -10,29 +10,38 @@
  *  4. INLINE_ENV          cmd.exe rejecting `NAME=value cmd` / `'NAME' is not recognized`
  *  5. SHELL_SHIM          `spawn npm ENOENT`, `spawn ./cli.js ENOENT`, "not a valid Win32 application"
  *  6. LINE_ENDINGS        expected/actual differ only by \r\n vs \n (or a printed `\r` escape), or a \r appears
- *  7. DRIVE_LETTER        a drive-letter path compared with a relative path, "across drives",
+ *  7. SHORT_PATH          one side has an 8.3 segment (`USERNA~1`, `USERNA%7E1`) where the other side
+ *                         spells the same path another way; before 8 and 9 so it is not reported as a
+ *                         separator or drive difference
+ *  8. DRIVE_LETTER        a drive-letter path compared with a relative path, "across drives",
  *                         a `file:///` URL with a drive letter on one side only, or the
  *                         ERR_INVALID_FILE_URL_PATH / "File URL path must be absolute" error
- *  8. PATH_SEPARATOR      expected/actual differ only by \ vs /, both forms in one message, or a
+ *                         (in the message, the stack, the actual value or a `+` diff line)
+ *  9. PATH_SEPARATOR      expected/actual differ only by \ vs /, a `-` and the `+` line at the same
+ *                         position differ only by \ vs /, both forms in one message, or a
  *                         backslash path inside an invalid URL/URI/IRI error
- *  9. CASE_INSENSITIVE    two paths equal ignoring case but not exactly
- * 10. OTHER (rule `none`) nothing above matched
+ * 10. CASE_INSENSITIVE    two paths equal ignoring case but not exactly
+ * 11. OTHER (rule `none`) nothing above matched
  *
  * Error-code rules (1-5) read the message and the stack. Text-shape rules
- * (6-9) read only the message, expected and actual: a stack is full of
+ * (6-10) read only the message, expected, actual and the diff lines: a stack is full of
  * backslash paths and says nothing about what the test compared.
  * Evidence is always the exact substring of the input that matched.
  */
 
+import { parseDiff, separatorInDiffLines } from './diff-lines.ts';
+import type { DiffHunk } from './diff-lines.ts';
+import { shortPathDifference } from './short-path.ts';
 import {
   backslashPathTokens,
   escapedCrDifference,
   fileUrlDriveDifference,
-  firstBackslashToken,
   firstCaseOnlyMatch,
   inlineEnvRejection,
   sameLineSequence,
+  separatorPair,
   slashTokens,
+  toForwardSlashes,
   urlBackslashToken,
 } from './scan.ts';
 
@@ -46,6 +55,7 @@ export type FailureClass =
   | 'CASE_INSENSITIVE'
   | 'COMMAND_LENGTH'
   | 'DRIVE_LETTER'
+  | 'SHORT_PATH'
   | 'OTHER';
 
 export interface FailureInput {
@@ -53,6 +63,8 @@ export interface FailureInput {
   stack?: string;
   expected?: string;
   actual?: string;
+  /** The runner's `-`/`+` diff of expected against actual. */
+  diff?: string;
 }
 
 export interface Classification {
@@ -67,6 +79,10 @@ interface Context {
   actual: string | undefined;
   errorText: string;
   shapeTexts: string[];
+  hunks: DiffHunk[];
+  /** The `-` lines and the `+` lines of the diff, each joined by newlines. */
+  removed: string;
+  added: string;
 }
 
 interface Rule {
@@ -96,8 +112,25 @@ const EPERM_WORD = /\bEPERM\b/i;
 const SYMLINK_WORD = /\bsymlink\b/i;
 const FILE_OP_WORD = /\b(?:unlink|rename|rmdir)\b/i;
 
-function toForwardSlashes(text: string): string {
-  return text.replaceAll(/\\+/g, '/');
+const FILE_URL_ERROR = /ERR_INVALID_FILE_URL_PATH|File URL path must be absolute/;
+
+/** The file-URL error in the message or stack, in the actual value, or on a `+` diff line. */
+function fileUrlError(ctx: Context): string | undefined {
+  for (const text of [ctx.errorText, ctx.actual, ctx.added]) {
+    const found = text === undefined ? null : FILE_URL_ERROR.exec(text);
+    if (found) return found[0];
+  }
+  return undefined;
+}
+
+function shortPathCompare(ctx: Context): string | undefined {
+  const left = [ctx.expected, ctx.removed].filter((v) => v !== undefined && v !== '').join('\n');
+  const right = [ctx.actual, ctx.added].filter((v) => v !== undefined && v !== '').join('\n');
+  return shortPathDifference(left, right);
+}
+
+function separatorInDiff(ctx: Context): string | undefined {
+  return separatorInDiffLines(ctx.hunks);
 }
 
 function lineEndingDiff(ctx: Context): string | undefined {
@@ -136,10 +169,7 @@ function driveUrlCompare(ctx: Context): string | undefined {
 function separatorDiff(ctx: Context): string | undefined {
   const { expected, actual } = ctx;
   if (expected === undefined || actual === undefined) return undefined;
-  if (expected.includes('\\') === actual.includes('\\')) return undefined;
-  if (toForwardSlashes(expected) !== toForwardSlashes(actual)) return undefined;
-  const withBackslash = expected.includes('\\') ? expected : actual;
-  return firstBackslashToken(withBackslash);
+  return separatorPair(expected, actual);
 }
 
 function separatorInMessage(ctx: Context): string | undefined {
@@ -181,12 +211,15 @@ const RULES: readonly Rule[] = [
   { cls: 'LINE_ENDINGS', id: 'line-endings-diff', match: lineEndingDiff },
   regexRule('LINE_ENDINGS', 'line-endings-cr', /\r|\\r\\n/, 'shape'),
   { cls: 'LINE_ENDINGS', id: 'line-endings-escaped-cr', match: escapedCrDiff },
+  // The short name of a folder against its long name: before the drive and separator rules.
+  { cls: 'SHORT_PATH', id: 'short-path-8dot3', match: shortPathCompare },
   // A drive-less or relative path was turned into a file URL (`fileURLToPath`, `pathToFileURL` on a bare path).
-  regexRule('DRIVE_LETTER', 'drive-letter-file-url-error', /ERR_INVALID_FILE_URL_PATH|File URL path must be absolute/, 'errorText'),
+  { cls: 'DRIVE_LETTER', id: 'drive-letter-file-url-error', match: fileUrlError },
   regexRule('DRIVE_LETTER', 'drive-letter-phrase', /relative paths? across drives/i, 'shape'),
   { cls: 'DRIVE_LETTER', id: 'drive-letter-file-url', match: driveUrlCompare },
   { cls: 'DRIVE_LETTER', id: 'drive-letter-compare', match: driveCompare },
   { cls: 'PATH_SEPARATOR', id: 'path-separator-diff', match: separatorDiff },
+  { cls: 'PATH_SEPARATOR', id: 'path-separator-diff-lines', match: separatorInDiff },
   { cls: 'PATH_SEPARATOR', id: 'path-separator-message', match: separatorInMessage },
   { cls: 'PATH_SEPARATOR', id: 'path-separator-url', match: urlWithBackslash },
   { cls: 'CASE_INSENSITIVE', id: 'case-insensitive-paths', match: caseOnlyDiff },
@@ -213,9 +246,12 @@ function buildContext(input: FailureInput): Context {
   const stack = optionalString(input.stack, 'stack');
   const expected = optionalString(input.expected, 'expected');
   const actual = optionalString(input.actual, 'actual');
+  const hunks = parseDiff(optionalString(input.diff, 'diff'));
   const shapeTexts = [input.message, expected, actual].filter((v): v is string => v !== undefined);
   const errorText = stack === undefined ? input.message : `${input.message}\n${stack}`;
-  return { message: input.message, expected, actual, errorText, shapeTexts };
+  const removed = hunks.flatMap((hunk) => hunk.removed).join('\n');
+  const added = hunks.flatMap((hunk) => hunk.added).join('\n');
+  return { message: input.message, expected, actual, errorText, shapeTexts, hunks, removed, added };
 }
 
 export function classifyFailure(input: FailureInput): Classification {

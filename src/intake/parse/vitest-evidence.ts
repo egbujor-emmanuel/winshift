@@ -20,6 +20,7 @@ interface EvidenceError {
   stack?: string;
   expected?: string;
   actual?: string;
+  diff?: string;
   code?: string;
 }
 
@@ -42,7 +43,7 @@ function counter(totals: Json, key: string): number {
 function readError(raw: unknown): EvidenceError {
   if (!isObject(raw)) throw new ReporterParseError('Vitest evidence: an error entry is not an object');
   const error: EvidenceError = { message: typeof raw.message === 'string' ? raw.message : '' };
-  for (const key of ['name', 'stack', 'expected', 'actual', 'code'] as const) {
+  for (const key of ['name', 'stack', 'expected', 'actual', 'diff', 'code'] as const) {
     const value = optionalString(raw[key]);
     if (value !== undefined) error[key] = value;
   }
@@ -68,6 +69,7 @@ function recordOf(file: string, title: string, errors: EvidenceError[]): Failure
   const { expected, actual } = structured ?? fromAssertionText(record.message);
   if (expected !== undefined) record.expected = expected;
   if (actual !== undefined) record.actual = actual;
+  if (structured?.diff !== undefined) record.diff = structured.diff;
   return record;
 }
 

@@ -44,6 +44,7 @@ describe('parseVitestEvidence', () => {
     assert.equal(first.expected, '"file:///s/a"');
     assert.equal(first.actual, '"file:///C:/s/a"');
     assert.equal(first.stack, 'at lower');
+    assert.equal(first.diff, '- a');
     assert.equal(classifyFailure(first).rule, 'drive-letter-file-url');
   });
 
@@ -98,17 +99,62 @@ describe('real json-schema evidence fixture', { skip: existsSync(FIXTURE) ? fals
     for (const { failure } of classified) assert.ok(failure.file !== '' && failure.title !== '' && failure.message !== '', failure.title);
   });
 
-  test('more than the 4 of 31 failures that the JSON report could classify get a class', () => {
+  const tally = (values: string[]): Record<string, number> => {
+    const counts: Record<string, number> = {};
+    for (const value of values) counts[value] = (counts[value] ?? 0) + 1;
+    return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
+  };
+
+  test('exact counts per class and per rule, so a rule change shows up as a diff', () => {
     const { classified } = load();
-    const classes = classified.filter(({ classification }) => classification.cls !== 'OTHER');
-    assert.ok(classes.length > 4, `${classes.length} classified of ${classified.length}`);
+    assert.equal(classified.length, 30);
+    assert.deepEqual(tally(classified.map(({ classification }) => classification.cls)), {
+      DRIVE_LETTER: 10,
+      OTHER: 5,
+      PATH_SEPARATOR: 8,
+      SHORT_PATH: 7,
+    });
+    assert.deepEqual(tally(classified.map(({ classification }) => classification.rule)), {
+      'drive-letter-file-url': 9,
+      'drive-letter-file-url-error': 1,
+      none: 5,
+      'path-separator-diff': 6,
+      'path-separator-url': 2,
+      'short-path-8dot3': 7,
+    });
+  });
+
+  test('the short-name failures carry the short segment as evidence', () => {
+    const { classified } = load();
+    const short = classified.filter(({ classification }) => classification.cls === 'SHORT_PATH');
+    assert.deepEqual(tally(short.map(({ classification }) => classification.evidence)), { 'USERNA%7E1': 5, 'USERNA~1': 2 });
+  });
+
+  test('the file URL error nested in the actual value is a DRIVE_LETTER', () => {
+    const { classified } = load();
+    const missing = classified.find(({ failure }) => failure.title === 'findSchema > missing > a file that doesn\'t exist');
+    assert.ok(missing);
+    assert.equal(missing.failure.message.includes('ERR_INVALID_FILE_URL_PATH'), false);
+    assert.equal(missing.classification.rule, 'drive-letter-file-url-error');
+  });
+
+  test('the failures left as OTHER are knock-ons with no Windows evidence of their own', () => {
+    const { classified } = load();
+    const other = classified.filter(({ classification }) => classification.cls === 'OTHER').map(({ failure }) => failure.title);
+    assert.deepEqual(other, [
+      'lint > files > an instance with a syntax error',
+      'documentForLint > a reference that finds nothing',
+      "documentForLint > a reference that isn't to a schema > what it finds is found, and isn't a schema",
+      "documentForLint > a reference that isn't to a schema > one that finds nothing",
+      'findSchema > the document being linted > a JSON Pointer into it',
+    ]);
   });
 
   test('the evidence of every classified failure is a substring of what the classifier read', () => {
     const { classified } = load();
     for (const { failure, classification } of classified) {
       if (classification.cls === 'OTHER') continue;
-      const read = [failure.message, failure.stack, failure.expected, failure.actual].filter((text) => text !== undefined);
+      const read = [failure.message, failure.stack, failure.expected, failure.actual, failure.diff].filter((text) => text !== undefined);
       assert.ok(
         read.some((text) => text.includes(classification.evidence)),
         `${failure.title}: ${classification.rule} evidence ${JSON.stringify(classification.evidence)}`,
