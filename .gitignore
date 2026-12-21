@@ -3,3 +3,4 @@ coverage/
 .winshift/
 *.log
 !runs/**/*.log
+.reference/
