@@ -21,6 +21,8 @@
  * Evidence is always the exact substring of the input that matched.
  */
 
+import { backslashPathTokens, firstBackslashToken, firstCaseOnlyMatch, inlineEnvRejection, sameLineSequence, slashTokens } from './scan.ts';
+
 export type FailureClass =
   | 'PATH_SEPARATOR'
   | 'LINE_ENDINGS'
@@ -76,8 +78,10 @@ function regexRule(cls: FailureClass, id: string, re: RegExp, field: 'errorText'
 }
 
 const DRIVE_PATH = /(?<![A-Za-z0-9])[A-Za-z]:[\\/](?![\\/])/;
-const BACKSLASH_TOKEN = /[^\s'"`]*[\w.-]\\+[\w.-][^\s'"`]*/g;
-const ANY_PATH_TOKEN = /[^\s'"`<>|*?]*[\\/][^\s'"`<>|*?]*/g;
+const MAX_TOKENS_CHECKED = 256;
+const EPERM_WORD = /\bEPERM\b/i;
+const SYMLINK_WORD = /\bsymlink\b/i;
+const FILE_OP_WORD = /\b(?:unlink|rename|rmdir)\b/i;
 
 function toForwardSlashes(text: string): string {
   return text.replaceAll(/\\+/g, '/');
@@ -106,11 +110,13 @@ function separatorDiff(ctx: Context): string | undefined {
   if (expected.includes('\\') === actual.includes('\\')) return undefined;
   if (toForwardSlashes(expected) !== toForwardSlashes(actual)) return undefined;
   const withBackslash = expected.includes('\\') ? expected : actual;
-  return /[^\s'"`]*\\[^\s'"`]*/.exec(withBackslash)?.[0];
+  return firstBackslashToken(withBackslash);
 }
 
 function separatorInMessage(ctx: Context): string | undefined {
-  for (const token of ctx.message.match(BACKSLASH_TOKEN) ?? []) {
+  // Each check reads the whole message, so look at a bounded number of distinct tokens.
+  const tokens = [...new Set(backslashPathTokens(ctx.message))].slice(0, MAX_TOKENS_CHECKED);
+  for (const token of tokens) {
     if (ctx.message.includes(toForwardSlashes(token))) return token;
   }
   return undefined;
@@ -120,33 +126,22 @@ function pathCandidates(ctx: Context): string[] {
   const values = [ctx.expected, ctx.actual].filter((v): v is string => v !== undefined);
   const candidates = [...values.filter((v) => /[\\/]/.test(v))];
   for (const text of [ctx.message, ...values]) {
-    candidates.push(...(text.match(ANY_PATH_TOKEN) ?? []));
+    candidates.push(...slashTokens(text));
   }
   return candidates;
 }
 
 function caseOnlyDiff(ctx: Context): string | undefined {
-  const candidates = pathCandidates(ctx);
-  for (const [i, first] of candidates.entries()) {
-    for (const second of candidates.slice(i + 1)) {
-      if (first !== second && first.toLowerCase() === second.toLowerCase()) return second;
-    }
-  }
-  return undefined;
+  return firstCaseOnlyMatch(pathCandidates(ctx));
 }
 
 /** Ordered rule table: the first match wins. */
 const RULES: readonly Rule[] = [
   regexRule('COMMAND_LENGTH', 'command-length', /ENAMETOOLONG|The command line is too long|WinError 206/, 'errorText'),
-  regexRule('SYMLINK_PRIVILEGE', 'symlink-eperm', /\bEPERM\b[^\n]*?\bsymlink\b/i, 'errorText'),
+  { cls: 'SYMLINK_PRIVILEGE', id: 'symlink-eperm', match: (ctx) => sameLineSequence(ctx.errorText, EPERM_WORD, SYMLINK_WORD) },
   regexRule('FILE_LOCK', 'file-lock-code', /\bEBUSY\b|resource busy or locked/i, 'errorText'),
-  regexRule('FILE_LOCK', 'file-lock-eperm', /\bEPERM\b[^\n]*?\b(?:unlink|rename|rmdir)\b/i, 'errorText'),
-  regexRule(
-    'INLINE_ENV',
-    'inline-env',
-    /(?<!\w)'?(?:[A-Za-z_]\w*=[^\s']*|[A-Z][A-Z0-9_]*)'? is not recognized as an internal or external command/,
-    'errorText',
-  ),
+  { cls: 'FILE_LOCK', id: 'file-lock-eperm', match: (ctx) => sameLineSequence(ctx.errorText, EPERM_WORD, FILE_OP_WORD) },
+  { cls: 'INLINE_ENV', id: 'inline-env', match: (ctx) => inlineEnvRejection(ctx.errorText) },
   regexRule(
     'SHELL_SHIM',
     'shell-shim-spawn',
