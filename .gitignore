@@ -1,0 +1,5 @@
+node_modules/
+coverage/
+.winshift/
+*.log
+!runs/**/*.log

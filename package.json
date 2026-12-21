@@ -1,0 +1,24 @@
+{
+  "name": "winshift",
+  "version": "0.1.0",
+  "description": "Windows CI failure detector and fixer",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "license": "Apache-2.0",
+  "bin": {
+    "winshift": "./bin/winshift.ts"
+  },
+  "scripts": {
+    "test": "node --test",
+    "coverage": "c8 --reporter=lcov --reporter=text node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "c8": "^9.0.0",
+    "typescript": "^5.0.0",
+    "@types/node": "^24.0.0"
+  }
+}

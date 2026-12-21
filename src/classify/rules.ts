@@ -1,0 +1,201 @@
+/**
+ * Deterministic classifier for failures that only happen on Windows.
+ *
+ * Rules are checked in this fixed order, most specific first; the first rule
+ * that matches wins (see RULES below, which is the single source of truth):
+ *
+ *  1. COMMAND_LENGTH      ENAMETOOLONG, "command line is too long", WinError 206
+ *  2. SYMLINK_PRIVILEGE   EPERM on a symlink call
+ *  3. FILE_LOCK           EBUSY, "resource busy or locked", EPERM on unlink/rename/rmdir
+ *  4. INLINE_ENV          cmd.exe rejecting `NAME=value cmd` / `'NAME' is not recognized`
+ *  5. SHELL_SHIM          `spawn npm ENOENT`, `spawn ./cli.js ENOENT`, "not a valid Win32 application"
+ *  6. LINE_ENDINGS        expected/actual differ only by \r\n vs \n, or a \r appears
+ *  7. DRIVE_LETTER        a drive-letter path compared with a relative path, "across drives"
+ *  8. PATH_SEPARATOR      expected/actual differ only by \ vs /, or both forms in one message
+ *  9. CASE_INSENSITIVE    two paths equal ignoring case but not exactly
+ * 10. OTHER (rule `none`) nothing above matched
+ *
+ * Error-code rules (1-5) read the message and the stack. Text-shape rules
+ * (6-9) read only the message, expected and actual: a stack is full of
+ * backslash paths and says nothing about what the test compared.
+ * Evidence is always the exact substring of the input that matched.
+ */
+
+export type FailureClass =
+  | 'PATH_SEPARATOR'
+  | 'LINE_ENDINGS'
+  | 'FILE_LOCK'
+  | 'SHELL_SHIM'
+  | 'INLINE_ENV'
+  | 'SYMLINK_PRIVILEGE'
+  | 'CASE_INSENSITIVE'
+  | 'COMMAND_LENGTH'
+  | 'DRIVE_LETTER'
+  | 'OTHER';
+
+export interface FailureInput {
+  message: string;
+  stack?: string;
+  expected?: string;
+  actual?: string;
+}
+
+export interface Classification {
+  cls: FailureClass;
+  rule: string;
+  evidence: string;
+}
+
+interface Context {
+  message: string;
+  expected: string | undefined;
+  actual: string | undefined;
+  errorText: string;
+  shapeTexts: string[];
+}
+
+interface Rule {
+  cls: FailureClass;
+  id: string;
+  match(ctx: Context): string | undefined;
+}
+
+function regexRule(cls: FailureClass, id: string, re: RegExp, field: 'errorText' | 'shape'): Rule {
+  return {
+    cls,
+    id,
+    match(ctx) {
+      const texts = field === 'errorText' ? [ctx.errorText] : ctx.shapeTexts;
+      for (const text of texts) {
+        const found = re.exec(text);
+        if (found) return found[0];
+      }
+      return undefined;
+    },
+  };
+}
+
+const DRIVE_PATH = /(?<![A-Za-z0-9])[A-Za-z]:[\\/](?![\\/])/;
+const BACKSLASH_TOKEN = /[^\s'"`]*[\w.-]\\+[\w.-][^\s'"`]*/g;
+const ANY_PATH_TOKEN = /[^\s'"`<>|*?]*[\\/][^\s'"`<>|*?]*/g;
+
+function toForwardSlashes(text: string): string {
+  return text.replaceAll(/\\+/g, '/');
+}
+
+function lineEndingDiff(ctx: Context): string | undefined {
+  const { expected, actual } = ctx;
+  if (expected === undefined || actual === undefined || expected === actual) return undefined;
+  const same = expected.replaceAll('\r\n', '\n') === actual.replaceAll('\r\n', '\n');
+  return same ? '\r\n' : undefined;
+}
+
+function driveCompare(ctx: Context): string | undefined {
+  const { expected, actual } = ctx;
+  if (expected === undefined || actual === undefined) return undefined;
+  const fromExpected = DRIVE_PATH.exec(expected)?.[0];
+  const fromActual = DRIVE_PATH.exec(actual)?.[0];
+  if (fromExpected && !fromActual) return fromExpected;
+  if (fromActual && !fromExpected) return fromActual;
+  return undefined;
+}
+
+function separatorDiff(ctx: Context): string | undefined {
+  const { expected, actual } = ctx;
+  if (expected === undefined || actual === undefined) return undefined;
+  if (expected.includes('\\') === actual.includes('\\')) return undefined;
+  if (toForwardSlashes(expected) !== toForwardSlashes(actual)) return undefined;
+  const withBackslash = expected.includes('\\') ? expected : actual;
+  return /[^\s'"`]*\\[^\s'"`]*/.exec(withBackslash)?.[0];
+}
+
+function separatorInMessage(ctx: Context): string | undefined {
+  for (const token of ctx.message.match(BACKSLASH_TOKEN) ?? []) {
+    if (ctx.message.includes(toForwardSlashes(token))) return token;
+  }
+  return undefined;
+}
+
+function pathCandidates(ctx: Context): string[] {
+  const values = [ctx.expected, ctx.actual].filter((v): v is string => v !== undefined);
+  const candidates = [...values.filter((v) => /[\\/]/.test(v))];
+  for (const text of [ctx.message, ...values]) {
+    candidates.push(...(text.match(ANY_PATH_TOKEN) ?? []));
+  }
+  return candidates;
+}
+
+function caseOnlyDiff(ctx: Context): string | undefined {
+  const candidates = pathCandidates(ctx);
+  for (const [i, first] of candidates.entries()) {
+    for (const second of candidates.slice(i + 1)) {
+      if (first !== second && first.toLowerCase() === second.toLowerCase()) return second;
+    }
+  }
+  return undefined;
+}
+
+/** Ordered rule table: the first match wins. */
+const RULES: readonly Rule[] = [
+  regexRule('COMMAND_LENGTH', 'command-length', /ENAMETOOLONG|The command line is too long|WinError 206/, 'errorText'),
+  regexRule('SYMLINK_PRIVILEGE', 'symlink-eperm', /\bEPERM\b[^\n]*?\bsymlink\b/i, 'errorText'),
+  regexRule('FILE_LOCK', 'file-lock-code', /\bEBUSY\b|resource busy or locked/i, 'errorText'),
+  regexRule('FILE_LOCK', 'file-lock-eperm', /\bEPERM\b[^\n]*?\b(?:unlink|rename|rmdir)\b/i, 'errorText'),
+  regexRule(
+    'INLINE_ENV',
+    'inline-env',
+    /(?<!\w)'?(?:[A-Za-z_]\w*=[^\s']*|[A-Z][A-Z0-9_]*)'? is not recognized as an internal or external command/,
+    'errorText',
+  ),
+  regexRule(
+    'SHELL_SHIM',
+    'shell-shim-spawn',
+    /\bspawn (?:npm|npx|pnpm|yarn|node-gyp|\.{1,2}[\\/][^\s]*\.js) ENOENT/,
+    'errorText',
+  ),
+  regexRule('SHELL_SHIM', 'shell-shim-win32', /is not a valid Win32 application/, 'errorText'),
+  { cls: 'LINE_ENDINGS', id: 'line-endings-diff', match: lineEndingDiff },
+  regexRule('LINE_ENDINGS', 'line-endings-cr', /\r|\\r\\n/, 'shape'),
+  regexRule('DRIVE_LETTER', 'drive-letter-phrase', /relative paths? across drives/i, 'shape'),
+  { cls: 'DRIVE_LETTER', id: 'drive-letter-compare', match: driveCompare },
+  { cls: 'PATH_SEPARATOR', id: 'path-separator-diff', match: separatorDiff },
+  { cls: 'PATH_SEPARATOR', id: 'path-separator-message', match: separatorInMessage },
+  { cls: 'CASE_INSENSITIVE', id: 'case-insensitive-paths', match: caseOnlyDiff },
+];
+
+/** Rule ids in the order they are checked. */
+export const RULE_ORDER: readonly string[] = RULES.map((rule) => rule.id);
+
+function optionalString(value: unknown, name: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') {
+    throw new TypeError(`classifyFailure: '${name}' must be a string when given, got ${typeof value}`);
+  }
+  return value;
+}
+
+function buildContext(input: FailureInput): Context {
+  if (input === null || typeof input !== 'object') {
+    throw new TypeError('classifyFailure: input must be an object with a string message');
+  }
+  if (typeof input.message !== 'string') {
+    throw new TypeError(`classifyFailure: 'message' must be a string, got ${typeof input.message}`);
+  }
+  const stack = optionalString(input.stack, 'stack');
+  const expected = optionalString(input.expected, 'expected');
+  const actual = optionalString(input.actual, 'actual');
+  const shapeTexts = [input.message, expected, actual].filter((v): v is string => v !== undefined);
+  const errorText = stack === undefined ? input.message : `${input.message}\n${stack}`;
+  return { message: input.message, expected, actual, errorText, shapeTexts };
+}
+
+export function classifyFailure(input: FailureInput): Classification {
+  const ctx = buildContext(input);
+  for (const rule of RULES) {
+    const evidence = rule.match(ctx);
+    if (evidence !== undefined && evidence !== '') {
+      return { cls: rule.cls, rule: rule.id, evidence };
+    }
+  }
+  return { cls: 'OTHER', rule: 'none', evidence: '' };
+}
