@@ -2,6 +2,7 @@
 import type { MinimalReport, PatientEntry } from './minimal.ts';
 import { dollars, groupClusters, strings, text, timelineLine, totalsLine } from './summary.ts';
 import type { Row } from './summary.ts';
+import { watchLines } from './watch.ts';
 
 function code(value: unknown): string {
   return `\`${text(value).replaceAll('`', "'")}\``;
@@ -43,6 +44,7 @@ export function renderMarkdown(report: MinimalReport): string {
   lines.push(...section('Deferred: rate-limited, retry next night', groups.deferred, 'Nothing was deferred.'));
   lines.push(...section('Other results', groups.other, 'None.'));
   for (const patient of report.patients) lines.push(...patientLines(patient));
+  if (report.watch !== undefined) lines.push('## Watch', '', ...watchLines(report.watch).map((line) => `- ${line}`), '');
   lines.push('## Timeline', '', ...report.timeline.map((event) => `- ${timelineLine(event)}`), '');
   return lines.join('\n');
 }

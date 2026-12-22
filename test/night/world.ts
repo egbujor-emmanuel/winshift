@@ -1,0 +1,134 @@
+/** Shared by the night tests: a tiny patient (a bare git repository), a bare fork, the fake GitHub server and a stubbed clock. */
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import type { NightDeps } from '../../src/night/night.ts';
+import { git } from '../../src/witness/git.ts';
+import { fakeTirion } from '../fix/fake.ts';
+import type { FakeStep, FakeTirion } from '../fix/fake.ts';
+import { commitFile } from '../witness/repo.ts';
+import { startFakeGithub } from '../witness/server.ts';
+import type { FakeGithub } from '../witness/server.ts';
+import { buildZip } from '../witness/zip-builder.ts';
+
+export const LINUX = { status: 'completed', runner: 'node-test', totals: { total: 1, passed: 1, failed: 0, skipped: 0 }, failures: [] };
+export const TEST_FILE = "import assert from 'node:assert/strict';\nimport test from 'node:test';\nimport { join } from '../src/join.js';\n\ntest('joins with a slash', () => {\n  assert.equal(join('a', 'b'), 'a/b');\n});\n";
+export const FIXED_JOIN = "export const join = (...parts) => parts.join('/');\n";
+
+export async function patientRepo(root: string): Promise<string> {
+  const source = join(root, 'source');
+  await mkdir(source);
+  await git(['init', '-q'], { cwd: source });
+  await commitFile(source, 'package.json', '{"name":"tiny","version":"1.0.0","type":"module","scripts":{"test":"node --test"}}\n');
+  await commitFile(source, 'src/join.js', "export const join = (...parts) => parts.join('\\\\');\n");
+  await commitFile(source, 'test/join.test.js', TEST_FILE);
+  const upstream = join(root, 'upstream.git');
+  await git(['clone', '-q', '--bare', source, upstream], { cwd: root });
+  return upstream;
+}
+
+/** Keeps the fake run's head at the newest witness branch the night pushed to the fork. One git call at a time. */
+export function followWitnessHead(fork: string, fake: FakeGithub): () => void {
+  let polling = true;
+  void (async () => {
+    while (polling) {
+      const head = await git(['for-each-ref', '--sort=-committerdate', '--count=1', '--format=%(objectname)', 'refs/heads/winshift/witness'], { cwd: fork }).catch(() => '');
+      if (head !== '') fake.state.headSha = head;
+      await delay(100);
+    }
+  })();
+  return () => {
+    polling = false;
+  };
+}
+
+/** A clock that only moves when the night sleeps; `onSleep` runs at each sleep, before the clock moves. */
+export interface StubClock {
+  now: () => number;
+  sleep: (ms: number) => Promise<void>;
+  sleeps: number[];
+}
+
+export function stubClock(start: number, onSleep?: (clock: StubClock) => Promise<void> | void): StubClock {
+  let at = start;
+  const clock: StubClock = {
+    now: () => at,
+    sleeps: [],
+    sleep: async (ms) => {
+      clock.sleeps.push(ms);
+      await onSleep?.(clock);
+      at += ms;
+    },
+  };
+  return clock;
+}
+
+export interface World {
+  root: string;
+  work: string;
+  /** The bare upstream the night clones; a test commits to it through `source`. */
+  upstream: string;
+  source: string;
+  fork: string;
+  fake: FakeGithub;
+  tirion: FakeTirion;
+  cleanup(): Promise<void>;
+  /** Dependencies for `startNight`; the clock is the stub. */
+  deps(clock: StubClock): NightDeps;
+}
+
+/** One patient `upstream-owner/widgets` with a Windows-only failing test; the fake Tirion plays `steps`. */
+export async function createWorld(steps: FakeStep[]): Promise<World> {
+  const root = await mkdtemp(join(tmpdir(), 'winshift-watch-'));
+  const cleanups: Array<() => Promise<void> | void> = [() => rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })];
+  const upstream = await patientRepo(root);
+  const fork = join(root, 'fork.git');
+  await mkdir(fork);
+  await git(['init', '-q', '--bare'], { cwd: fork });
+  const work = join(root, 'work');
+  await mkdir(work);
+  const fake = await startFakeGithub({ runStatuses: ['completed'], artifactZip: buildZip([{ name: 'witness.json', data: Buffer.from(JSON.stringify(LINUX)) }]) });
+  cleanups.push(() => fake.server.close());
+  cleanups.push(followWitnessHead(fork, fake));
+  const tirion = await fakeTirion(steps);
+  cleanups.push(() => tirion.cleanup());
+  const env = { ...tirion.env, GITHUB_TOKEN: 'tok' };
+  return {
+    root,
+    work,
+    upstream,
+    source: join(root, 'source'),
+    fork,
+    fake,
+    tirion,
+    async cleanup() {
+      for (const cleanup of cleanups.reverse()) await cleanup();
+    },
+    deps: (clock) => ({
+      workDir: work,
+      env,
+      now: clock.now,
+      sleep: clock.sleep,
+      cloneUrl: () => upstream,
+      github: {
+        baseUrl: fake.server.url,
+        pushUrl: fork,
+        winshiftRef: 'a'.repeat(40),
+        fork: { sleep: async () => undefined, pollMs: 1 },
+        wait: { sleep: (ms: number) => delay(Math.min(ms, 5)) },
+        client: { sleep: (ms: number) => delay(Math.min(ms, 5)) },
+      },
+      tirionTimeoutSeconds: 120,
+      reruns: 1,
+      heartbeatMs: 3_600_000,
+    }),
+  };
+}
+
+export const PATIENTS = [{ upstream: 'upstream-owner/widgets' }];
+
+export async function writeStop(runDir: string): Promise<void> {
+  await mkdir(runDir, { recursive: true });
+  await writeFile(join(runDir, 'STOP'), 'stop\n');
+}

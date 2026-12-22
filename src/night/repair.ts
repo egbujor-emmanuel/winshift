@@ -45,7 +45,7 @@ export interface RepairContext {
 
 export type ClusterOutcome = RepairResult | { status: 'deferred-quota'; clusterId: string; detail: string; costMicros: number };
 
-async function readAttempt(file: string): Promise<number> {
+export async function readAttempt(file: string): Promise<number> {
   try {
     const parsed = JSON.parse(await readFile(file, 'utf8')) as { attempt?: unknown };
     return typeof parsed.attempt === 'number' && Number.isSafeInteger(parsed.attempt) && parsed.attempt >= 0 ? parsed.attempt : 0;

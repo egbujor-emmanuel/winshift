@@ -12,7 +12,7 @@
  * Tirion, git or journal problem.
  */
 import type { JsonValue } from '@future-agi/omega-core';
-import { runSideEffects } from '../durable/journal.ts';
+import { runSideEffects, sideEffectKey } from '../durable/journal.ts';
 import type { Cluster } from '../diagnose/cluster.ts';
 import { defaultBackoff, isRateLimited, waitBefore, waitForRetry } from './backoff.ts';
 import type { Backoff } from './backoff.ts';
@@ -173,6 +173,7 @@ export async function runFixer(input: FixerInput): Promise<FixResult> {
       taskId: `fix:${input.repo}:${input.sha}:${cluster.id}`,
       epochId: input.attempt === undefined || input.attempt === 0 ? `r${round}` : `r${round}a${input.attempt}`,
       ...(input.takeOver === true ? { takeOverStepIds: [names.fix, ...names.retries] } : {}),
+      ...(input.attempt === undefined || input.attempt === 0 ? {} : { idempotencyKeyFor: (stepId: string) => sideEffectKey(input.repo, cluster.id, `${stepId}-a${input.attempt}`) }),
       repo: input.repo,
       clusterId: cluster.id,
       steps: [

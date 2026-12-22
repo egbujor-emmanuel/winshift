@@ -3,6 +3,7 @@
  * writes the night's manifest (stop time included) and `resumeNight` continues the latest unfinished one from its
  * checkpoints. A lock keeps two nights apart, a heartbeat shows hangs, and the loop only fails on invalid input.
  */
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { readCheckpoint } from '../durable/checkpoints.ts';
@@ -23,6 +24,8 @@ import { runPatient } from './patient-flow.ts';
 import type { PatientOutcome } from './patient-flow.ts';
 import type { GithubConfig, NightConfig } from './patient-steps.ts';
 import { writeReport } from '../report/write.ts';
+import { runWatch } from './watch.ts';
+import { STOP_FILE, watchMinutes } from './watch-state.ts';
 
 /** Everything a test replaces; the CLI passes only `workDir`. */
 export interface NightDeps {
@@ -99,6 +102,8 @@ async function loop(paths: NightPaths, manifest: Manifest, deps: NightDeps, log:
       }
       outcomes[patient.upstream] = await runPatient(config, patient);
     }
+    const reason = await runWatch(config, manifest.patients);
+    if (reason === 'stop-file') log.event('night.stop_requested', { date: paths.date, file: join(paths.runDir, STOP_FILE) });
     heartbeat.phase('report');
     await writeManifest(paths, { ...manifest, status: 'finished' });
     log.event('night.end', { date: paths.date, patients: manifest.patients.length });
@@ -113,6 +118,7 @@ async function loop(paths: NightPaths, manifest: Manifest, deps: NightDeps, log:
 /** Start tonight's shift. Throws only for invalid input or a night that is already running or has run today. */
 export async function startNight(deps: NightDeps, hours: number, patientsValue: unknown): Promise<NightSummary> {
   validateHours(hours);
+  watchMinutes(deps.env ?? process.env);
   const patients = parsePatients(patientsValue);
   assertDistinctSlugs(patients);
   const now = (deps.now ?? Date.now)();
@@ -133,6 +139,7 @@ export async function startNight(deps: NightDeps, hours: number, patientsValue: 
 
 /** Continue the latest unfinished night from its checkpoints. Throws when there is none. */
 export async function resumeNight(deps: NightDeps): Promise<NightSummary> {
+  watchMinutes(deps.env ?? process.env);
   const probe = nightPaths(deps.workDir, localDate(new Date((deps.now ?? Date.now)())));
   const manifest = await latestUnfinished(probe);
   if (manifest === undefined) throw new Error('no unfinished night to resume');

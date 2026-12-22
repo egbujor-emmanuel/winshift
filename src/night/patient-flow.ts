@@ -37,7 +37,7 @@ function checksOf(outcome: object): string[] {
   return last === undefined ? [] : last.checks.map((check) => `${check.name}:${check.status}`);
 }
 
-interface Recorded {
+export interface Recorded {
   status: string;
   detail: string;
   rounds?: number;
@@ -49,7 +49,7 @@ interface Recorded {
   costMicros?: number;
 }
 
-function recordCluster(ctx: PatientCtx, cluster: Cluster, outcome: Recorded): void {
+export function recordCluster(ctx: PatientCtx, cluster: Cluster, outcome: Recorded): void {
   const full = outcome;
   ctx.config.log.event('cluster.result', {
     repo: ctx.patient.upstream,
@@ -70,7 +70,7 @@ function recordCluster(ctx: PatientCtx, cluster: Cluster, outcome: Recorded): vo
   });
 }
 
-function repairContext(ctx: PatientCtx, prepared: Prepared, windows: Completed, witness: WitnessStepResult): RepairContext {
+export function repairContext(ctx: PatientCtx, prepared: Prepared, windows: Completed, witness: WitnessStepResult): RepairContext {
   const { config } = ctx;
   return {
     repo: ctx.patient.upstream,
@@ -97,7 +97,7 @@ function repairContext(ctx: PatientCtx, prepared: Prepared, windows: Completed, 
   };
 }
 
-async function oneCluster(ctx: PatientCtx, rctx: RepairContext, cluster: Cluster, deferred: boolean): Promise<Recorded> {
+export async function oneCluster(ctx: PatientCtx, rctx: RepairContext, cluster: Cluster, deferred: boolean): Promise<Recorded> {
   if (deferred) return { status: 'deferred-quota', detail: 'an earlier cluster found the Tirion quota used up until after the stop time' };
   if (ctx.config.clock.now() >= ctx.config.stopAt) return { status: 'deferred-stop', detail: 'the stop time had passed before this cluster started' };
   try {
@@ -194,11 +194,16 @@ function patientWorkflow(): AgentWorkflow {
 
 export type PatientOutcome = 'finished' | 'resumed' | 'already-finished' | 'failed';
 
+/** The context of a patient on this night: its clone, its state directory and its evidence folder. */
+export function patientCtx(config: NightConfig, patient: Patient): PatientCtx {
+  const { paths } = config;
+  return { config, patient, store: createStore(patientStateDir(paths, patient.upstream)), repoDir: patientDir(paths, patient.upstream), evidenceDir: join(paths.runDir, patientSlug(patient.upstream)) };
+}
+
 /** Start the patient's workflow, or continue it from its checkpoint. Never throws. */
 export async function runPatient(config: NightConfig, patient: Patient): Promise<PatientOutcome> {
   const { log, paths } = config;
-  const store = createStore(patientStateDir(paths, patient.upstream));
-  const ctx: PatientCtx = { config, patient, store, repoDir: patientDir(paths, patient.upstream), evidenceDir: join(paths.runDir, patientSlug(patient.upstream)) };
+  const ctx = patientCtx(config, patient);
   const runId = patientRunId(paths.date, patient.upstream);
   try {
     const runner = createShiftRunner({ stateDir: paths.stateDir, journalDir: paths.journalDir, tools: stepTools(ctx), log });

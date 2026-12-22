@@ -6,6 +6,8 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { errorCode, writeJsonAtomic } from '../durable/atomic-file.ts';
 import { redactDeep } from '../util/redact.ts';
+import { buildWatch } from './watch.ts';
+import type { WatchReport } from './watch.ts';
 
 type Event = Record<string, unknown> & { kind: string };
 
@@ -48,10 +50,12 @@ export interface MinimalReport {
   eventCount: number;
   patients: PatientEntry[];
   tirionCostMicros: number;
+  /** The watch rounds, present when the night had a watch phase. */
+  watch?: WatchReport;
   timeline: Array<Record<string, unknown>>;
 }
 
-const TIMELINE_KINDS = new Set(['night.start', 'night.end', 'patient.start', 'resume.night', 'quota.sleep', 'step.failed', 'lock.takeover', 'pr.opened', 'patient.skipped']);
+const TIMELINE_KINDS = new Set(['night.start', 'night.end', 'patient.start', 'resume.night', 'quota.sleep', 'step.failed', 'lock.takeover', 'pr.opened', 'patient.skipped', 'watch.round', 'night.stop_requested', 'pr.rechecked', 'pr.conflict']);
 
 export async function readEvents(file: string): Promise<Event[]> {
   let text: string;
@@ -117,7 +121,8 @@ export function buildMinimalReport(date: string, events: readonly Event[]): Mini
     return rest;
   });
   const tirionCostMicros = list.flatMap((patient) => patient.clusters).reduce((sum, cluster) => sum + cluster.costMicros, 0);
-  return { date, eventCount: events.length, patients: list, tirionCostMicros, timeline };
+  const watch = buildWatch(events);
+  return { date, eventCount: events.length, patients: list, tirionCostMicros, ...(watch === undefined ? {} : { watch }), timeline };
 }
 
 /** Rebuild `<runDir>/report.json` from `<runDir>/events.jsonl`. */
