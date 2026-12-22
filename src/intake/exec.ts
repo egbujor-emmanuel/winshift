@@ -18,7 +18,7 @@ export type ExecOutcome =
   | { kind: 'spawn-failed'; detail: string; durationMs: number };
 
 /** Credentials never reach the code under test. */
-const SECRET_VARIABLES = ['GEMINI_API_KEY', 'NVIDIA_API_KEY', 'SONAR_TOKEN', 'GITHUB_TOKEN'];
+const SECRET_VARIABLES = ['GEMINI_API_KEY', 'NVIDIA_API_KEY', 'SONAR_TOKEN', 'GITHUB_TOKEN', 'GH_TOKEN', 'GITHUB_PAT'];
 
 /**
  * The environment for the runner: no secrets, no colour, CI mode so no watch mode, and no

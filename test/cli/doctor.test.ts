@@ -24,6 +24,7 @@ function host(tirion: string, extra: Partial<DoctorHost> = {}, env: NodeJS.Proce
     platform: 'win32',
     nodeVersion: '24.1.0',
     run: async (file, args) => (file.endsWith('reg.exe') ? { ok: true, stdout: '    LongPathsEnabled    REG_DWORD    0x1' } : { ok: true, stdout: args[0] === 'config' ? 'true' : 'git version 2.50.0' }),
+    fileExists: () => true,
     symlinkProblem: async () => undefined,
     ...extra,
   };
@@ -43,6 +44,17 @@ test('doctor exits 1 and names what is missing: old Node, no git, no token, no T
   const result = await doctorCommand([], host(join(tmpdir(), 'no-such-tirion.exe'), { nodeVersion: '22.1.0', run: async () => ({ ok: false, stdout: '' }) }, { GITHUB_TOKEN: '' }));
   assert.equal(result.code, 1);
   assert.match(result.stdout, /Missing: Node\.js, git, Tirion binary, GITHUB_TOKEN/);
+});
+
+test('doctor names WINSHIFT_GIT when git is in no fixed place, and never searches PATH', async () => {
+  await withTirion(async (tirion) => {
+    const runs: string[] = [];
+    const checks = await runChecks(host(tirion, { fileExists: (path) => !path.endsWith('git.exe'), run: async (file) => (runs.push(file), { ok: true, stdout: 'x' }) }));
+    const git = checks.find((check) => check.name === 'git');
+    assert.equal(git?.status, 'MISSING');
+    assert.match(git?.detail ?? '', /WINSHIFT_GIT/);
+    assert.ok(!runs.includes('git'));
+  });
 });
 
 test('the Windows facts are warnings, not failures: long paths off, no symlink privilege', async () => {

@@ -6,7 +6,7 @@ import { hasStreamFailure, parseQuota, parseTirionResult } from './result.ts';
 import type { Quota, TirionResult } from './result.ts';
 
 /** Credentials the code under repair must not see; Tirion's own provider keys stay. */
-const WITHHELD = ['SONAR_TOKEN', 'GITHUB_TOKEN'];
+const WITHHELD = ['SONAR_TOKEN', 'GITHUB_TOKEN', 'GH_TOKEN', 'GITHUB_PAT'];
 const OUTPUT_LIMIT = 32 * 1024 * 1024;
 /** Seconds the process may take beyond Tirion's own `--timeout`, before it is killed. */
 const GRACE_SECONDS = 60;

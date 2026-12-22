@@ -1,10 +1,12 @@
 /** The checks of `winshift doctor`. Everything the host provides comes in through `DoctorHost`, so a test replaces it. */
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { resolveTirionBinary } from '../fix/binary.ts';
 import { installCommand } from '../night/install.ts';
+import { resolveGitBinary } from '../witness/git-binary.ts';
 import { tokenFromEnv } from '../witness/github.ts';
 
 export type Status = 'ok' | 'MISSING' | 'warn' | 'info';
@@ -23,6 +25,8 @@ export interface DoctorHost {
   nodeVersion: string;
   /** Run a program by file name and arguments (never a shell string); `undefined` stdout means it failed. */
   run(file: string, args: string[]): Promise<{ ok: boolean; stdout: string }>;
+  /** Whether a file exists; git and the package managers are looked for in fixed places only. */
+  fileExists(path: string): boolean;
   /** Try to create a symbolic link in a temporary directory; returns the problem or `undefined`. */
   symlinkProblem(): Promise<string | undefined>;
 }
@@ -37,6 +41,7 @@ export function realHost(): DoctorHost {
     run: (file, args) => new Promise((resolve) => {
       execFile(file, args, { windowsHide: true, timeout: 15_000, encoding: 'utf8' }, (error, stdout) => resolve({ ok: error === null, stdout: stdout.trim() }));
     }),
+    fileExists: existsSync,
     async symlinkProblem() {
       const dir = await mkdtemp(join(tmpdir(), 'winshift-doctor-'));
       try {
@@ -59,13 +64,24 @@ function nodeCheck(host: DoctorHost): Check {
 }
 
 async function gitCheck(host: DoctorHost): Promise<Check> {
-  const result = await host.run('git', ['--version']);
-  return { name: 'git', status: result.ok ? 'ok' : 'MISSING', required: true, detail: result.ok ? result.stdout : 'git is not on PATH' };
+  const git = gitPath(host);
+  if (typeof git !== 'string') return { name: 'git', status: 'MISSING', required: true, detail: git.message };
+  const result = await host.run(git, ['--version']);
+  return { name: 'git', status: result.ok ? 'ok' : 'MISSING', required: true, detail: result.ok ? result.stdout : `${git} --version failed` };
+}
+
+/** git's absolute path, or why there is none. */
+function gitPath(host: DoctorHost): string | Error {
+  try {
+    return resolveGitBinary(host.env, host.platform, host.fileExists);
+  } catch (error) {
+    return error instanceof Error ? error : new Error(String(error));
+  }
 }
 
 function managerCheck(host: DoctorHost, name: 'npm' | 'pnpm' | 'yarn', required: boolean): Check {
   try {
-    return { name, status: 'ok', required, detail: installCommand(name, host.env, host.platform).file };
+    return { name, status: 'ok', required, detail: installCommand(name, { env: host.env, platform: host.platform, exists: host.fileExists }).file };
   } catch (error) {
     return { name, status: required ? 'MISSING' : 'info', required, detail: error instanceof Error ? error.message : String(error) };
   }
@@ -102,7 +118,8 @@ async function symlinkCheck(host: DoctorHost): Promise<Check> {
 }
 
 async function autocrlfCheck(host: DoctorHost): Promise<Check> {
-  const result = await host.run('git', ['config', 'core.autocrlf']);
+  const git = gitPath(host);
+  const result = typeof git === 'string' ? await host.run(git, ['config', 'core.autocrlf']) : { ok: false, stdout: '' };
   return { name: 'git core.autocrlf', status: 'info', required: false, detail: result.ok && result.stdout !== '' ? result.stdout : 'unset' };
 }
 

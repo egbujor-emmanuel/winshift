@@ -1,4 +1,7 @@
-/** `patients.json`: `[{ "upstream": "owner/repo", "sha"?: "<40 hex>", "notes"?: "text" }]`, validated with clear messages. */
+/**
+ * `patients.json`: `[{ "upstream": "owner/repo", "sha"?: "<40 hex>", "notes"?: "text", "installScripts"?: true }]`, validated with
+ * clear messages. `installScripts` lets the patient's own install scripts run; the default is that they do not.
+ */
 import { readFile } from 'node:fs/promises';
 import { isFullSha, parseRepoName } from '../witness/repo-name.ts';
 
@@ -6,9 +9,10 @@ export interface Patient {
   upstream: string;
   sha?: string;
   notes?: string;
+  installScripts?: boolean;
 }
 
-const KNOWN = new Set(['upstream', 'sha', 'notes']);
+const KNOWN = new Set(['upstream', 'sha', 'notes', 'installScripts']);
 const MAX_PATIENTS = 200;
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -18,7 +22,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 function parseEntry(entry: unknown, where: string): Patient {
   if (!isObject(entry)) throw new Error(`${where} must be an object like { "upstream": "owner/repo" }`);
   for (const name of Object.keys(entry)) {
-    if (!KNOWN.has(name)) throw new Error(`${where} has an unknown field ${JSON.stringify(name)}: use upstream, sha and notes`);
+    if (!KNOWN.has(name)) throw new Error(`${where} has an unknown field ${JSON.stringify(name)}: use upstream, sha, notes and installScripts`);
   }
   let upstream: string;
   try {
@@ -34,6 +38,10 @@ function parseEntry(entry: unknown, where: string): Patient {
   if (entry.notes !== undefined) {
     if (typeof entry.notes !== 'string') throw new Error(`${where}.notes must be a string`);
     patient.notes = entry.notes;
+  }
+  if (entry.installScripts !== undefined) {
+    if (typeof entry.installScripts !== 'boolean') throw new Error(`${where}.installScripts must be true or false`);
+    patient.installScripts = entry.installScripts;
   }
   return patient;
 }

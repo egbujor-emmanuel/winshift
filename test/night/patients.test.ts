@@ -12,6 +12,11 @@ describe('parsePatients', () => {
     assert.deepEqual(parsePatients([{ upstream: 'a/b', sha: SHA, notes: 'n' }, { upstream: 'c/d' }]), [{ upstream: 'a/b', sha: SHA, notes: 'n' }, { upstream: 'c/d' }]);
   });
 
+  test('installScripts is an optional boolean, off unless given', () => {
+    assert.deepEqual(parsePatients([{ upstream: 'a/b', installScripts: true }]), [{ upstream: 'a/b', installScripts: true }]);
+    assert.throws(() => parsePatients([{ upstream: 'a/b', installScripts: 'yes' }]), /\[0\]\.installScripts must be true or false/);
+  });
+
   test('names the entry and the field of every problem', () => {
     assert.throws(() => parsePatients({}), /must hold a JSON array/);
     assert.throws(() => parsePatients([]), /lists no patient/);

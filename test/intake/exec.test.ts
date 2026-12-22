@@ -80,6 +80,8 @@ describe('runnerEnvironment', () => {
   test('drops secrets, colour and the node:test context; sets CI mode', () => {
     const env = runnerEnvironment({
       GITHUB_TOKEN: 'a',
+      GH_TOKEN: 'e',
+      GITHUB_PAT: 'f',
       GEMINI_API_KEY: 'b',
       NVIDIA_API_KEY: 'c',
       SONAR_TOKEN: 'd',

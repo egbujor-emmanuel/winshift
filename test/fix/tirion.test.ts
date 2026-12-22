@@ -45,10 +45,10 @@ describe('runAttempt', () => {
     assert.equal(result.kind, 'not-run');
   });
 
-  test('SONAR_TOKEN and GITHUB_TOKEN never reach Tirion', async () => {
+  test('SONAR_TOKEN, GITHUB_TOKEN, GH_TOKEN and GITHUB_PAT never reach Tirion', async () => {
     const fake = await fakeTirion([{ result: failResult('s') }]);
     fakes.push(fake);
-    const env = { ...fake.env, SONAR_TOKEN: 'secret-a', GITHUB_TOKEN: 'secret-b' };
+    const env = { ...fake.env, SONAR_TOKEN: 'secret-a', GITHUB_TOKEN: 'secret-b', GH_TOKEN: 'secret-c', GITHUB_PAT: 'secret-d' };
     const result = await runAttempt({ binary: fake.env.WINSHIFT_TIRION as string, cwd: process.cwd(), prompt: 'x', timeoutSeconds: 5, env });
     assert.equal(result.kind, 'ran');
     assert.deepEqual((await fake.calls())[0]?.secrets, []);
