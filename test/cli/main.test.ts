@@ -22,10 +22,9 @@ test('no arguments exits 2', async () => {
   assert.equal((await run([])).code, 2);
 });
 
-test('known but unimplemented command exits 1', async () => {
-  const result = await run(['doctor']);
-  assert.equal(result.code, 1);
-  assert.match(result.stderr, /not implemented/);
+test('report with a bad date and doctor with an argument exit 2', async () => {
+  assert.equal((await run(['report', '--date', 'nope'])).code, 2);
+  assert.equal((await run(['doctor', '--x'])).code, 2);
 });
 
 test('witness-run with bad arguments exits 2 and says what is wrong', async () => {

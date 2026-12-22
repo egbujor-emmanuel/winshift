@@ -21,7 +21,7 @@ import type { Patient } from './patients.ts';
 import { runPatient } from './patient-flow.ts';
 import type { PatientOutcome } from './patient-flow.ts';
 import type { GithubConfig, NightConfig } from './patient-steps.ts';
-import { writeMinimalReport } from '../report/minimal.ts';
+import { writeReport } from '../report/write.ts';
 
 /** Everything a test replaces; the CLI passes only `workDir`. */
 export interface NightDeps {
@@ -95,7 +95,7 @@ async function loop(paths: NightPaths, manifest: Manifest, deps: NightDeps, log:
     heartbeat.phase('report');
     await writeManifest(paths, { ...manifest, status: 'finished' });
     log.event('night.end', { date: paths.date, patients: manifest.patients.length });
-    const reportFile = await writeMinimalReport(paths.runDir, paths.date);
+    const reportFile = (await writeReport(paths.runDir, paths.date)).markdown;
     return { date: paths.date, runDir: paths.runDir, reportFile, outcomes };
   } finally {
     heartbeat.stop();

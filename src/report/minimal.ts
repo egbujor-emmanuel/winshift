@@ -19,6 +19,14 @@ export interface ClusterEntry {
   sessionId?: unknown;
   costMicros: number;
   checks?: unknown;
+  evidence?: unknown;
+  tests?: unknown;
+}
+
+export interface PullRequestEntry {
+  clusterId: string;
+  url: string;
+  number: unknown;
 }
 
 export interface PatientEntry {
@@ -28,6 +36,7 @@ export interface PatientEntry {
   flaky?: Record<string, unknown>;
   witness?: Record<string, unknown>;
   clusters: ClusterEntry[];
+  pullRequests: PullRequestEntry[];
   failedSteps: Array<{ step: unknown; error: unknown }>;
 }
 
@@ -39,7 +48,7 @@ export interface MinimalReport {
   timeline: Array<Record<string, unknown>>;
 }
 
-const TIMELINE_KINDS = new Set(['night.start', 'night.end', 'patient.start', 'resume.night', 'quota.sleep', 'step.failed', 'lock.takeover']);
+const TIMELINE_KINDS = new Set(['night.start', 'night.end', 'patient.start', 'resume.night', 'quota.sleep', 'step.failed', 'lock.takeover', 'pr.opened', 'patient.skipped']);
 
 export async function readEvents(file: string): Promise<Event[]> {
   let text: string;
@@ -69,7 +78,7 @@ function pick(event: Event, names: string[]): Record<string, unknown> {
 function patientOf(patients: Map<string, PatientEntry>, repo: string): PatientEntry {
   let entry = patients.get(repo);
   if (entry === undefined) {
-    entry = { repo, clusters: [], failedSteps: [] };
+    entry = { repo, clusters: [], pullRequests: [], failedSteps: [] };
     patients.set(repo, entry);
   }
   return entry;
@@ -83,10 +92,13 @@ function apply(entry: PatientEntry, event: Event): void {
     case 'witness.done': entry.witness = pick(event, ['runId', 'conclusion', 'branch', 'linuxStatus', 'windowsOnly', 'failsEverywhere', 'notRunOnLinux']); break;
     case 'step.failed': entry.failedSteps.push({ step: event.step, error: event.error }); break;
     case 'cluster.result': {
-      const cluster: ClusterEntry = { clusterId: String(event.clusterId), status: event.status, costMicros: typeof event.costMicros === 'number' ? event.costMicros : 0, ...pick(event, ['cls', 'detail', 'rounds', 'branch', 'headSha', 'sessionId', 'checks']) };
+      const cluster: ClusterEntry = { clusterId: String(event.clusterId), status: event.status, costMicros: typeof event.costMicros === 'number' ? event.costMicros : 0, ...pick(event, ['cls', 'detail', 'rounds', 'branch', 'headSha', 'sessionId', 'checks', 'evidence', 'tests']) };
       entry.clusters = [...entry.clusters.filter((item) => item.clusterId !== cluster.clusterId), cluster];
       break;
     }
+    case 'pr.opened':
+      if (typeof event.url === 'string') entry.pullRequests = [...entry.pullRequests.filter((pr) => pr.clusterId !== String(event.clusterId)), { clusterId: String(event.clusterId), url: event.url, number: event.number }];
+      break;
     default:
   }
 }

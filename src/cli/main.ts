@@ -1,5 +1,7 @@
 import type { CliResult } from './types.ts';
+import { doctorCommand } from './doctor.ts';
 import { nightCommand, resumeCommand } from './night.ts';
+import { reportCommand } from './report.ts';
 import { witnessRun } from './witness-run.ts';
 
 export type { CliResult } from './types.ts';
@@ -7,8 +9,8 @@ export type { CliResult } from './types.ts';
 const COMMANDS: ReadonlyArray<readonly [string, string]> = [
   ['night --hours <n> [--patients <file>]', 'run the shift over patients.json and write the morning report'],
   ['resume', 'continue an interrupted shift'],
-  ['report', 'rebuild the morning report from the logs'],
-  ['doctor', 'check keys, tools, Windows facts and model reachability'],
+  ['report [--date YYYY-MM-DD]', 'rebuild the morning report from the logs'],
+  ['doctor', 'check Node, git, package managers, Tirion, GITHUB_TOKEN and Windows facts'],
   ['witness-run --project <dir> --out <file>', 'run the tests here and write the result as JSON (run by the Witness on Linux)'],
 ];
 
@@ -41,5 +43,7 @@ export async function run(argv: readonly string[]): Promise<CliResult> {
   if (first === 'witness-run') return witnessRun(rest);
   if (first === 'night') return nightCommand(rest);
   if (first === 'resume') return resumeCommand(rest);
+  if (first === 'report') return reportCommand(rest);
+  if (first === 'doctor') return doctorCommand(rest);
   return { code: 1, stdout: '', stderr: `winshift: '${first}' is not implemented yet\n` };
 }

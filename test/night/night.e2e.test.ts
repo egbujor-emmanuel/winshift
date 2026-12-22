@@ -130,7 +130,7 @@ test('a night killed mid-cluster with SIGKILL resumes and finishes without repea
   assert.equal(kinds('night.start').length, 1);
   assert.equal(kinds('resume.night').length, 1);
   assert.equal(kinds('lock.takeover').length, 1, 'the dead process left a stale lock');
-  for (const step of ['prepare', 'intake', 'flaky', 'clusters', 'witness', 'repair']) {
+  for (const step of ['prepare', 'intake', 'flaky', 'clusters', 'witness', 'repair', 'report']) {
     assert.equal(kinds('step.done').filter((event) => event.step === step).length, 1, `${step} finished once`);
   }
   assert.equal(kinds('step.failed').length, 0, JSON.stringify(kinds('step.failed')));
@@ -153,4 +153,14 @@ test('a night killed mid-cluster with SIGKILL resumes and finishes without repea
   assert.equal(report.patients[0]?.clusters[0]?.status, 'accepted');
   assert.ok(report.tirionCostMicros > 0);
   assert.match(readFileSync(join(w.runDir, 'night.log'), 'utf8'), /cluster\.result/);
+
+  // The Reporter opened exactly one draft pull request on the fork, once, and the morning report links it.
+  assert.equal(w.fake.state.pulls.length, 1);
+  assert.equal(w.fake.state.pulls[0]?.draft, true);
+  assert.equal(kinds('pr.opened').length, 1);
+  assert.equal(w.fake.server.seen.some((seen) => /merge/.test(seen.url) || seen.url.includes('/repos/upstream-owner/widgets/pulls')), false);
+  assert.match(String(w.fake.state.pulls[0]?.body), /sess-1/);
+  assert.match(readFileSync(join(w.runDir, 'report.md'), 'utf8'), /pull\/1/);
+  assert.match(readFileSync(join(w.runDir, 'report.html'), 'utf8'), /<!doctype html>/);
+  assert.equal(report.patients[0]?.clusters[0]?.status, 'accepted');
 });

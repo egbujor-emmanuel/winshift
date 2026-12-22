@@ -19,6 +19,7 @@ import { clustersStep, completedIntake, flakyStep, intakeStep, linuxWitnessFor, 
 import type { Completed, NightConfig, PatientCtx, WitnessStepResult } from './patient-steps.ts';
 import type { RepairResult } from '../inspect/loop.ts';
 import { repairWithQuota } from './repair.ts';
+import { reportStepBody } from './report-step.ts';
 import type { RepairContext } from './repair.ts';
 import { createStore } from './store.ts';
 import { linkNodeModules } from './worktree-deps.ts';
@@ -122,9 +123,10 @@ export async function repairStep(ctx: PatientCtx): Promise<{ clusters: string[] 
   return { clusters: done };
 }
 
-async function reportStep(ctx: PatientCtx): Promise<{ repo: string }> {
-  ctx.config.log.event('patient.done', { repo: ctx.patient.upstream });
-  return { repo: ctx.patient.upstream };
+async function reportStep(ctx: PatientCtx): Promise<{ repo: string; opened: string[]; failed: string[] }> {
+  const reported = await reportStepBody(ctx);
+  ctx.config.log.event('patient.done', { repo: ctx.patient.upstream, prsOpened: reported.opened.length, prsFailed: reported.failed.length });
+  return { repo: ctx.patient.upstream, ...reported };
 }
 
 const BODIES: Record<StepName, (ctx: PatientCtx) => Promise<unknown>> = {

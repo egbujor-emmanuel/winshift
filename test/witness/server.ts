@@ -60,15 +60,17 @@ export interface FakeGithubOptions {
   headSha?: string;
 }
 
+export type FakePull = Record<string, unknown> & { number: number; head: { ref: unknown } };
+
 export interface FakeGithub {
   server: TestServer;
-  state: { forkExists: boolean; actionsEnabled: boolean; runPolls: number; forkGets: number; headSha: string };
+  state: { forkExists: boolean; actionsEnabled: boolean; runPolls: number; forkGets: number; headSha: string; pulls: FakePull[] };
 }
 
 /** Routes for the calls the Witness makes, for the repository `upstream-owner/widgets`. */
 export async function startFakeGithub(options: FakeGithubOptions = {}): Promise<FakeGithub> {
   const me = options.me ?? 'bot';
-  const state = { forkExists: options.forkExists ?? false, actionsEnabled: options.actionsEnabled ?? false, runPolls: 0, forkGets: 0, createdAt: -1, headSha: options.headSha ?? 'a'.repeat(40) };
+  const state = { forkExists: options.forkExists ?? false, actionsEnabled: options.actionsEnabled ?? false, runPolls: 0, forkGets: 0, createdAt: -1, headSha: options.headSha ?? 'a'.repeat(40), pulls: [] as FakePull[] };
   const forkBody = { full_name: `${me}/widgets`, fork: true, default_branch: 'main', parent: { full_name: 'upstream-owner/widgets' } };
   const statuses = options.runStatuses ?? ['completed'];
   const server = await startServer((request, response) => {
@@ -84,6 +86,17 @@ export async function startFakeGithub(options: FakeGithubOptions = {}): Promise<
       state.forkExists = true;
       state.createdAt = state.forkGets;
       return sendJson(response, 202, forkBody);
+    }
+    if (path === `/repos/${me}/widgets/pulls`) {
+      if (request.method === 'POST') {
+        const sent = JSON.parse(request.body) as Record<string, unknown>;
+        const number = state.pulls.length + 1;
+        const pull: FakePull = { number, html_url: `https://github.com/${me}/widgets/pull/${number}`, state: 'open', draft: sent.draft, title: sent.title, body: sent.body, head: { ref: sent.head }, base: { ref: sent.base } };
+        state.pulls.push(pull);
+        return sendJson(response, 201, pull);
+      }
+      const wanted = new URLSearchParams(request.url.split('?')[1] ?? '').get('head') ?? '';
+      return sendJson(response, 200, state.pulls.filter((pull) => `${me}:${String(pull.head.ref)}` === wanted));
     }
     if (path === `/repos/${me}/widgets/actions/permissions`) {
       if (request.method === 'PUT') {
