@@ -14,6 +14,7 @@ import type { CommandOptions } from '../intake/command.ts';
 import type { IntakeResult } from '../intake/run.ts';
 import { inspect } from '../inspect/inspector.ts';
 import type { LinuxWitness } from '../inspect/inspector.ts';
+import type { SonarInspect } from '../inspect/sonar-check.ts';
 import { repairCluster } from '../inspect/loop.ts';
 import type { RepairResult } from '../inspect/loop.ts';
 import type { RunLog } from '../log/events.ts';
@@ -32,6 +33,8 @@ export interface RepairContext {
   options: CommandOptions;
   witness: LinuxWitness;
   knownLinuxOnly: readonly string[];
+  /** The patient's SonarQube project; the Inspector skips the `sonar` check without it. */
+  sonar?: SonarInspect;
   env: NodeJS.ProcessEnv;
   timeoutSeconds: number;
   log: RunLog;
@@ -77,7 +80,7 @@ function attemptOnce(ctx: RepairContext, cluster: Cluster, attempt: number): Pro
   const fix = (round: number, findings: readonly string[], resumeSession: string | undefined, previousHead: string | undefined) =>
     runFixer({ ...base, round, findings, ...(resumeSession === undefined ? {} : { resumeSession }), ...(previousHead === undefined ? {} : { previousHead }) });
   const check = (headSha: string) =>
-    inspect({ cluster, sha: ctx.sha, headSha, worktreeDir: base.worktreeDir, runDir: join(ctx.runDir, 'inspect', cluster.id, headSha.slice(0, 7)), baseline: ctx.baseline, options: ctx.options, witness: ctx.witness, knownLinuxOnly: ctx.knownLinuxOnly });
+    inspect({ cluster, sha: ctx.sha, headSha, worktreeDir: base.worktreeDir, runDir: join(ctx.runDir, 'inspect', cluster.id, headSha.slice(0, 7)), baseline: ctx.baseline, options: ctx.options, witness: ctx.witness, knownLinuxOnly: ctx.knownLinuxOnly, ...(ctx.sonar === undefined ? {} : { sonar: ctx.sonar }) });
   return repairCluster(cluster.id, fix, check, ctx.log);
 }
 

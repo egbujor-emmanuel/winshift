@@ -38,6 +38,8 @@ export interface NightDeps {
   intake?: NightConfig['intake'];
   tirionTimeoutSeconds?: number;
   reruns?: number;
+  /** How the Inspector reaches SonarQube Cloud (tests replace `fetch` and the waits). */
+  sonar?: NightConfig['sonar'];
   heartbeatMs?: number;
 }
 
@@ -68,6 +70,7 @@ async function buildConfig(paths: NightPaths, manifest: Manifest, deps: NightDep
     intake: deps.intake ?? DEFAULT_INTAKE,
     tirionTimeoutSeconds: deps.tirionTimeoutSeconds ?? 30 * 60,
     ...(deps.reruns === undefined ? {} : { reruns: deps.reruns }),
+    ...(deps.sonar === undefined ? {} : { sonar: deps.sonar }),
   };
 }
 

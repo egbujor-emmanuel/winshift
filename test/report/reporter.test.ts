@@ -106,3 +106,10 @@ test('the pull request body names the class, tests, Windows before and after, Li
   assert.match(prTitle({ cls: 'X', upstream: 'o/r', clusterId: 'c-1' }), /X failures in o\/r/);
   assert.match(buildPrBody({ upstream: 'o/r', clusterId: 'c-1', cls: 'X', evidence: '', tests: [], windowsBefore: '', windowsAfter: '', checks: [] }), /not available[\s\S]*unknown/);
 });
+
+test('the checks list of the pull request body has the sonar line with the dashboard link', () => {
+  const url = 'https://sonarcloud.io/dashboard?id=o_r&branch=winshift%2Fc-1';
+  const body = buildPrBody({ upstream: 'o/r', clusterId: 'c-1', cls: 'X', evidence: '', tests: [], windowsBefore: '', windowsAfter: '', checks: [{ name: 'linux-witness', status: 'passed', detail: 'ok' }, { name: 'sonar', status: 'passed', detail: 'quality gate OK on winshift/c-1, 0 new issues', url }] });
+  assert.ok(body.includes(`- sonar: **passed** - quality gate OK on winshift/c-1, 0 new issues - ${url}`));
+  assert.ok(body.includes('- linux-witness: **passed** - ok\n'), 'a check with no link has none');
+});

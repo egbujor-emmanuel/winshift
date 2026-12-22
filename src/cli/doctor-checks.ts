@@ -8,7 +8,13 @@ import { resolveTirionBinary } from '../fix/binary.ts';
 import { DEFAULT_MIN_FREE_GB, freeGb } from '../night/disk-guard.ts';
 import { installCommand } from '../night/install.ts';
 import { resolveGitBinary } from '../witness/git-binary.ts';
-import { tokenFromEnv } from '../witness/github.ts';
+import { loadPatients } from '../night/patients.ts';
+import type { Patient } from '../night/patients.ts';
+import { createSonarClient } from '../sonar/client.ts';
+import type { SonarClient } from '../sonar/client.ts';
+import { createGithubClient, tokenFromEnv } from '../witness/github.ts';
+import type { GithubClient } from '../witness/github.ts';
+import { sonarChecks } from './doctor-sonar.ts';
 
 export type Status = 'ok' | 'MISSING' | 'warn' | 'info';
 
@@ -32,13 +38,23 @@ export interface DoctorHost {
   symlinkProblem(): Promise<string | undefined>;
   /** Free GB on the drive of the current folder, or `undefined` when it cannot be read. */
   freeGb(): Promise<number | undefined>;
+  /** The patients to check SonarQube for; it throws when `patients.json` is invalid. Without it no SonarQube check is made. */
+  patients?(): Promise<Patient[]>;
+  /** The anonymous SonarQube Cloud client. */
+  sonar?: SonarClient;
+  /** A GitHub client for the token; used to ask whether a fork has the `SONAR_TOKEN` secret. */
+  github?(token: string): GithubClient;
 }
 
 const LONG_PATHS_KEY = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem';
 
-export function realHost(): DoctorHost {
+/** The real host; `patientsFile` is read when it exists (default `patients.json` in the current folder). */
+export function realHost(patientsFile = 'patients.json'): DoctorHost {
   return {
     env: process.env,
+    patients: async () => (existsSync(patientsFile) ? loadPatients(patientsFile) : []),
+    sonar: createSonarClient({ retryWaitsSeconds: [], timeoutMs: 15_000 }),
+    github: (token) => createGithubClient({ token, requestTimeoutMs: 15_000 }),
     platform: process.platform,
     nodeVersion: process.versions.node,
     run: (file, args) => new Promise((resolve) => {
@@ -150,5 +166,6 @@ export async function runChecks(host: DoctorHost): Promise<Check[]> {
     await symlinkCheck(host),
     await diskCheck(host),
     await autocrlfCheck(host),
+    ...(await sonarChecks(host)),
   ];
 }

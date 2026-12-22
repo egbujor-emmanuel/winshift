@@ -1,6 +1,6 @@
 /** The morning report as Markdown, rendered from the report data only. */
 import type { MinimalReport, PatientEntry } from './minimal.ts';
-import { dollars, groupClusters, strings, text, timelineLine, totalsLine } from './summary.ts';
+import { dollars, groupClusters, rejectedOnlyBySonar, sonarOf, sonarText, strings, text, timelineLine, totalsLine } from './summary.ts';
 import type { Row } from './summary.ts';
 import { watchLines } from './watch.ts';
 
@@ -12,7 +12,8 @@ function rowLine(row: Row): string {
   const { cluster } = row;
   const link = row.prUrl === undefined ? '' : ` - ${row.prUrl}`;
   const retries = cluster.status === 'deferred' && cluster.rateLimitRetries !== undefined ? ` [${text(cluster.rateLimitRetries)} rate-limit retries]` : '';
-  return `- ${row.repo} ${code(cluster.clusterId)} ${text(cluster.cls)}: ${text(cluster.detail)}${retries}${link}`;
+  const only = rejectedOnlyBySonar(cluster);
+  return `- ${row.repo} ${code(cluster.clusterId)} ${text(cluster.cls)}: ${text(cluster.detail)}${only === undefined ? '' : ` [${only}]`}${retries}${link}`;
 }
 
 function section(title: string, rows: Row[], empty: string): string[] {
@@ -30,6 +31,8 @@ function patientLines(patient: PatientEntry): string[] {
     const pr = patient.pullRequests.find((item) => item.clusterId === cluster.clusterId);
     lines.push(`- ${code(cluster.clusterId)} **${text(cluster.cls)}** - ${text(cluster.status)}: ${text(cluster.detail)}`, `  - evidence: ${code(cluster.evidence)}`, `  - tests: ${strings(cluster.tests).length}`, `  - Tirion cost: ${dollars(cluster.costMicros)}${cluster.sessionId === undefined ? '' : `, session ${code(cluster.sessionId)}`}`);
     if (cluster.rateLimitRetries !== undefined) lines.push(`  - rate-limit retries: ${text(cluster.rateLimitRetries)}, cut-off sessions: ${strings(cluster.cutOffSessions).map(code).join(', ') || 'none'}`);
+    const gate = sonarOf(cluster);
+    if (gate !== undefined) lines.push(`  - SonarQube gate: ${sonarText(gate)}${gate.url === undefined ? '' : ` - ${gate.url}`}`);
     if (pr !== undefined) lines.push(`  - draft PR: ${pr.url}`);
   }
   for (const failure of patient.failedSteps) lines.push(`- FAILED step ${text(failure.step)}: ${text(failure.error)}`);

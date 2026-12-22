@@ -16,7 +16,7 @@ import type { ReporterFork } from '../report/reporter.ts';
 import { completedIntake } from './patient-steps.ts';
 import type { PatientCtx, WitnessStepResult } from './patient-steps.ts';
 
-type Accepted = Pick<RepairResult, 'branch' | 'headSha' | 'sessionId' | 'inspections'> & { status: 'accepted' };
+export type Accepted = Pick<RepairResult, 'branch' | 'headSha' | 'sessionId' | 'inspections'> & { status: 'accepted' };
 
 export interface ReportStepResult {
   opened: string[];
@@ -39,11 +39,12 @@ async function linuxRunId(file: string | undefined): Promise<number | undefined>
   }
 }
 
-async function composeFor(ctx: PatientCtx, cluster: Cluster, outcome: Accepted, fork: ReporterFork): Promise<{ title: string; body: string }> {
+export async function composeFor(ctx: PatientCtx, cluster: Cluster, outcome: Accepted, fork: ReporterFork): Promise<{ title: string; body: string }> {
   const last = outcome.inspections.at(-1);
   const windows = await completedIntake(ctx);
   const suite = typeof windows === 'string' ? 'the Windows suite totals are unknown' : `the Windows suite had ${windows.totals.total} tests, ${windows.totals.failed} failing`;
-  const checks: PrCheck[] = (last?.checks ?? []).map((check) => ({ name: check.name, status: check.status, detail: check.detail }));
+  const sonarUrl = typeof last?.sonar === 'object' ? last.sonar.url : undefined;
+  const checks: PrCheck[] = (last?.checks ?? []).map((check) => ({ name: check.name, status: check.status, detail: check.detail, ...(check.name === 'sonar' && sonarUrl !== undefined ? { url: sonarUrl } : {}) }));
   const after = checks.filter((check) => check.name === 'cluster-tests' || check.name === 'full-suite').map((check) => `${check.name}: ${check.detail}`);
   const runId = await linuxRunId(last?.checks.find((check) => check.name === 'linux-witness')?.evidence[0]);
   const info = {

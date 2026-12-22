@@ -24,6 +24,8 @@ export interface ClusterEntry {
   cutOffSessions?: unknown;
   costMicros: number;
   checks?: unknown;
+  /** The SonarQube gate of the last inspection: `{ status, url?, detail? }`. */
+  sonar?: unknown;
   evidence?: unknown;
   tests?: unknown;
 }
@@ -99,7 +101,7 @@ function apply(entry: PatientEntry, event: Event): void {
     case 'witness.done': entry.witness = pick(event, ['runId', 'conclusion', 'branch', 'linuxStatus', 'windowsOnly', 'failsEverywhere', 'notRunOnLinux']); break;
     case 'step.failed': entry.failedSteps.push({ step: event.step, error: event.error }); break;
     case 'cluster.result': {
-      const cluster: ClusterEntry = { clusterId: String(event.clusterId), status: event.status, costMicros: typeof event.costMicros === 'number' ? event.costMicros : 0, ...pick(event, ['cls', 'detail', 'rounds', 'branch', 'headSha', 'sessionId', 'rateLimitRetries', 'cutOffSessions', 'checks', 'evidence', 'tests']) };
+      const cluster: ClusterEntry = { clusterId: String(event.clusterId), status: event.status, costMicros: typeof event.costMicros === 'number' ? event.costMicros : 0, ...pick(event, ['cls', 'detail', 'rounds', 'branch', 'headSha', 'sessionId', 'rateLimitRetries', 'cutOffSessions', 'checks', 'sonar', 'evidence', 'tests']) };
       entry.clusters = [...entry.clusters.filter((item) => item.clusterId !== cluster.clusterId), cluster];
       break;
     }

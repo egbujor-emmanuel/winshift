@@ -12,7 +12,7 @@ const COMMANDS: ReadonlyArray<readonly [string, string]> = [
   ['resume', 'continue an interrupted shift'],
   ['report [--date YYYY-MM-DD]', 'rebuild the morning report from the logs'],
   ['export --date YYYY-MM-DD --out <dir>', 'copy a night\'s run folder to <dir> with the profile and temp paths redacted'],
-  ['doctor', 'check Node, git, package managers, Tirion, GITHUB_TOKEN and Windows facts'],
+  ['doctor [--patients <file>]', 'check Node, git, package managers, Tirion, GITHUB_TOKEN, Windows facts and each patient\'s SonarQube project and SONAR_TOKEN secret'],
   ['witness-run --project <dir> [--package-dir <rel>] --out <file>', 'run the tests here and write the result as JSON (run by the Witness on Linux)'],
 ];
 

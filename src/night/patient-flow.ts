@@ -18,6 +18,8 @@ import type { Patient } from './patients.ts';
 import { clustersStep, completedIntake, flakyStep, intakeOptions, intakeStep, linuxWitnessFor, prepareStep, witnessStep } from './patient-steps.ts';
 import type { Completed, NightConfig, PatientCtx, WitnessStepResult } from './patient-steps.ts';
 import type { RepairResult } from '../inspect/loop.ts';
+import type { SonarInspect } from '../inspect/sonar-check.ts';
+import { createSonarClient } from '../sonar/client.ts';
 import { repairWithQuota } from './repair.ts';
 import { reportStepBody } from './report-step.ts';
 import type { RepairContext } from './repair.ts';
@@ -35,6 +37,14 @@ function message(error: unknown): string {
 function checksOf(outcome: object): string[] {
   const last = 'inspections' in outcome ? (outcome as RepairResult).inspections.at(-1) : undefined;
   return last === undefined ? [] : last.checks.map((check) => `${check.name}:${check.status}`);
+}
+
+/** The SonarQube gate of the last inspection, with the detail of the check, for the morning report. */
+function sonarOf(outcome: object): { sonar?: { status: string; url?: string; detail?: string } } {
+  const last = 'inspections' in outcome ? (outcome as RepairResult).inspections.at(-1) : undefined;
+  if (typeof last?.sonar !== 'object') return {};
+  const detail = last.checks.find((check) => check.name === 'sonar')?.detail;
+  return { sonar: { ...last.sonar, ...(detail === undefined ? {} : { detail }) } };
 }
 
 export interface Recorded {
@@ -67,11 +77,21 @@ export function recordCluster(ctx: PatientCtx, cluster: Cluster, outcome: Record
     ...(full.cutOffSessions === undefined ? {} : { cutOffSessions: full.cutOffSessions }),
     costMicros: full.costMicros ?? 0,
     checks: checksOf(outcome),
+    ...sonarOf(outcome),
   });
+}
+
+/** The patient's SonarQube project and a client on the night's clock, or `undefined` when it has no project. */
+function sonarInspect(ctx: PatientCtx): SonarInspect | undefined {
+  const { config, patient } = ctx;
+  if (patient.sonar === undefined) return undefined;
+  const client = createSonarClient({ ...config.sonar?.client, now: config.clock.now, sleep: config.clock.sleep });
+  return { repo: patient.upstream, project: patient.sonar, client, stopAt: config.stopAt, log: config.log, ...(config.sonar?.deadlineMs === undefined ? {} : { deadlineMs: config.sonar.deadlineMs }), ...(config.sonar?.intervalMs === undefined ? {} : { intervalMs: config.sonar.intervalMs }) };
 }
 
 export function repairContext(ctx: PatientCtx, prepared: Prepared, windows: Completed, witness: WitnessStepResult): RepairContext {
   const { config } = ctx;
+  const sonar = sonarInspect(ctx);
   return {
     repo: ctx.patient.upstream,
     repoDir: ctx.repoDir,
@@ -83,6 +103,7 @@ export function repairContext(ctx: PatientCtx, prepared: Prepared, windows: Comp
     options: intakeOptions(ctx),
     witness: linuxWitnessFor(ctx, prepared),
     knownLinuxOnly: witness.linuxOnly,
+    ...(sonar === undefined ? {} : { sonar }),
     env: config.env,
     timeoutSeconds: config.tirionTimeoutSeconds,
     log: config.log,

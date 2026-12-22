@@ -5,6 +5,8 @@ export interface PrCheck {
   name: string;
   status: string;
   detail: string;
+  /** A dashboard link, shown after the detail (the SonarQube project of the fix branch). */
+  url?: string;
 }
 
 export interface PrBodyInput {
@@ -42,7 +44,7 @@ function linuxLine(url: string | undefined): string {
 }
 
 export function buildPrBody(input: PrBodyInput): string {
-  const checks = input.checks.map((check) => `- ${check.name}: **${check.status}** - ${inline(check.detail)}`);
+  const checks = input.checks.map((check) => `- ${check.name}: **${check.status}** - ${inline(check.detail)}${check.url === undefined ? '' : ` - ${check.url}`}`);
   const lines = [
     `Opened by WinShift as a **draft** on our fork. Nothing here is merged; the upstream project \`${input.upstream}\` is untouched.`,
     '',

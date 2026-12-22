@@ -12,7 +12,7 @@ function inspection(accepted: boolean, headSha: string): Inspection {
     { name: 'cluster-tests', status: accepted ? 'passed' : 'failed', detail: accepted ? 'ok' : '1 still fails', problems: accepted ? [] : ['a.test.js: adds - boom'], evidence: [] },
     { name: 'linux-witness', status: accepted ? 'passed' : 'skipped', detail: 'x', problems: [], evidence: [] },
   ];
-  return { accepted, headSha, checks, knockOnFixed: [], sonar: 'not-run' };
+  return { accepted, headSha, checks, knockOnFixed: [], sonar: { status: 'skipped' } };
 }
 
 describe('repairCluster', () => {

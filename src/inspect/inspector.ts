@@ -1,5 +1,5 @@
 /**
- * The Inspector: a fix is accepted only when all four checks pass, each recorded with evidence paths.
+ * The Inspector: a fix is accepted only when its checks pass, each recorded with evidence paths.
  *
  *  - `cluster-tests`  the cluster's own test files, rerun on Windows, pass;
  *  - `full-suite`     the full Windows suite shows no new failure against the Intake baseline (file and title);
@@ -7,8 +7,11 @@
  *  - `anti-cheat`     see `anti-cheat.ts`;
  *  - `linux-witness`  `runWitness` on the fix branch: nothing fails on Linux alone. Run last, only when the rest passed.
  *
- * A check that crashes is a failed check with the reason, never an exception. SonarQube comes later: `sonar` stays
- * `not-run`.
+ *  - `sonar`         the SonarQube Cloud quality gate of the fix head is `OK` (see `sonar-check.ts`). Run after the witness
+ *                     passed, because that push started the analysis; skipped for a patient with no `sonar` project.
+ *
+ * A fix is accepted when no check failed and the witness passed; a skipped check does not count against it.
+ * A check that crashes is a failed check with the reason, never an exception.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -22,10 +25,12 @@ import { confirmFailures } from '../witness/flaky.ts';
 import type { WitnessReport } from '../witness/witness.ts';
 import { checkAntiCheat } from './anti-cheat.ts';
 import { diffAgainst, parsePatch } from './patch.ts';
+import { sonarStep } from './sonar-check.ts';
+import type { SonarInspect, SonarSummary } from './sonar-check.ts';
 
 type Completed = Extract<IntakeResult, { status: 'completed' }>;
 
-export type CheckName = 'cluster-tests' | 'full-suite' | 'anti-cheat' | 'linux-witness';
+export type CheckName = 'cluster-tests' | 'full-suite' | 'anti-cheat' | 'linux-witness' | 'sonar';
 
 export interface CheckResult {
   name: CheckName;
@@ -43,11 +48,21 @@ export interface Inspection {
   checks: CheckResult[];
   /** Knock-on tests of the cluster that pass now. */
   knockOnFixed: string[];
-  sonar: 'not-run';
+  /** The SonarQube gate: its status and the dashboard link of the fix branch. */
+  sonar: SonarSummary;
 }
 
-/** Runs the Linux witness for a commit of the fix branch; `windows` is the Windows result to compare with. */
-export type LinuxWitness = (headSha: string, windows: IntakeResult) => Promise<WitnessReport>;
+/** The fix a witness is run for: its cluster and the patient commit it is a fix of. */
+export interface FixTarget {
+  clusterId: string;
+  baseSha: string;
+}
+
+/**
+ * Runs the Linux witness for a commit of the fix branch; `windows` is the Windows result to compare with. `fix` is set
+ * for the head of a fix, and the witness workflow then also analyses it with SonarQube.
+ */
+export type LinuxWitness = (headSha: string, windows: IntakeResult, fix?: FixTarget) => Promise<WitnessReport>;
 
 export interface InspectorInput {
   cluster: Cluster;
@@ -63,6 +78,8 @@ export interface InspectorInput {
   witness: LinuxWitness;
   /** `testKey` of tests that already fail on Linux alone at the patient commit. */
   knownLinuxOnly?: readonly string[];
+  /** The patient's SonarQube project; without it the `sonar` check is skipped. */
+  sonar?: SonarInspect;
 }
 
 const SHOWN = 20;
@@ -129,7 +146,7 @@ async function antiCheat(input: InspectorInput, totalAfter: number | undefined):
 }
 
 async function linuxWitness(input: InspectorInput, windows: IntakeResult): Promise<CheckResult> {
-  const report = await input.witness(input.headSha, windows);
+  const report = await input.witness(input.headSha, windows, { clusterId: input.cluster.id, baseSha: input.sha });
   const reportPath = join(input.runDir, 'witness.json');
   await mkdir(input.runDir, { recursive: true });
   await writeFile(reportPath, JSON.stringify(report, null, 2));
@@ -169,7 +186,10 @@ export async function inspect(input: InspectorInput): Promise<Inspection> {
   const ready = checks.every((check) => check.status === 'passed') && suite !== undefined;
   const linux = ready && suite !== undefined ? await guard('linux-witness', () => linuxWitness(input, suite as Completed)) : { name: 'linux-witness' as const, status: 'skipped' as const, detail: 'not run: an earlier check failed', problems: [], evidence: [] };
   checks.push(linux);
-  return { accepted: checks.every((check) => check.status === 'passed'), headSha: input.headSha, checks, knockOnFixed, sonar: 'not-run' };
+  const gate = await sonarStep({ sonar: input.sonar, clusterId: input.cluster.id, headSha: input.headSha, runDir: input.runDir, linuxPassed: linux.status === 'passed' });
+  checks.push(gate.check);
+  const accepted = linux.status === 'passed' && checks.every((check) => check.status !== 'failed');
+  return { accepted, headSha: input.headSha, checks, knockOnFixed, sonar: gate.summary };
 }
 
 /** The checks that need no Linux run, for a fix branch rebased onto a newer upstream commit: the cluster's tests and anti-cheat. */

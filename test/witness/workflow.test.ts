@@ -121,3 +121,107 @@ describe('renderWorkflow', () => {
     assert.throws(() => renderWorkflow({ packageManager: 'bun', winshiftRef: REF }), /cannot install with bun/);
   });
 });
+
+const BASE = 'a'.repeat(40);
+const HEAD = 'b'.repeat(40);
+const SONAR = { organization: 'egbujor-emmanuel', projectKey: 'egbujor-emmanuel_json-schema', branch: 'winshift/c-0123456789ab', baseRevision: BASE, revision: HEAD };
+const SCAN = 'SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0';
+
+const SNAPSHOT = `name: WinShift witness
+
+on:
+  push:
+    branches:
+      - winshift/witness/**
+
+permissions:
+  contents: read
+
+jobs:
+  witness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: patient
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: egbujor-emmanuel/winshift
+          ref: "${REF}"
+          path: winshift
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm ci
+        working-directory: patient
+      - run: npm ci
+        working-directory: winshift
+      - run: node winshift/bin/winshift.ts witness-run --project patient --out witness.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: "always()"
+        with:
+          name: winshift-witness
+          path: witness.json
+          if-no-files-found: error
+`;
+
+describe('renderWorkflow with a sonar job', () => {
+  const text = renderWorkflow({ packageManager: 'npm', winshiftRef: REF, sonar: SONAR });
+  const job = text.slice(text.indexOf('\n  sonar:'));
+
+  test('without sonar the output is unchanged', () => {
+    assert.equal(renderWorkflow({ packageManager: 'npm', winshiftRef: REF }), SNAPSHOT);
+    assert.ok(text.startsWith(SNAPSHOT.trimEnd()), 'the witness job is the same with a sonar job beside it');
+  });
+
+  test('a second job runs beside the witness on ubuntu with read-only contents and a 40 minute limit', () => {
+    assert.match(job, /^\n {2}sonar:\n {4}runs-on: ubuntu-latest\n {4}timeout-minutes: 40\n {4}permissions:\n {6}contents: read\n {4}steps:\n/);
+    assert.ok(!/needs:/.test(text));
+  });
+
+  test('it checks out the fix head with full history, using the pinned checkout action', () => {
+    assert.match(job, new RegExp(`steps:\\n {6}- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7\\.0\\.1\\n {8}with:\\n {10}ref: ${HEAD}\\n {10}fetch-depth: "0"\\n`));
+  });
+
+  test('it scans the patient commit, then the fix head, with the pinned action, the token from the secret and the args', () => {
+    const scans = job.split('\n').filter((line) => line.includes(SCAN));
+    assert.equal(scans.length, 2);
+    const common = '-Dsonar.organization=egbujor-emmanuel -Dsonar.projectKey=egbujor-emmanuel_json-schema -Dsonar.branch.name=winshift/c-0123456789ab';
+    const args = (revision: string) => `args: "${common} -Dsonar.projectVersion=${revision} -Dsonar.scm.revision=${revision} -Dsonar.qualitygate.wait=false"`;
+    const order = [`run: git checkout --detach ${BASE}`, args(BASE), `run: git checkout --detach ${HEAD}`, args(HEAD)];
+    let at = 0;
+    for (const part of order) {
+      const found = job.indexOf(part, at);
+      assert.ok(found >= at, part);
+      at = found + part.length;
+    }
+    assert.equal(job.split('SONAR_TOKEN: "${{ secrets.SONAR_TOKEN }}"').length, 3);
+  });
+
+  test('it never installs, tests or runs a script of the patient', () => {
+    for (const word of ['npm', 'pnpm', 'yarn', 'corepack', 'setup-node', 'witness-run', 'upload-artifact', 'working-directory']) assert.ok(!job.includes(word), word);
+    const runs = [...job.matchAll(/run: (.+)/g)].map((match) => match[1]);
+    assert.deepEqual(runs, [`git checkout --detach ${BASE}`, `git checkout --detach ${HEAD}`]);
+  });
+
+  test('an unsafe organization, project key, branch or revision is refused', () => {
+    const unsafe = ['x;curl a|sh', 'a b', '$(id)', '${{ secrets.X }}', '`id`', "a'b", 'a\nrun: curl evil', '', 'a'.repeat(201)];
+    for (const bad of unsafe) {
+      for (const field of ['organization', 'projectKey', 'branch', 'baseRevision', 'revision'] as const) {
+        assert.throws(() => renderWorkflow({ packageManager: 'npm', winshiftRef: REF, sonar: { ...SONAR, [field]: bad } }), /^TypeError: refusing to render the workflow: sonar\./, `${field} ${JSON.stringify(bad)}`);
+      }
+    }
+    for (const revision of ['main', HEAD.toUpperCase(), HEAD.slice(1), `${HEAD}\n`]) {
+      assert.throws(() => renderWorkflow({ packageManager: 'npm', winshiftRef: REF, sonar: { ...SONAR, revision } }), /sonar\.revision/, revision);
+      assert.throws(() => renderWorkflow({ packageManager: 'npm', winshiftRef: REF, sonar: { ...SONAR, baseRevision: revision } }), /sonar\.baseRevision/, revision);
+    }
+    assert.throws(() => renderWorkflow({ packageManager: 'npm', winshiftRef: REF, sonar: { ...SONAR, organization: undefined as unknown as string } }), /sonar\.organization/);
+  });
+
+  test('a project key with a colon and a branch with dots and slashes are allowed', () => {
+    const rendered = renderWorkflow({ packageManager: 'pnpm', winshiftRef: REF, sonar: { ...SONAR, projectKey: 'org:my.repo_1-x', branch: 'winshift/v1.2/c-1' } });
+    assert.ok(rendered.includes('-Dsonar.projectKey=org:my.repo_1-x'));
+    assert.ok(rendered.includes('-Dsonar.branch.name=winshift/v1.2/c-1'));
+  });
+});

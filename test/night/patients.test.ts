@@ -24,6 +24,16 @@ describe('parsePatients', () => {
     }
   });
 
+  test('sonar is an optional { organization, projectKey } that must match the allowlist', () => {
+    const sonar = { organization: 'egbujor-emmanuel', projectKey: 'egbujor-emmanuel_json-schema' };
+    assert.deepEqual(parsePatients([{ upstream: 'a/b', sonar }, { upstream: 'c/d' }]), [{ upstream: 'a/b', sonar }, { upstream: 'c/d' }]);
+    assert.deepEqual(parsePatients([{ upstream: 'a/b', sonar: { organization: 'o.r-g_1', projectKey: 'o:k.e-y_1' } }])[0]?.sonar, { organization: 'o.r-g_1', projectKey: 'o:k.e-y_1' });
+    for (const bad of ['org', null, [], { organization: 'o' }, { projectKey: 'k' }, { ...sonar, extra: 1 }, { ...sonar, projectKey: 'a b' }, { ...sonar, organization: '' }, { ...sonar, projectKey: 'a/b' }, { ...sonar, organization: 'x'.repeat(201) }, { ...sonar, projectKey: 3 }, { ...sonar, organization: 'a\nb' }]) {
+      assert.throws(() => parsePatients([{ upstream: 'a/b', sonar: bad }]), /\[0\]\.sonar[ .]/, JSON.stringify(bad));
+    }
+    assert.throws(() => parsePatients([{ upstream: 'a/b', sonar: { ...sonar, projectKey: 'a b' } }]), /\[0\]\.sonar\.projectKey must match/);
+  });
+
   test('names the entry and the field of every problem', () => {
     assert.throws(() => parsePatients({}), /must hold a JSON array/);
     assert.throws(() => parsePatients([]), /lists no patient/);

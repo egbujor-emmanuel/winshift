@@ -5,7 +5,10 @@ import type { Cluster } from '../diagnose/cluster.ts';
 import type { CommandOptions } from '../intake/command.ts';
 import { runIntake } from '../intake/run.ts';
 import type { IntakeResult } from '../intake/run.ts';
+import type { FixTarget } from '../inspect/inspector.ts';
+import { fixBranchName } from '../fix/worktree.ts';
 import type { RunLog } from '../log/events.ts';
+import type { SonarClientOptions } from '../sonar/client.ts';
 import { testKey } from '../witness/compare.ts';
 import { confirmFailures } from '../witness/flaky.ts';
 import type { FlakyReport } from '../witness/flaky.ts';
@@ -14,6 +17,7 @@ import type { GithubClientOptions } from '../witness/github.ts';
 import type { ForkOptions } from '../witness/fork.ts';
 import type { AwaitOptions } from '../witness/runs.ts';
 import { renderWorkflow } from '../witness/workflow.ts';
+import type { SonarJobInput } from '../witness/workflow.ts';
 import { runWitness } from '../witness/witness.ts';
 import type { WitnessReport } from '../witness/witness.ts';
 import { excludeByproducts } from './byproducts.ts';
@@ -37,6 +41,15 @@ export interface GithubConfig {
   client?: Omit<GithubClientOptions, 'token' | 'baseUrl'>;
 }
 
+/** How the Inspector reaches SonarQube Cloud; every field is for tests. */
+export interface SonarConfig {
+  /** Options of the anonymous Web API client (`baseUrl`, `fetch`, retry waits); the night's clock is always used. */
+  client?: Omit<SonarClientOptions, 'now' | 'sleep'>;
+  /** How long to wait for the analysis of a fix head; 25 minutes by default. */
+  deadlineMs?: number;
+  intervalMs?: number;
+}
+
 export interface NightConfig {
   paths: NightPaths;
   stopAt: number;
@@ -49,6 +62,7 @@ export interface NightConfig {
   intake: CommandOptions;
   tirionTimeoutSeconds: number;
   reruns?: number;
+  sonar?: SonarConfig;
 }
 
 export interface PatientCtx {
@@ -113,7 +127,14 @@ export async function clustersStep(ctx: PatientCtx): Promise<{ clusters: Cluster
   return { clusters };
 }
 
-function witnessInput(ctx: PatientCtx, prepared: Prepared, windows: IntakeResult) {
+/** The `sonar` job of the witness workflow: only for the head of a fix of a patient that has a SonarQube project. */
+export function sonarJobFor(ctx: PatientCtx, headSha: string, fix: FixTarget | undefined): SonarJobInput | undefined {
+  const { sonar } = ctx.patient;
+  if (sonar === undefined || fix === undefined) return undefined;
+  return { organization: sonar.organization, projectKey: sonar.projectKey, branch: fixBranchName(fix.clusterId), baseRevision: fix.baseSha, revision: headSha };
+}
+
+function witnessInput(ctx: PatientCtx, prepared: Prepared, windows: IntakeResult, sonar?: SonarJobInput) {
   const { config } = ctx;
   const { github } = config;
   const token = tokenFromEnv(config.env);
@@ -130,6 +151,7 @@ function witnessInput(ctx: PatientCtx, prepared: Prepared, windows: IntakeResult
       ...(prepared.yarn === undefined ? {} : { yarn: prepared.yarn }),
       ...(ctx.patient.installScripts === true ? { installScripts: true } : {}),
       ...(prepared.lockfile === undefined ? { unlocked: true } : {}),
+      ...(sonar === undefined ? {} : { sonar }),
     }),
     windows,
     token,
@@ -141,8 +163,8 @@ function witnessInput(ctx: PatientCtx, prepared: Prepared, windows: IntakeResult
 }
 
 /** Build the Linux witness for a commit of the patient (used by the Witness step and, per fix head, by the Inspector). */
-export function linuxWitnessFor(ctx: PatientCtx, prepared: Prepared): (headSha: string, windows: IntakeResult) => Promise<WitnessReport> {
-  return (headSha, windows) => runWitness({ ...witnessInput(ctx, prepared, windows), sha: headSha });
+export function linuxWitnessFor(ctx: PatientCtx, prepared: Prepared): (headSha: string, windows: IntakeResult, fix?: FixTarget) => Promise<WitnessReport> {
+  return (headSha, windows, fix) => runWitness({ ...witnessInput(ctx, prepared, windows, sonarJobFor(ctx, headSha, fix)), sha: headSha });
 }
 
 export async function witnessStep(ctx: PatientCtx): Promise<WitnessStepResult | { skipped: string }> {

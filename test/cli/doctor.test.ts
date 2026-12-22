@@ -6,6 +6,9 @@ import { test } from 'node:test';
 import { doctorCommand, renderTable } from '../../src/cli/doctor.ts';
 import { realHost, runChecks } from '../../src/cli/doctor-checks.ts';
 import type { DoctorHost } from '../../src/cli/doctor-checks.ts';
+import type { Patient } from '../../src/night/patients.ts';
+import type { SonarClient } from '../../src/sonar/client.ts';
+import type { GithubClient } from '../../src/witness/github.ts';
 
 async function withTirion(body: (tirion: string) => Promise<void>): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), 'winshift-doctor-test-'));
@@ -95,6 +98,89 @@ test('reg.exe is called by absolute path, and other platforms skip the registry'
     assert.equal(calls.some((file) => file.endsWith('reg.exe')), false);
     assert.equal(linux.find((check) => check.name === 'Windows long paths')?.detail, 'not Windows');
   });
+});
+
+const PATIENTS: Patient[] = [
+  { upstream: 'hyperjump-io/json-schema', sonar: { organization: 'egbujor-emmanuel', projectKey: 'egbujor-emmanuel_json-schema' } },
+  { upstream: 'sindresorhus/trash-cli' },
+];
+
+function sonarHost(tirion: string, answers: { project?: Awaited<ReturnType<SonarClient['project']>>; secret?: Awaited<ReturnType<GithubClient['json']>>; patients?: () => Promise<Patient[]> } = {}): { host: DoctorHost; paths: string[]; tokens: string[] } {
+  const paths: string[] = [];
+  const tokens: string[] = [];
+  const sonar = { project: async (key: string) => (paths.push(`sonar ${key}`), answers.project ?? { ok: true as const, value: { key } }) } as unknown as SonarClient;
+  const github = (token: string) => ({ json: async (_method: string, path: string) => (tokens.push(token), paths.push(path), answers.secret ?? { ok: true as const, status: 200, value: undefined }) }) as unknown as GithubClient;
+  return { host: host(tirion, { patients: answers.patients ?? (async () => PATIENTS), sonar, github }), paths, tokens };
+}
+
+test('doctor checks, for each patient with a sonar project, that the project exists and the fork has the SONAR_TOKEN secret (by name)', async () => {
+  await withTirion(async (tirion) => {
+    const ok = sonarHost(tirion);
+    const result = await doctorCommand([], ok.host);
+    assert.equal(result.code, 0, result.stdout);
+    assert.match(result.stdout, /SonarQube egbujor-emmanuel_json-schema\s+ok\s+yes\s+the project exists/);
+    assert.match(result.stdout, /SONAR_TOKEN on egbujor-emmanuel\/json-schema\s+ok\s+yes/);
+    assert.deepEqual(ok.paths, ['sonar egbujor-emmanuel_json-schema', '/repos/egbujor-emmanuel/json-schema/actions/secrets/SONAR_TOKEN']);
+    assert.deepEqual(ok.tokens, ['secret-token-value']);
+    assert.ok(!result.stdout.includes('secret-token-value'));
+  });
+});
+
+test('doctor fails with a clear message for a missing project (404) or a missing secret (404), and only warns when it cannot tell', async () => {
+  await withTirion(async (tirion) => {
+    const missing = await doctorCommand([], sonarHost(tirion, { project: { ok: false, kind: 'not-found', status: 404, detail: 'HTTP 404' }, secret: { ok: false, kind: 'not-found', status: 404, detail: 'Not Found' } }).host);
+    assert.equal(missing.code, 1);
+    assert.match(missing.stdout, /has no public project egbujor-emmanuel_json-schema \(HTTP 404\)/);
+    assert.match(missing.stdout, /egbujor-emmanuel\/json-schema has no secret named SONAR_TOKEN \(HTTP 404\)/);
+    assert.match(missing.stdout, /Missing: SonarQube egbujor-emmanuel_json-schema, SONAR_TOKEN on egbujor-emmanuel\/json-schema/);
+    const unsure = await doctorCommand([], sonarHost(tirion, { project: { ok: false, kind: 'network', detail: 'fetch failed' }, secret: { ok: false, kind: 'forbidden', status: 403, detail: 'Resource not accessible' } }).host);
+    assert.equal(unsure.code, 0, unsure.stdout);
+    assert.match(unsure.stdout, /could not check: network: fetch failed/);
+    assert.match(unsure.stdout, /could not check: forbidden: Resource not accessible/);
+  });
+});
+
+test('doctor makes no SonarQube check without patients or sonar projects, reports a bad patients.json, and cannot check the secret without a token', async () => {
+  await withTirion(async (tirion) => {
+    const none = await doctorCommand([], host(tirion));
+    assert.ok(!none.stdout.includes('SonarQube'));
+    const plain = await doctorCommand([], sonarHost(tirion, { patients: async () => [{ upstream: 'a/b' }] }).host);
+    assert.ok(!plain.stdout.includes('SonarQube'));
+    const broken = await doctorCommand([], sonarHost(tirion, { patients: async () => { throw new Error('patients.json[0].sonar.projectKey must match /x/'); } }).host);
+    assert.equal(broken.code, 1);
+    assert.match(broken.stdout, /patients\.json\s+MISSING\s+yes\s+patients\.json\[0\]\.sonar\.projectKey must match/);
+    const noToken = sonarHost(tirion);
+    const result = await doctorCommand([], { ...noToken.host, env: { ...noToken.host.env, GITHUB_TOKEN: '' } });
+    assert.match(result.stdout, /SONAR_TOKEN on egbujor-emmanuel\/json-schema\s+warn\s+no\s+cannot check without a token: GITHUB_TOKEN is not set/);
+    assert.deepEqual(noToken.paths, ['sonar egbujor-emmanuel_json-schema']);
+    const unwired = await runChecks({ ...noToken.host, github: undefined, sonar: undefined });
+    assert.equal(unwired.filter((check) => check.detail === 'not checked').length, 2);
+  });
+});
+
+test('doctor --patients names the file, and anything else after it is refused', async () => {
+  assert.equal((await doctorCommand(['--patients'])).code, 2);
+  assert.match((await doctorCommand(['--patients', 'a', 'b'])).stderr, /needs exactly one file/);
+  assert.match((await doctorCommand(['--patients', ''])).stderr, /needs exactly one file/);
+  await withTirion(async (tirion) => {
+    assert.equal((await doctorCommand(['--patients', 'some.json'], host(tirion))).code, 0);
+  });
+});
+
+test('the real host reads patients.json from the file it is given, an absent file is no patient, an invalid one throws', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'winshift-doctor-patients-'));
+  try {
+    const file = join(dir, 'p.json');
+    assert.deepEqual(await realHost(file).patients?.(), []);
+    await writeFile(file, JSON.stringify([{ upstream: 'a/b', sonar: { organization: 'o', projectKey: 'k' } }]));
+    assert.deepEqual(await realHost(file).patients?.(), [{ upstream: 'a/b', sonar: { organization: 'o', projectKey: 'k' } }]);
+    await writeFile(file, JSON.stringify([{ upstream: 'a/b', sonar: { organization: 'o', projectKey: 'a b' } }]));
+    await assert.rejects(async () => realHost(file).patients?.(), /sonar\.projectKey must match/);
+    assert.equal(typeof realHost(file).sonar?.projectUrl, 'function');
+    assert.equal(typeof realHost(file).github?.('t').json, 'function');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test('doctor refuses arguments, the table aligns its columns, and the real host answers', async () => {

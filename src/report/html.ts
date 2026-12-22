@@ -1,6 +1,6 @@
 /** The morning report as one static HTML file: inline CSS, no scripts, readable on a phone. Every value is escaped. */
-import type { MinimalReport, PatientEntry } from './minimal.ts';
-import { dollars, groupClusters, safeUrl, strings, text, timelineLine, totalsLine } from './summary.ts';
+import type { ClusterEntry, MinimalReport, PatientEntry } from './minimal.ts';
+import { dollars, groupClusters, rejectedOnlyBySonar, safeUrl, sonarOf, sonarText, strings, text, timelineLine, totalsLine } from './summary.ts';
 import type { Row } from './summary.ts';
 import { watchLines } from './watch.ts';
 
@@ -18,11 +18,17 @@ function link(url: string): string {
 function rowItem(row: Row): string {
   const pr = row.prUrl === undefined ? '' : ` - ${link(row.prUrl)}`;
   const retries = row.cluster.status === 'deferred' && row.cluster.rateLimitRetries !== undefined ? ` [${escapeHtml(text(row.cluster.rateLimitRetries))} rate-limit retries]` : '';
-  return `<li>${escapeHtml(row.repo)} <code>${escapeHtml(row.cluster.clusterId)}</code> ${escapeHtml(text(row.cluster.cls))}: ${escapeHtml(text(row.cluster.detail))}${retries}${pr}</li>`;
+  const only = rejectedOnlyBySonar(row.cluster);
+  return `<li>${escapeHtml(row.repo)} <code>${escapeHtml(row.cluster.clusterId)}</code> ${escapeHtml(text(row.cluster.cls))}: ${escapeHtml(text(row.cluster.detail))}${only === undefined ? '' : ` [${escapeHtml(only)}]`}${retries}${pr}</li>`;
 }
 
 function group(title: string, rows: Row[], empty: string): string {
   return `<h3>${escapeHtml(title)}</h3><ul>${rows.length === 0 ? `<li>${escapeHtml(empty)}</li>` : rows.map(rowItem).join('')}</ul>`;
+}
+
+function sonarItem(cluster: ClusterEntry): string {
+  const gate = sonarOf(cluster);
+  return gate === undefined ? '' : `<li>SonarQube gate: ${escapeHtml(sonarText(gate))}${gate.url === undefined ? '' : ` - ${link(gate.url)}`}</li>`;
 }
 
 function patientHtml(patient: PatientEntry): string {
@@ -30,7 +36,7 @@ function patientHtml(patient: PatientEntry): string {
   const clusters = patient.clusters.map((cluster) => {
     const pr = patient.pullRequests.find((item) => item.clusterId === cluster.clusterId);
     const cls = cluster.status === 'accepted' ? 'ok' : 'bad';
-    return `<li><code>${escapeHtml(cluster.clusterId)}</code> <b>${escapeHtml(text(cluster.cls))}</b> - <span class="${cls}">${escapeHtml(text(cluster.status))}</span>: ${escapeHtml(text(cluster.detail))}<ul><li>evidence: <code>${escapeHtml(text(cluster.evidence))}</code></li><li>tests: ${strings(cluster.tests).length}</li>${cluster.rateLimitRetries === undefined ? '' : `<li>rate-limit retries: ${escapeHtml(text(cluster.rateLimitRetries))}, cut-off sessions: ${strings(cluster.cutOffSessions).map((id) => `<code>${escapeHtml(id)}</code>`).join(', ') || 'none'}</li>`}<li>Tirion cost: ${dollars(cluster.costMicros)}${cluster.sessionId === undefined ? '' : `, session <code>${escapeHtml(text(cluster.sessionId))}</code>`}</li>${pr === undefined ? '' : `<li>draft PR: ${link(pr.url)}</li>`}</ul></li>`;
+    return `<li><code>${escapeHtml(cluster.clusterId)}</code> <b>${escapeHtml(text(cluster.cls))}</b> - <span class="${cls}">${escapeHtml(text(cluster.status))}</span>: ${escapeHtml(text(cluster.detail))}<ul><li>evidence: <code>${escapeHtml(text(cluster.evidence))}</code></li><li>tests: ${strings(cluster.tests).length}</li>${cluster.rateLimitRetries === undefined ? '' : `<li>rate-limit retries: ${escapeHtml(text(cluster.rateLimitRetries))}, cut-off sessions: ${strings(cluster.cutOffSessions).map((id) => `<code>${escapeHtml(id)}</code>`).join(', ') || 'none'}</li>`}<li>Tirion cost: ${dollars(cluster.costMicros)}${cluster.sessionId === undefined ? '' : `, session <code>${escapeHtml(text(cluster.sessionId))}</code>`}</li>${sonarItem(cluster)}${pr === undefined ? '' : `<li>draft PR: ${link(pr.url)}</li>`}</ul></li>`;
   });
   const failed = patient.failedSteps.map((item) => `<li class="bad">FAILED step ${escapeHtml(text(item.step))}: ${escapeHtml(text(item.error))}</li>`);
   const witness = patient.witness === undefined ? '' : `<li>Linux witness: run ${escapeHtml(text(patient.witness.runId))} ${escapeHtml(text(patient.witness.conclusion))}, windows-only ${escapeHtml(text(patient.witness.windowsOnly))}, fails everywhere ${escapeHtml(text(patient.witness.failsEverywhere))}</li>`;

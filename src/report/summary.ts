@@ -51,6 +51,34 @@ export function groupClusters(report: MinimalReport): Groups {
   return groups;
 }
 
+export interface SonarView {
+  status: string;
+  url?: string;
+  detail?: string;
+}
+
+/** The SonarQube gate of a cluster as the log recorded it, or `undefined` when it holds none. */
+export function sonarOf(cluster: ClusterEntry): SonarView | undefined {
+  const value = cluster.sonar;
+  if (typeof value !== 'object' || value === null || typeof (value as { status?: unknown }).status !== 'string') return undefined;
+  const { status, url, detail } = value as { status: string; url?: unknown; detail?: unknown };
+  return { status, ...(typeof url === 'string' ? { url } : {}), ...(typeof detail === 'string' ? { detail } : {}) };
+}
+
+/** One line for the cluster's SonarQube gate, e.g. `passed - quality gate OK on winshift/c-1, 0 new issues`. */
+export function sonarText(view: SonarView): string {
+  return `${view.status}${view.detail === undefined ? '' : ` - ${text(view.detail)}`}`;
+}
+
+/** Why a cluster that needs you was rejected by SonarQube alone: every other check passed. */
+export function rejectedOnlyBySonar(cluster: ClusterEntry): string | undefined {
+  const view = sonarOf(cluster);
+  if (cluster.status !== 'needs-human' || view?.status !== 'failed') return undefined;
+  const failed = strings(cluster.checks).filter((check) => check.endsWith(':failed'));
+  if (failed.length !== 1 || failed[0] !== 'sonar:failed') return undefined;
+  return `rejected only by SonarQube: ${text(view.detail ?? 'the quality gate failed')}`;
+}
+
 export function timelineLine(event: Record<string, unknown>): string {
   const { ts, kind, ...rest } = event;
   return `${text(ts)} ${text(kind)} ${summarize(rest)}`.trim();

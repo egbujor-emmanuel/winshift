@@ -6,6 +6,7 @@ import { unlockedInstallArgs } from '../intake/npm-unlocked.ts';
 import { packageDirProblem } from '../intake/package-dir.ts';
 import type { PackageManager } from '../intake/types.ts';
 import { berryArguments } from '../intake/yarnrc.ts';
+import { SONAR_BRANCH, SONAR_NAME } from '../sonar/project.ts';
 
 export const WITNESS_WORKFLOW_PATH = '.github/workflows/winshift-witness.yml';
 export const WITNESS_ARTIFACT_NAME = 'winshift-witness';
@@ -18,6 +19,7 @@ export const WINSHIFT_CHECKOUT_DIR = 'winshift';
 const CHECKOUT = { sha: '3d3c42e5aac5ba805825da76410c181273ba90b1', tag: 'v7.0.1' };
 const SETUP_NODE = { sha: '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', tag: 'v7.2.0' };
 const UPLOAD_ARTIFACT = { sha: 'cf430e030ddbb5b0abf93d22962f4752f3646cd9', tag: 'v7.0.2' };
+const SONAR_SCAN = { sha: 'df8fcbf68e4d0aa897a60b23717c13dec6bfe079', tag: 'v9.0.0' };
 
 export interface WorkflowInput {
   /** The patient's package manager; `bun` is not supported on the witness. */
@@ -32,6 +34,22 @@ export interface WorkflowInput {
   installScripts?: boolean;
   /** The patient has no lockfile: install with `npm install --no-package-lock` instead of `npm ci` (npm only). */
   unlocked?: boolean;
+  /**
+   * Also render the `sonar` job: it analyses `baseRevision` and then `revision` on the same SonarQube branch, so the
+   * second analysis's new code is exactly the diff of the fix. It never installs or runs the patient's code.
+   */
+  sonar?: SonarJobInput;
+}
+
+export interface SonarJobInput {
+  organization: string;
+  projectKey: string;
+  /** The SonarQube branch: the fix branch, `winshift/<cluster-id>`. */
+  branch: string;
+  /** The patient commit (a full SHA). */
+  baseRevision: string;
+  /** The fix head (a full SHA). */
+  revision: string;
 }
 
 interface Step {
@@ -41,6 +59,7 @@ interface Step {
   workingDirectory?: string;
   /** Always render `working-directory` as a double-quoted scalar (for values that come from the patient or a config). */
   quoteDirectory?: boolean;
+  env?: Record<string, string>;
   with?: Record<string, string>;
 }
 
@@ -50,6 +69,7 @@ const INSTALL: Partial<Record<PackageManager, { setup: string[]; command: string
   yarn: { setup: ['corepack enable'], command: 'yarn install --frozen-lockfile' },
 };
 
+const FULL_SHA = /^[0-9a-f]{40}$/;
 const PLAIN = /^[A-Za-z0-9_./@*-][A-Za-z0-9_./@* -]*$/;
 const RESERVED = /^(true|false|null|yes|no|on|off|y|n|~)$/i;
 const NUMBER = /^[-+.]?\d/;
@@ -114,9 +134,10 @@ function renderStep(step: Step): string[] {
   if (step.condition !== undefined) add(`if: ${scalar(step.condition)}`);
   if (step.run !== undefined) add(`run: ${scalar(step.run)}`);
   if (step.workingDirectory !== undefined) add(`working-directory: ${step.quoteDirectory === true ? JSON.stringify(step.workingDirectory) : scalar(step.workingDirectory)}`);
-  if (step.with !== undefined) {
-    add('with:');
-    for (const [key, value] of Object.entries(step.with)) lines.push(`          ${scalar(key)}: ${scalar(value)}`);
+  for (const [name, block] of [['env', step.env], ['with', step.with]] as const) {
+    if (block === undefined) continue;
+    add(`${name}:`);
+    for (const [key, value] of Object.entries(block)) lines.push(`          ${scalar(key)}: ${scalar(value)}`);
   }
   return lines;
 }
@@ -127,8 +148,21 @@ function refuseUnsafe(value: string | undefined, what: string): void {
   if (problem !== undefined) throw new TypeError(`refusing to render the workflow: ${what} ${problem}: ${JSON.stringify(value)}`);
 }
 
+function refuseUnless(value: string, pattern: RegExp, what: string): void {
+  if (typeof value !== 'string' || !pattern.test(value)) throw new TypeError(`refusing to render the workflow: ${what} must match ${pattern.source}: ${JSON.stringify(value)}`);
+}
+
+function assertSonar(sonar: SonarJobInput): void {
+  refuseUnless(sonar.organization, SONAR_NAME, 'sonar.organization');
+  refuseUnless(sonar.projectKey, SONAR_NAME, 'sonar.projectKey');
+  refuseUnless(sonar.branch, SONAR_BRANCH, 'sonar.branch');
+  refuseUnless(sonar.baseRevision, FULL_SHA, 'sonar.baseRevision');
+  refuseUnless(sonar.revision, FULL_SHA, 'sonar.revision');
+}
+
 function assertInput(input: WorkflowInput): void {
-  if (!/^[0-9a-f]{40}$/.test(input.winshiftRef)) throw new TypeError('winshiftRef must be a full 40-character lowercase commit SHA');
+  if (!FULL_SHA.test(input.winshiftRef)) throw new TypeError('winshiftRef must be a full 40-character lowercase commit SHA');
+  if (input.sonar !== undefined) assertSonar(input.sonar);
   refuseUnsafe(input.packageDir, 'packageDir');
   const yarnPath = input.yarn?.yarnPath;
   if (yarnPath === undefined) return;
@@ -136,7 +170,28 @@ function assertInput(input: WorkflowInput): void {
   if (!/\.(?:cjs|js)$/.test(yarnPath)) throw new TypeError(`yarnPath must be a .cjs or .js file: ${JSON.stringify(yarnPath)}`);
 }
 
-/** The workflow file's text. Throws a TypeError for an unsupported package manager or a ref that is not a full SHA. */
+/** The scan of one revision; the args override any `sonar-project.properties` of the patient. */
+function scanStep(sonar: SonarJobInput, revision: string): Step {
+  const args = [`-Dsonar.organization=${sonar.organization}`, `-Dsonar.projectKey=${sonar.projectKey}`, `-Dsonar.branch.name=${sonar.branch}`, `-Dsonar.projectVersion=${revision}`, `-Dsonar.scm.revision=${revision}`, '-Dsonar.qualitygate.wait=false'];
+  return { uses: { action: 'SonarSource/sonarqube-scan-action', pin: SONAR_SCAN }, env: { SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}' }, with: { args: args.join(' ') } };
+}
+
+/** Checkout, scan the patient commit, scan the fix head. No install, no test, no script of the patient's. */
+function sonarSteps(sonar: SonarJobInput): Step[] {
+  return [
+    { uses: { action: 'actions/checkout', pin: CHECKOUT }, with: { ref: sonar.revision, 'fetch-depth': '0' } },
+    { run: `git checkout --detach ${sonar.baseRevision}` },
+    scanStep(sonar, sonar.baseRevision),
+    { run: `git checkout --detach ${sonar.revision}` },
+    scanStep(sonar, sonar.revision),
+  ];
+}
+
+function sonarJob(sonar: SonarJobInput): string[] {
+  return ['', '  sonar:', '    runs-on: ubuntu-latest', '    timeout-minutes: 40', '    permissions:', '      contents: read', '    steps:', ...sonarSteps(sonar).flatMap(renderStep)];
+}
+
+/** The workflow file's text. Throws a TypeError for an unsupported package manager, a ref that is not a full SHA or an unsafe SonarQube value. */
 export function renderWorkflow(input: WorkflowInput): string {
   assertInput(input);
   const lines = [
@@ -156,6 +211,7 @@ export function renderWorkflow(input: WorkflowInput): string {
     '    timeout-minutes: 60',
     '    steps:',
     ...steps(input).flatMap(renderStep),
+    ...(input.sonar === undefined ? [] : sonarJob(input.sonar)),
   ];
   return `${lines.join('\n')}\n`;
 }

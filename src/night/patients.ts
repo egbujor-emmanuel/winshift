@@ -2,9 +2,12 @@
  * `patients.json`: `[{ "upstream": "owner/repo", "sha"?: "<40 hex>", "notes"?: "text", "installScripts"?: true }]`, validated with
  * clear messages. `installScripts` lets the patient's own install scripts run; the default is that they do not.
  * `packageDir` (monorepos) names the package, relative to the repository, whose tests are run.
+ * `sonar` (`{ organization, projectKey }`) names the SonarQube Cloud project that gates the fixes of the patient.
  */
 import { readFile } from 'node:fs/promises';
 import { packageDirProblem } from '../intake/package-dir.ts';
+import { parseSonarProject } from '../sonar/project.ts';
+import type { SonarProject } from '../sonar/project.ts';
 import { isFullSha, parseRepoName } from '../witness/repo-name.ts';
 
 export interface Patient {
@@ -14,9 +17,11 @@ export interface Patient {
   installScripts?: boolean;
   /** Monorepo: the package whose tests are run, a relative POSIX path inside the repository. */
   packageDir?: string;
+  /** The SonarQube Cloud project that gates this patient's fixes; without it the `sonar` check is skipped. */
+  sonar?: SonarProject;
 }
 
-const KNOWN = new Set(['upstream', 'sha', 'notes', 'installScripts', 'packageDir']);
+const KNOWN = new Set(['upstream', 'sha', 'notes', 'installScripts', 'packageDir', 'sonar']);
 const MAX_PATIENTS = 200;
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -26,7 +31,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 function parseEntry(entry: unknown, where: string): Patient {
   if (!isObject(entry)) throw new Error(`${where} must be an object like { "upstream": "owner/repo" }`);
   for (const name of Object.keys(entry)) {
-    if (!KNOWN.has(name)) throw new Error(`${where} has an unknown field ${JSON.stringify(name)}: use upstream, sha, notes, installScripts and packageDir`);
+    if (!KNOWN.has(name)) throw new Error(`${where} has an unknown field ${JSON.stringify(name)}: use upstream, sha, notes, installScripts, packageDir and sonar`);
   }
   let upstream: string;
   try {
@@ -52,6 +57,7 @@ function parseEntry(entry: unknown, where: string): Patient {
     if (problem !== undefined) throw new Error(`${where}.packageDir ${problem}`);
     patient.packageDir = entry.packageDir as string;
   }
+  if (entry.sonar !== undefined) patient.sonar = parseSonarProject(entry.sonar, `${where}.sonar`);
   return patient;
 }
 

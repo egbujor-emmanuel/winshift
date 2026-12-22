@@ -7,9 +7,11 @@ import type { Cluster } from '../../src/diagnose/cluster.ts';
 import { commitWorktree, ensureWorktree } from '../../src/fix/worktree.ts';
 import { runIntake } from '../../src/intake/run.ts';
 import type { IntakeResult } from '../../src/intake/run.ts';
-import { inspect } from '../../src/inspect/inspector.ts';
-import type { Inspection, InspectorInput, LinuxWitness } from '../../src/inspect/inspector.ts';
+import { findingsOf, inspect } from '../../src/inspect/inspector.ts';
+import type { FixTarget, Inspection, InspectorInput, LinuxWitness } from '../../src/inspect/inspector.ts';
 import type { WitnessReport } from '../../src/witness/witness.ts';
+import { ERROR_GATE, ISSUES, fakeSonar } from '../sonar/fake.ts';
+import type { FakeSonarParts } from '../sonar/fake.ts';
 import { commitFile, makeRepos } from '../witness/repo.ts';
 
 const OPTIONS = { timeoutMs: 60_000, maxOutputBytes: 5_000_000 };
@@ -86,15 +88,16 @@ function check(inspection: Inspection, name: string) {
 }
 
 describe('inspect', () => {
-  test('a real fix passes all four checks, each with evidence on disk, and the witness sees the fix head', async () => {
+  test('a real fix passes all four checks (sonar is skipped without a project), each with evidence on disk, and the witness sees the fix head', async () => {
     const p = await project();
     const head = await p.fix({ 'lib.js': FIXED_LIB });
     const result = await p.inspectWith(head);
     assert.equal(result.accepted, true, JSON.stringify(result.checks.map((c) => [c.name, c.status, c.detail])));
-    assert.deepEqual(result.checks.map((c) => [c.name, c.status]), [['cluster-tests', 'passed'], ['full-suite', 'passed'], ['anti-cheat', 'passed'], ['linux-witness', 'passed']]);
-    assert.equal(result.sonar, 'not-run');
+    assert.deepEqual(result.checks.map((c) => [c.name, c.status]), [['cluster-tests', 'passed'], ['full-suite', 'passed'], ['anti-cheat', 'passed'], ['linux-witness', 'passed'], ['sonar', 'skipped']]);
+    assert.deepEqual(result.sonar, { status: 'skipped' });
+    assert.equal(check(result, 'sonar').detail, 'no SonarQube project configured');
     assert.deepEqual(p.witnessCalls, [head]);
-    for (const c of result.checks) {
+    for (const c of result.checks.filter((item) => item.status === 'passed')) {
       assert.ok(c.evidence.length > 0, c.name);
       for (const path of c.evidence) assert.ok((await stat(path)).isFile(), path);
     }
@@ -181,6 +184,56 @@ describe('inspect', () => {
     });
     assert.match(check(thrown, 'linux-witness').detail, /the check crashed: network down/);
     assert.equal(thrown.accepted, false);
+  });
+
+  test('with a SonarQube project: the witness gets the fix target, gate OK is accepted, and the sonar check has its evidence', async () => {
+    const p = await project();
+    const head = await p.fix({ 'lib.js': FIXED_LIB });
+    const targets: Array<FixTarget | undefined> = [];
+    const witness: LinuxWitness = async (_head, _windows, fix) => (targets.push(fix), GOOD);
+    const client = fakeSonar();
+    const sonar = { repo: 'acme/widgets', project: { organization: 'o', projectKey: 'o_k' }, client, stopAt: Date.now() + 60_000 };
+    const result = await inspect({ ...p.input, headSha: head, runDir: join(p.input.runDir, 'sonar-ok'), witness, sonar });
+    assert.equal(result.accepted, true, JSON.stringify(result.checks.map((c) => [c.name, c.status, c.detail])));
+    assert.deepEqual(targets, [{ clusterId: CLUSTER.id, baseSha: p.input.sha }]);
+    assert.deepEqual(result.checks.map((c) => c.name), ['cluster-tests', 'full-suite', 'anti-cheat', 'linux-witness', 'sonar']);
+    assert.equal(check(result, 'sonar').status, 'passed');
+    assert.match(check(result, 'sonar').detail, /^quality gate OK on winshift\/c-0123456789ab, 0 new issues$/);
+    assert.equal(result.sonar.status, 'passed');
+    assert.ok((await stat(check(result, 'sonar').evidence[0] as string)).isFile());
+    assert.deepEqual(client.calls[0], `analysis o_k winshift/${CLUSTER.id} ${head}`, 'the analysis of the fix head is awaited');
+  });
+
+  const sonarRun = async (parts: FakeSonarParts, witness?: LinuxWitness) => {
+    const p = await project();
+    const head = await p.fix({ 'lib.js': FIXED_LIB });
+    const sonar = { repo: 'acme/widgets', project: { organization: 'o', projectKey: 'o_k' }, client: fakeSonar(parts), stopAt: Date.now() + 60_000 };
+    return inspect({ ...p.input, headSha: head, runDir: join(p.input.runDir, 'sonar'), witness: witness ?? p.input.witness, sonar });
+  };
+
+  test('a failed quality gate rejects a fix every other check passed, and its problems are the findings for the next round', async () => {
+    const result = await sonarRun({ gate: { ok: true, value: ERROR_GATE }, issues: { ok: true, value: ISSUES } });
+    assert.equal(result.accepted, false);
+    assert.deepEqual(result.checks.filter((c) => c.status === 'failed').map((c) => c.name), ['sonar']);
+    assert.equal(result.sonar.status, 'failed');
+    const [finding, ...others] = findingsOf(result);
+    assert.equal(others.length, 0);
+    assert.equal(finding, ['sonar: quality gate ERROR on winshift/c-0123456789ab, 2 new issues', 'new_reliability_rating 3 > 1', 'typescript:S1 BLOCKER src/lib.ts:7 Fix this bug', 'typescript:S2 MINOR src/util.ts Remove this smell'].join('\n'));
+  });
+
+  test('a missing analysis rejects the fix; a failed witness skips the sonar check and nothing is asked of SonarQube', async () => {
+    const missing = await sonarRun({ analysis: { ok: false, kind: 'timeout', detail: 'no analysis appeared before the deadline' } });
+    assert.equal(missing.accepted, false);
+    assert.match(check(missing, 'sonar').detail, /before the deadline/);
+    const client = fakeSonar();
+    const p = await project();
+    const head = await p.fix({ 'lib.js': FIXED_LIB });
+    const sonar = { repo: 'r/r', project: { organization: 'o', projectKey: 'o_k' }, client, stopAt: Date.now() + 60_000 };
+    const result = await inspect({ ...p.input, headSha: head, runDir: join(p.input.runDir, 'sonar-skip'), witness: async () => ({ status: 'failed', step: 'await', detail: 'timed out' }), sonar });
+    assert.equal(check(result, 'linux-witness').status, 'failed');
+    assert.equal(check(result, 'sonar').status, 'skipped');
+    assert.equal(result.sonar.status, 'skipped');
+    assert.deepEqual(client.calls, []);
   });
 
   test('a worktree that cannot be inspected gives failed checks, not an exception', async () => {
