@@ -64,7 +64,7 @@ function fail(detail: string): never {
   throw new Error(detail);
 }
 
-async function loginOf(client: GithubClient): Promise<string> {
+export async function loginOf(client: GithubClient): Promise<string> {
   const me = await client.json('GET', '/user');
   if (!me.ok) return fail(`GET /user: ${me.kind}: ${me.detail}`);
   const login = isObject(me.value) ? me.value.login : undefined;
@@ -80,7 +80,7 @@ async function forkStep(input: ReporterInput): Promise<ReporterFork> {
 }
 
 /** Push the accepted head to the fork unless the fork already has exactly it. */
-async function pushStep(input: ReporterInput, fork: ReporterFork): Promise<{ pushed: boolean }> {
+export async function pushStep(input: Pick<ReporterInput, 'repoDir' | 'branch' | 'headSha' | 'pushUrl' | 'token'>, fork: Pick<ReporterFork, 'fullName'>): Promise<{ pushed: boolean }> {
   const url = input.pushUrl ?? `https://github.com/${fork.fullName}.git`;
   const opts = { cwd: resolve(input.repoDir), ...(input.token === undefined ? {} : { token: input.token }) };
   const local = await git(['rev-parse', '--verify', `refs/heads/${input.branch}^{commit}`], opts);

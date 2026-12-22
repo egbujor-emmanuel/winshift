@@ -36,10 +36,14 @@ export function scopeStore(ctx: PatientCtx, scope: string): Store {
   return scope === '' ? ctx.store : createStore(join(ctx.store.dir, scope));
 }
 
+/** The patient's context for a scope: its store and evidence folder (`''` is the night's first pass). */
+export function scopeCtx(ctx: PatientCtx, scope: string): PatientCtx {
+  return scope === '' ? ctx : { ...ctx, store: scopeStore(ctx, scope), evidenceDir: join(ctx.evidenceDir, scope) };
+}
+
 /** The patient as it is at upstream commit `sha`: its own store, evidence folder and pinned commit. */
 export function passCtx(ctx: PatientCtx, sha: string): PatientCtx {
-  const scope = passScope(sha);
-  return { ...ctx, patient: { ...ctx.patient, sha }, store: scopeStore(ctx, scope), evidenceDir: join(ctx.evidenceDir, scope) };
+  return { ...scopeCtx(ctx, passScope(sha)), patient: { ...ctx.patient, sha } };
 }
 
 /** The clusters that have Windows-only tests, with those tests. */

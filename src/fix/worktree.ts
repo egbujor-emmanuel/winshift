@@ -10,7 +10,7 @@ import { git, GitError } from '../witness/git.ts';
 import { isFullSha } from '../witness/repo-name.ts';
 
 const CLUSTER_ID = /^[A-Za-z0-9._-]+$/;
-const IDENTITY = { GIT_AUTHOR_NAME: 'WinShift', GIT_AUTHOR_EMAIL: 'winshift@users.noreply.github.com', GIT_COMMITTER_NAME: 'WinShift', GIT_COMMITTER_EMAIL: 'winshift@users.noreply.github.com' };
+export const IDENTITY = { GIT_AUTHOR_NAME: 'WinShift', GIT_AUTHOR_EMAIL: 'winshift@users.noreply.github.com', GIT_COMMITTER_NAME: 'WinShift', GIT_COMMITTER_EMAIL: 'winshift@users.noreply.github.com' };
 
 export type WorktreeResult = { ok: true; branch: string; created: boolean } | { ok: false; detail: string };
 

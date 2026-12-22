@@ -172,6 +172,12 @@ export async function inspect(input: InspectorInput): Promise<Inspection> {
   return { accepted: checks.every((check) => check.status === 'passed'), headSha: input.headSha, checks, knockOnFixed, sonar: 'not-run' };
 }
 
+/** The checks that need no Linux run, for a fix branch rebased onto a newer upstream commit: the cluster's tests and anti-cheat. */
+export async function inspectRebased(input: InspectorInput): Promise<CheckResult[]> {
+  const cluster = await guard('cluster-tests', async () => (await clusterTests(input)).check);
+  return [cluster, await guard('anti-cheat', () => antiCheat(input, undefined))];
+}
+
 /** What goes back to the Fixer: one finding per failed check. */
 export function findingsOf(inspection: Inspection): string[] {
   return inspection.checks.filter((check) => check.status === 'failed').map((check) => [`${check.name}: ${check.detail}`, ...check.problems].join('\n'));

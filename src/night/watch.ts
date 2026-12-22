@@ -25,10 +25,11 @@ async function patientRound(config: NightConfig, patient: Patient, round: number
   counts.newFailures = (counts.newFailures ?? 0) + upstream.newFailures;
   counts.fixedUpstream = (counts.fixedUpstream ?? 0) + upstream.fixedUpstream;
   counts.opened = (counts.opened ?? 0) + upstream.opened;
+  counts.rechecked = (counts.rechecked ?? 0) + upstream.rechecked;
 }
 
 async function roundWork(config: NightConfig, patients: readonly Patient[], round: number): Promise<Counts> {
-  const counts: Counts = { retried: 0, accepted: 0, opened: 0, newFailures: 0, fixedUpstream: 0 };
+  const counts: Counts = { retried: 0, accepted: 0, opened: 0, newFailures: 0, fixedUpstream: 0, rechecked: 0 };
   for (const patient of patients) {
     try {
       await patientRound(config, patient, round, counts);

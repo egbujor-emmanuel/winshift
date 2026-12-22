@@ -11,6 +11,7 @@ import { reportStepBody } from './report-step.ts';
 import type { PatientCtx } from './patient-steps.ts';
 import { commentFixedUpstream } from './fixed-comment.ts';
 import type { PrRecord } from './fixed-comment.ts';
+import { recheckPrs } from './pr-recheck.ts';
 import { runPass } from './upstream-pass.ts';
 import type { PassFindings } from './upstream-pass.ts';
 import { diffPass, knownClusters, loadKnown, passCtx, passScope, scopeStore, upstreamHead } from './watch-known.ts';
@@ -22,9 +23,10 @@ export interface UpstreamResult {
   newFailures: number;
   fixedUpstream: number;
   opened: number;
+  rechecked: number;
 }
 
-const NONE: UpstreamResult = { changed: false, newFailures: 0, fixedUpstream: 0, opened: 0 };
+const NONE: UpstreamResult = { changed: false, newFailures: 0, fixedUpstream: 0, opened: 0, rechecked: 0 };
 
 function logDiff(ctx: PatientCtx, round: number, sha: string, diff: Diff): void {
   const { log } = ctx.config;
@@ -68,13 +70,17 @@ async function newCommit(ctx: PatientCtx, round: number, sha: string, known: Kno
     await ctx.store.write('watch-known', { ...known, sha });
     return { ...NONE, changed: true };
   }
+  return passDone(ctx, round, sha, known, found, sub);
+}
+
+async function passDone(ctx: PatientCtx, round: number, sha: string, known: Known, found: PassFindings, sub: PatientCtx): Promise<UpstreamResult> {
   const diff = diffPass(known, found.failing, found.windowsOnly);
   logDiff(ctx, round, sha, diff);
   await markFixed(ctx, diff, sha);
   await repairNew(sub, known, found);
   const reported = await reportStepBody(sub);
   await ctx.store.write('watch-known', nextKnown(sha, known, diff, found));
-  return { changed: true, newFailures: diff.newKeys.length, fixedUpstream: diff.fixed.length, opened: reported.opened.length };
+  return { changed: true, newFailures: diff.newKeys.length, fixedUpstream: diff.fixed.length, opened: reported.opened.length, rechecked: 0 };
 }
 
 /** Look at upstream for one patient in `round`. A patient pinned to a commit in `patients.json` is not watched. */
@@ -83,7 +89,7 @@ export async function watchUpstream(ctx: PatientCtx, round: number): Promise<Ups
   const known = await loadKnown(ctx);
   if (known === undefined) return NONE;
   const { sha } = await onceInRound(ctx.store, `watch-${round}-head`, async () => ({ sha: await upstreamHead(ctx) }));
-  if (sha === known.sha) return NONE;
-  ctx.config.phase(`${ctx.patient.upstream} upstream ${sha.slice(0, 7)}`);
-  return newCommit(ctx, round, sha, known);
+  const looked = sha === known.sha ? NONE : await newCommit(ctx, round, sha, known);
+  const rechecks = await recheckPrs(ctx, round, sha);
+  return { ...looked, rechecked: rechecks.rechecked + rechecks.conflicts };
 }

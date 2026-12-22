@@ -1,8 +1,11 @@
 /** Shared by the night tests: a tiny patient (a bare git repository), a bare fork, the fake GitHub server and a stubbed clock. */
+import { execFile } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 import type { NightDeps } from '../../src/night/night.ts';
 import { git } from '../../src/witness/git.ts';
 import { fakeTirion } from '../fix/fake.ts';
@@ -73,6 +76,10 @@ export interface World {
   fork: string;
   fake: FakeGithub;
   tirion: FakeTirion;
+  /** The environment of a night process: the fake Tirion and a token. */
+  env: NodeJS.ProcessEnv;
+  /** What `night-child.ts` reads: where the patient, the fake GitHub and the fork are. */
+  configFile: string;
   cleanup(): Promise<void>;
   /** Dependencies for `startNight`; the clock is the stub. */
   deps(clock: StubClock): NightDeps;
@@ -94,9 +101,14 @@ export async function createWorld(steps: FakeStep[]): Promise<World> {
   const tirion = await fakeTirion(steps);
   cleanups.push(() => tirion.cleanup());
   const env = { ...tirion.env, GITHUB_TOKEN: 'tok' };
+  const configFile = join(root, 'config.json');
+  await writeFile(configFile, JSON.stringify({ cloneUrl: upstream, baseUrl: fake.server.url, pushUrl: fork }));
+  await writeFile(join(work, 'patients.json'), JSON.stringify(PATIENTS));
   return {
     root,
     work,
+    env,
+    configFile,
     upstream,
     source: join(root, 'source'),
     fork,
@@ -127,6 +139,35 @@ export async function createWorld(steps: FakeStep[]): Promise<World> {
 }
 
 export const PATIENTS = [{ upstream: 'upstream-owner/widgets' }];
+
+export interface Exit {
+  code: number | null;
+  signal: NodeJS.Signals | null;
+  stdout: string;
+  stderr: string;
+}
+
+/** `night` or `resume` as a separate process (`night-child.ts`), so a test can kill it. */
+export function startChild(mode: 'night' | 'resume', w: World, extraEnv: NodeJS.ProcessEnv): { child: ChildProcess; exited: Promise<Exit> } {
+  const file = fileURLToPath(new URL('../fixtures/night-child.ts', import.meta.url));
+  let child!: ChildProcess;
+  const exited = new Promise<Exit>((resolve) => {
+    child = execFile(process.execPath, [file, mode, w.work, w.configFile], { env: { ...w.env, ...extraEnv }, windowsHide: true, maxBuffer: 10 * 1024 * 1024 }, (error, stdout, stderr) => {
+      const failure = error as (Error & { code?: number | string; signal?: NodeJS.Signals }) | null;
+      resolve({ code: failure === null ? 0 : typeof failure.code === 'number' ? failure.code : null, signal: failure?.signal ?? null, stdout, stderr });
+    });
+  });
+  return { child, exited };
+}
+
+export async function waitFor(check: () => Promise<boolean> | boolean, timeoutMs: number, what: string): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await check()) return;
+    await delay(50);
+  }
+  throw new Error(`timed out waiting for ${what}`);
+}
 
 export async function writeStop(runDir: string): Promise<void> {
   await mkdir(runDir, { recursive: true });

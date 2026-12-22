@@ -5,7 +5,7 @@
  */
 import type { JsonValue } from '@future-agi/omega-core';
 import { runSideEffects } from '../durable/journal.ts';
-import { assertOwnFork } from '../report/reporter.ts';
+import { assertOwnFork, loginOf } from '../report/reporter.ts';
 import { createGithubClient, tokenFromEnv } from '../witness/github.ts';
 import type { GithubClient } from '../witness/github.ts';
 import { parseRepoName } from '../witness/repo-name.ts';
@@ -32,11 +32,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-async function login(client: GithubClient): Promise<string> {
-  const me = await client.json('GET', '/user');
-  const name = me.ok && isObject(me.value) ? me.value.login : undefined;
-  if (typeof name !== 'string' || !/^[A-Za-z0-9-]{1,39}$/.test(name)) throw new Error('GET /user returned no valid login');
-  return name;
+/** The API client of the night, with its token from the environment. */
+export function githubClientOf(ctx: PatientCtx): GithubClient {
+  const { config } = ctx;
+  return createGithubClient({ ...config.github.client, token: tokenFromEnv(config.env), ...(config.github.baseUrl === undefined ? {} : { baseUrl: config.github.baseUrl }) });
 }
 
 async function alreadyThere(client: GithubClient, path: string, mark: string): Promise<boolean> {
@@ -54,9 +53,7 @@ export async function commentFixedUpstream(ctx: PatientCtx, clusterId: string, p
   const fork = forkOfPr(pr);
   if (fork === undefined) throw new Error(`the pull request ${pr.url} is not on github.com: no comment`);
   const { config, patient } = ctx;
-  const { github } = config;
-  const token = tokenFromEnv(config.env);
-  const client = createGithubClient({ ...github.client, token, ...(github.baseUrl === undefined ? {} : { baseUrl: github.baseUrl }) });
+  const client = githubClientOf(ctx);
   const path = `/repos/${parseRepoName(fork).fullName}/issues/${pr.number}/comments`;
   const mark = marker(clusterId, sha);
   const upstream = parseRepoName(patient.upstream).fullName;
@@ -72,7 +69,7 @@ export async function commentFixedUpstream(ctx: PatientCtx, clusterId: string, p
       {
         stepId: 'comment',
         handler: async () => {
-          assertOwnFork(await login(client), fork, patient.upstream);
+          assertOwnFork(await loginOf(client), fork, patient.upstream);
           if (await alreadyThere(client, path, mark)) return { result: { posted: false } };
           const made = await client.json('POST', path, { body: bodyOf(clusterId, sha) });
           if (!made.ok) throw new Error(`posting the comment: ${made.kind}: ${made.detail}`);
