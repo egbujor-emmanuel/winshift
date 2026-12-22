@@ -118,8 +118,7 @@ function bareNames(names: string[]): string[] {
   return names.filter((name) => name.length >= 4 && !COMMON_NAMES.has(name.toLowerCase()));
 }
 
-/** Build a function that replaces the temp and profile directories (and the profile name) in a text. */
-export function createRedactor(options: RedactorOptions = {}): Redactor {
+function buildSteps(options: RedactorOptions): Array<[RegExp, string]> {
   const realpath = options.realpath ?? ((path: string) => realpathSync.native(path));
   const home = homeForms(options.home ?? homedir(), realpath);
   const steps: Array<[RegExp, string]> = [];
@@ -132,7 +131,19 @@ export function createRedactor(options: RedactorOptions = {}): Redactor {
   add(byLengthDesc(tmpForms(options.tmp ?? tmpdir(), home, realpath)), '<TMP>');
   add(byLengthDesc(home.paths), '<HOME>');
   add(byLengthDesc(bareNames(home.names)), '<HOME>', true);
+  return steps;
+}
+
+/** Build a function that replaces the temp and profile directories (and the profile name) in a text. */
+export function createRedactor(options: RedactorOptions = {}): Redactor {
+  const steps = buildSteps(options);
   return (text) => steps.reduce((current, [regex, marker]) => current.replace(regex, marker), text);
+}
+
+/** Build a function that tells whether a text still holds any spelling of the profile or temp directory. */
+export function createLeakDetector(options: RedactorOptions = {}): (text: string) => boolean {
+  const steps = buildSteps(options);
+  return (text) => steps.some(([regex]) => new RegExp(regex.source, regex.flags.replace('g', '')).test(text));
 }
 
 let shared: Redactor | undefined;
