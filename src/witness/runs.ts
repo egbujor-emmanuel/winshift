@@ -2,7 +2,7 @@
  * Wait for the witness workflow run on a branch and commit, then read the results artifact out of its zip. The
  * wait polls with backoff up to a deadline; every failure is a typed result.
  */
-import type { ApiError, GithubClient } from './github.ts';
+import type { ApiError, ApiResult, GithubClient } from './github.ts';
 import { parseRepoName } from './repo-name.ts';
 import { parseWitnessFile } from './result.ts';
 import type { WitnessFile } from './result.ts';
@@ -58,14 +58,31 @@ function pickArtifact(value: unknown): number | undefined {
   return undefined;
 }
 
-async function fetchResult(client: GithubClient, fork: string, run: Run, options: AwaitOptions): Promise<AwaitResult> {
+/** Seconds to wait before each retry of a call that failed on the network. */
+const NETWORK_WAITS_SECONDS = [30, 60, 120];
+
+/** Runs `call`, trying again after a `network` failure; never waits past `deadline`, and other failures return at once. */
+type Retrying = <T>(call: () => Promise<ApiResult<T>>) => Promise<ApiResult<T>>;
+
+function networkRetrier(now: () => number, sleep: (ms: number) => Promise<void>, deadline: number): Retrying {
+  return async <T>(call: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> => {
+    for (let attempt = 0; ; attempt++) {
+      const result = await call();
+      const wait = NETWORK_WAITS_SECONDS[attempt];
+      if (result.ok || result.kind !== 'network' || wait === undefined || now() + wait * 1000 > deadline) return result;
+      await sleep(wait * 1000);
+    }
+  };
+}
+
+async function fetchResult(client: GithubClient, fork: string, run: Run, options: AwaitOptions, retrying: Retrying): Promise<AwaitResult> {
   const { runId, conclusion } = { runId: run.id, conclusion: run.conclusion };
   const none = (detail: string): AwaitResult => ({ status: 'no-artifact', runId, conclusion, detail });
-  const listed = await client.json('GET', `/repos/${fork}/actions/runs/${runId}/artifacts`);
+  const listed = await retrying(() => client.json('GET', `/repos/${fork}/actions/runs/${runId}/artifacts`));
   if (!listed.ok) return apiFailure('listing artifacts', listed);
   const artifactId = pickArtifact(listed.value);
   if (artifactId === undefined) return none(`run ${runId} ended ${conclusion} without a ${WITNESS_ARTIFACT_NAME} artifact`);
-  const zip = await client.download(`/repos/${fork}/actions/artifacts/${artifactId}/zip`, options.maxArtifactBytes ?? 64 * 1024 * 1024);
+  const zip = await retrying(() => client.download(`/repos/${fork}/actions/artifacts/${artifactId}/zip`, options.maxArtifactBytes ?? 64 * 1024 * 1024));
   if (!zip.ok) return apiFailure('downloading the artifact', zip);
   let text: string;
   try {
@@ -84,13 +101,14 @@ export async function awaitWitnessRun(client: GithubClient, forkName: string, br
   const now = options.now ?? Date.now;
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const deadline = now() + (options.deadlineMs ?? 45 * 60_000);
+  const retrying = networkRetrier(now, sleep, deadline);
   const query = new URLSearchParams({ branch, head_sha: headSha, per_page: '20' });
   let interval = options.initialIntervalMs ?? 5000;
   for (;;) {
-    const listed = await client.json('GET', `/repos/${fullName}/actions/runs?${query.toString()}`);
+    const listed = await retrying(() => client.json('GET', `/repos/${fullName}/actions/runs?${query.toString()}`));
     if (!listed.ok) return apiFailure('listing workflow runs', listed);
     const run = pickRun(listed.value, headSha);
-    if (run?.status === 'completed') return fetchResult(client, fullName, run, options);
+    if (run?.status === 'completed') return fetchResult(client, fullName, run, options, retrying);
     if (now() + interval > deadline) return { status: 'timeout', detail: `no completed witness run for ${branch} at ${headSha} before the deadline${run === undefined ? ' (no run appeared)' : ` (run ${run.id} is ${run.status})`}` };
     await sleep(interval);
     interval = Math.min(interval * 1.5, options.maxIntervalMs ?? 30_000);

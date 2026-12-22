@@ -23,6 +23,8 @@ import { detectYarn } from './yarn-berry.ts';
 import type { YarnSetup } from './yarn-berry.ts';
 
 const INSTALL_TIMEOUT_MS = 20 * 60_000;
+/** A big repository on a slow link needs far longer than git's 5 minute default. */
+const CLONE_TIMEOUT_MS = 30 * 60_000;
 
 export interface PrepareInput {
   upstream: string;
@@ -53,7 +55,7 @@ export interface Prepared {
 
 async function updateClone(input: PrepareInput, run: typeof git): Promise<void> {
   const opts = { cwd: input.repoDir };
-  await withNetRetry(input.net, GIT_POLICY, { repo: input.upstream, command: 'fetch' }, () => run(['fetch', '--quiet', '--no-tags', 'origin'], opts));
+  await withNetRetry(input.net, GIT_POLICY, { repo: input.upstream, command: 'fetch' }, () => run(['fetch', '--quiet', '--no-tags', 'origin'], { ...opts, timeoutMs: CLONE_TIMEOUT_MS }));
   if (input.sha !== undefined) {
     await run(['checkout', '--quiet', '--detach', input.sha], opts);
     return;
@@ -67,15 +69,29 @@ async function freshClone(input: PrepareInput, run: typeof git): Promise<void> {
   const cleanup = input.net === undefined ? undefined : () => removeInside(input.net?.patientsDir ?? '', input.repoDir);
   const info = { repo: input.upstream, command: 'clone', ...(cleanup === undefined ? {} : { cleanup }) };
   await cleanup?.();
-  await withNetRetry(input.net, GIT_POLICY, info, () => run(['clone', '--quiet', input.cloneUrl, input.repoDir], { cwd: dirname(input.repoDir) }));
+  await withNetRetry(input.net, GIT_POLICY, info, () => run(['clone', '--quiet', input.cloneUrl, input.repoDir], { cwd: dirname(input.repoDir), timeoutMs: CLONE_TIMEOUT_MS }));
   if (input.sha !== undefined) await run(['checkout', '--quiet', '--detach', input.sha], { cwd: input.repoDir });
+}
+
+/** A `.git` with no HEAD is what a killed clone leaves behind: remove it and clone again. */
+async function hasHead(input: PrepareInput, run: typeof git): Promise<boolean> {
+  return run(['rev-parse', '--verify', '--quiet', 'HEAD'], { cwd: input.repoDir }).then(() => true, () => false);
+}
+
+async function dropPartialClone(input: PrepareInput): Promise<void> {
+  if (input.net === undefined) throw new Error(`${input.repoDir} has a .git without a HEAD (a partial clone); not deleting it without a patients folder to confine the removal to`);
+  await removeInside(input.net.patientsDir, input.repoDir);
+  input.net.log.event('prepare.partial_clone_removed', { repo: input.upstream });
 }
 
 /** Clone when missing, else fetch; leave the clone at the pinned or default-branch commit. Returns that commit. */
 export async function cloneOrUpdate(input: PrepareInput): Promise<string> {
   const run = input.git ?? git;
-  if (existsSync(join(input.repoDir, '.git'))) await updateClone(input, run);
-  else await freshClone(input, run);
+  if (existsSync(join(input.repoDir, '.git')) && (await hasHead(input, run))) await updateClone(input, run);
+  else {
+    if (existsSync(join(input.repoDir, '.git'))) await dropPartialClone(input);
+    await freshClone(input, run);
+  }
   const sha = await run(['rev-parse', 'HEAD'], { cwd: input.repoDir });
   if (!isFullSha(sha)) throw new Error(`git printed ${JSON.stringify(sha)} for HEAD: expected a full commit SHA`);
   if (input.sha !== undefined && sha !== input.sha) throw new Error(`the clone is at ${sha}, not the pinned ${input.sha}`);

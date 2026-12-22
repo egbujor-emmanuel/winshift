@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, describe, test } from 'node:test';
 import { createGithubClient } from '../../src/witness/github.ts';
+import type { ApiError, ApiResult, GithubClient } from '../../src/witness/github.ts';
+import { WITNESS_ARTIFACT_NAME } from '../../src/witness/workflow.ts';
 import { awaitWitnessRun } from '../../src/witness/runs.ts';
 import { buildZip } from './zip-builder.ts';
 import { startFakeGithub, startServer } from './server.ts';
@@ -27,6 +29,74 @@ function clock(): { now: () => number; sleep: (ms: number) => Promise<void>; sle
   const slept: number[] = [];
   return { now: () => time, sleep: async (ms) => void (slept.push(ms), (time += ms)), slept };
 }
+
+describe('awaitWitnessRun network retries', () => {
+  const ZIP = buildZip([{ name: 'witness.json', data: Buffer.from(JSON.stringify(RESULT)) }]);
+  const offline: ApiError = { ok: false, kind: 'network', detail: 'fetch failed' };
+
+  function stub(downloads: ApiResult<Buffer>[]) {
+    const calls = { download: 0 };
+    const client = {
+      baseUrl: 'http://stub',
+      async json(_method: string, path: string): Promise<ApiResult<unknown>> {
+        const value = path.includes('/artifacts') ? { artifacts: [{ id: 5, name: WITNESS_ARTIFACT_NAME }] } : { workflow_runs: [{ id: 9, status: 'completed', conclusion: 'success', head_sha: SHA }] };
+        return { ok: true, status: 200, value };
+      },
+      async download(): Promise<ApiResult<Buffer>> {
+        return downloads[Math.min(calls.download++, downloads.length - 1)] as ApiResult<Buffer>;
+      },
+    } as unknown as GithubClient;
+    return { client, calls };
+  }
+
+  test('a download that fails on the network twice then succeeds is completed, after 30 and 60 s', async () => {
+    const { client, calls } = stub([offline, offline, { ok: true, status: 200, value: ZIP }]);
+    const timing = clock();
+    const result = await awaitWitnessRun(client, 'bot/widgets', BRANCH, SHA, { now: timing.now, sleep: timing.sleep });
+    assert.equal(result.status, 'completed');
+    assert.deepEqual(timing.slept, [30_000, 60_000]);
+    assert.equal(calls.download, 3);
+  });
+
+  test('a download that always fails on the network is an error after four tries, with the last detail', async () => {
+    const { client, calls } = stub([offline, offline, offline, { ...offline, detail: 'last failure' }]);
+    const timing = clock();
+    const result = await awaitWitnessRun(client, 'bot/widgets', BRANCH, SHA, { now: timing.now, sleep: timing.sleep });
+    assert.equal(result.status, 'error');
+    assert.match(result.status === 'error' ? result.detail : '', /downloading the artifact: network: last failure/);
+    assert.equal(calls.download, 4);
+    assert.deepEqual(timing.slept, [30_000, 60_000, 120_000]);
+  });
+
+  test('listing runs and listing artifacts are retried too', async () => {
+    let listings = 0;
+    const { client } = stub([{ ok: true, status: 200, value: ZIP }]);
+    const inner = client.json.bind(client);
+    const flaky = { ...client, download: client.download.bind(client), json: async (method: string, path: string) => (listings++ < 2 ? offline : inner(method, path)) } as GithubClient;
+    const timing = clock();
+    const result = await awaitWitnessRun(flaky, 'bot/widgets', BRANCH, SHA, { now: timing.now, sleep: timing.sleep });
+    assert.equal(result.status, 'completed');
+    assert.deepEqual(timing.slept, [30_000, 60_000]);
+  });
+
+  test('another failure kind is an error at once, with no sleep', async () => {
+    const { client, calls } = stub([{ ok: false, kind: 'forbidden', detail: 'no' }]);
+    const timing = clock();
+    const result = await awaitWitnessRun(client, 'bot/widgets', BRANCH, SHA, { now: timing.now, sleep: timing.sleep });
+    assert.equal(result.status, 'error');
+    assert.equal(calls.download, 1);
+    assert.deepEqual(timing.slept, []);
+  });
+
+  test('a retry wait that would pass the deadline is an error without sleeping', async () => {
+    const { client, calls } = stub([offline]);
+    const timing = clock();
+    const result = await awaitWitnessRun(client, 'bot/widgets', BRANCH, SHA, { now: timing.now, sleep: timing.sleep, deadlineMs: 20_000 });
+    assert.equal(result.status, 'error');
+    assert.equal(calls.download, 1);
+    assert.deepEqual(timing.slept, []);
+  });
+});
 
 describe('awaitWitnessRun', () => {
   test('polls with backoff until the run completes, then reads witness.json from the artifact', async () => {

@@ -93,6 +93,79 @@ describe('clone retry', () => {
     });
   });
 
+  test('clone and fetch get the 30 minute timeout, other git calls keep their default', async () => {
+    await withHarness(async ({ net, patientsDir }) => {
+      const calls: { command: string; timeoutMs: number | undefined }[] = [];
+      const run = async (args: readonly string[], options: { timeoutMs?: number }): Promise<string> => {
+        calls.push({ command: args[0] ?? '', timeoutMs: options.timeoutMs });
+        return args[0] === 'rev-parse' ? SHA : '';
+      };
+      await cloneOrUpdate({ upstream: 'o/repo', repoDir: join(patientsDir, 'fresh'), cloneUrl: 'u', sha: SHA, net, git: run });
+      await mkdir(join(patientsDir, 'old', '.git'), { recursive: true });
+      await cloneOrUpdate({ upstream: 'o/repo', repoDir: join(patientsDir, 'old'), cloneUrl: 'u', net, git: run });
+      const timeouts = (command: string) => calls.filter((call) => call.command === command).map((call) => call.timeoutMs);
+      assert.deepEqual(timeouts('clone'), [30 * 60_000]);
+      assert.deepEqual(timeouts('fetch'), [30 * 60_000]);
+      assert.deepEqual(timeouts('checkout'), [undefined, undefined]);
+    });
+  });
+
+  test('a timeout kill is transient', () => {
+    assert.ok(GIT_POLICY.transient('git clone failed: timed out after 300 s'));
+  });
+
+  test('a .git without a HEAD is removed inside the patients folder, logged, and cloned again', async () => {
+    await withHarness(async ({ net, events, patientsDir }) => {
+      const repoDir = join(patientsDir, 'repo');
+      await mkdir(join(repoDir, '.git'), { recursive: true });
+      await writeFile(join(repoDir, 'stale'), 'x');
+      const seen: string[] = [];
+      let staleAtClone = true;
+      const run = async (args: readonly string[]): Promise<string> => {
+        seen.push(args.join(' '));
+        if (args[0] === 'rev-parse' && args.includes('--verify')) throw new Error('git rev-parse failed: unknown revision');
+        if (args[0] === 'clone') staleAtClone = existsSync(join(repoDir, 'stale'));
+        return args[0] === 'rev-parse' ? SHA : '';
+      };
+      assert.equal(await cloneOrUpdate({ upstream: 'o/repo', repoDir, cloneUrl: 'u', net, git: run }), SHA);
+      assert.equal(staleAtClone, false);
+      assert.ok(seen.some((line) => line.startsWith('clone ')));
+      assert.ok(!seen.some((line) => line.startsWith('fetch ')));
+      assert.deepEqual(events.filter((event) => event.kind === 'prepare.partial_clone_removed').map((event) => event.data), [{ repo: 'o/repo' }]);
+    });
+  });
+
+  test('a clone with a HEAD is fetched and nothing is removed', async () => {
+    await withHarness(async ({ net, events, patientsDir }) => {
+      const repoDir = join(patientsDir, 'repo');
+      await mkdir(join(repoDir, '.git'), { recursive: true });
+      await writeFile(join(repoDir, 'keep'), 'x');
+      const seen: string[] = [];
+      const run = async (args: readonly string[]): Promise<string> => {
+        seen.push(args[0] ?? '');
+        return args[0] === 'rev-parse' ? SHA : '';
+      };
+      await cloneOrUpdate({ upstream: 'o/repo', repoDir, cloneUrl: 'u', net, git: run });
+      assert.ok(seen.includes('fetch'));
+      assert.ok(!seen.includes('clone'));
+      assert.ok(existsSync(join(repoDir, 'keep')));
+      assert.equal(events.length, 0);
+    });
+  });
+
+  test('without net a partial clone is an error and nothing is deleted', async () => {
+    await withHarness(async ({ patientsDir }) => {
+      const repoDir = join(patientsDir, 'repo');
+      await mkdir(join(repoDir, '.git'), { recursive: true });
+      const run = async (args: readonly string[]): Promise<string> => {
+        if (args.includes('--verify')) throw new Error('no HEAD');
+        return '';
+      };
+      await assert.rejects(cloneOrUpdate({ upstream: 'o/repo', repoDir, cloneUrl: 'u', git: run }), /partial clone/);
+      assert.ok(existsSync(join(repoDir, '.git')));
+    });
+  });
+
   test('gives up after four retries, and never waits past the stop time', async () => {
     await withHarness(async ({ net, waits }) => {
       await assert.rejects(withNetRetry(net, GIT_POLICY, { repo: 'o/r', command: 'ls-remote' }, async () => Promise.reject(new Error('Could not resolve host'))), /resolve host/);

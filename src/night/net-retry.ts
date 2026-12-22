@@ -44,6 +44,7 @@ const GIT_TRANSIENT = [
   /gnutls/i,
   /HTTP 5\d\d/,
   /The requested URL returned error: 5\d\d/,
+  /timed out after \d+ s/,
 ];
 
 const INSTALL_TRANSIENT = /ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|network/i;
