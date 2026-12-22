@@ -7,16 +7,12 @@
  */
 import { join } from 'node:path';
 import type { Cluster } from '../diagnose/cluster.ts';
-import { runSideEffects } from '../durable/journal.ts';
-import { IDENTITY, ensureWorktree, fixBranchName } from '../fix/worktree.ts';
+import { IDENTITY, ensureWorktree } from '../fix/worktree.ts';
 import { inspectRebased } from '../inspect/inspector.ts';
-import { assertOwnFork, loginOf, pushStep } from '../report/reporter.ts';
 import { testKey } from '../witness/compare.ts';
 import { git } from '../witness/git.ts';
-import { tokenFromEnv } from '../witness/github.ts';
-import { parseRepoName } from '../witness/repo-name.ts';
-import { forkOfPr, githubClientOf } from './fixed-comment.ts';
 import type { PrRecord } from './fixed-comment.ts';
+import { pushToFork } from './fork-push.ts';
 import type { Prepared } from './install.ts';
 import { patientSlug } from './paths.ts';
 import type { Recorded } from './patient-flow.ts';
@@ -64,28 +60,9 @@ async function rebase(worktreeDir: string, head: string): Promise<{ ok: true } |
 }
 
 /** Push the rebased head to our fork with a lease on what the fork has. Journaled per upstream commit. */
-async function pushRebased(ctx: PatientCtx, subject: Subject, clusterId: string, headSha: string, upstreamSha: string): Promise<void> {
-  const fork = forkOfPr(subject.pr);
-  if (fork === undefined) throw new Error(`the pull request ${subject.pr.url} is not on github.com: no push`);
-  const { config, patient } = ctx;
-  const upstream = parseRepoName(patient.upstream).fullName;
-  const client = githubClientOf(ctx);
-  const input = { repoDir: ctx.repoDir, branch: fixBranchName(clusterId), headSha, ...(config.github.pushUrl === undefined ? {} : { pushUrl: config.github.pushUrl }), token: tokenFromEnv(config.env) };
-  const receipt = await runSideEffects({
-    journalDir: config.paths.journalDir,
-    taskId: `recheck:${upstream}:${clusterId}`,
-    epochId: `head-${upstreamSha.slice(0, 12)}`,
-    repo: upstream,
-    clusterId,
-    idempotencyKeyFor: (stepId) => `winshift:recheck:${upstream}:${clusterId}:${upstreamSha.slice(0, 12)}:${stepId}`,
-    takeOverStepIds: ['push'],
-    steps: [{ stepId: 'push', handler: async () => {
-      assertOwnFork(await loginOf(client), fork, patient.upstream);
-      return { result: await pushStep(input, { fullName: fork }) };
-    } }],
-  });
-  const failed = receipt.steps.find((step) => step.status === 'failed');
-  if (failed !== undefined) throw new Error(`the push to ${fork} failed: ${failed.error ?? 'the step failed'}`);
+function pushRebased(ctx: PatientCtx, subject: Subject, clusterId: string, headSha: string, upstreamSha: string): Promise<void> {
+  const tag = upstreamSha.slice(0, 12);
+  return pushToFork(ctx, { clusterId, pr: subject.pr, headSha, kind: 'recheck', epoch: `head-${tag}`, tag });
 }
 
 async function recheckOne(ctx: PatientCtx, round: number, head: string, known: KnownCluster): Promise<'rechecked' | 'conflict' | undefined> {

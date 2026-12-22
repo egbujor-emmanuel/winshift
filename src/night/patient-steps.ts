@@ -16,6 +16,7 @@ import type { AwaitOptions } from '../witness/runs.ts';
 import { renderWorkflow } from '../witness/workflow.ts';
 import { runWitness } from '../witness/witness.ts';
 import type { WitnessReport } from '../witness/witness.ts';
+import { excludeByproducts } from './byproducts.ts';
 import { preparePatient } from './install.ts';
 import type { Prepared } from './install.ts';
 import { netOf } from './net-retry.ts';
@@ -83,6 +84,7 @@ export function intakeOptions(ctx: PatientCtx): CommandOptions {
 
 export async function intakeStep(ctx: PatientCtx): Promise<IntakeResult> {
   const result = await runIntake(ctx.repoDir, join(ctx.evidenceDir, 'intake'), intakeOptions(ctx));
+  await excludeByproducts(ctx.repoDir, ctx.config.log, ctx.patient.upstream);
   const totals = result.status === 'completed' ? result.totals : undefined;
   ctx.config.log.event('intake.done', { repo: ctx.patient.upstream, status: result.status, ...(totals ?? {}), ...('detail' in result ? { detail: result.detail } : {}) });
   return result;

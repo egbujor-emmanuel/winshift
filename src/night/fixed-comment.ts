@@ -48,30 +48,38 @@ function bodyOf(clusterId: string, sha: string): string {
   return `${marker(clusterId, sha)}\nThe tests of cluster \`${clusterId}\` pass on upstream \`${sha.slice(0, 7)}\` now: the problem this draft fixed has been fixed upstream. This pull request may not be needed any more.`;
 }
 
-/** Comment once on the draft PR of `clusterId`. Returns whether a comment was posted by this call. */
-export async function commentFixedUpstream(ctx: PatientCtx, clusterId: string, pr: PrRecord, sha: string): Promise<boolean> {
+/** What one journaled comment is made of: `kind` and `tag` make its journal ids, `mark` is the hidden marker in `body`. */
+export interface CommentSpec {
+  kind: string;
+  epoch: string;
+  tag: string;
+  mark: string;
+  body: string;
+}
+
+/** Comment once on the draft PR of `clusterId`, on our fork only. Returns whether a comment was posted by this call. */
+export async function commentOnce(ctx: PatientCtx, clusterId: string, pr: PrRecord, spec: CommentSpec): Promise<boolean> {
   const fork = forkOfPr(pr);
   if (fork === undefined) throw new Error(`the pull request ${pr.url} is not on github.com: no comment`);
   const { config, patient } = ctx;
   const client = githubClientOf(ctx);
   const path = `/repos/${parseRepoName(fork).fullName}/issues/${pr.number}/comments`;
-  const mark = marker(clusterId, sha);
   const upstream = parseRepoName(patient.upstream).fullName;
   const receipt = await runSideEffects({
     journalDir: config.paths.journalDir,
-    taskId: `comment:${upstream}:${clusterId}`,
-    epochId: `fixed-${sha.slice(0, 12)}`,
+    taskId: `${spec.kind}:${upstream}:${clusterId}`,
+    epochId: spec.epoch,
     repo: upstream,
     clusterId,
-    idempotencyKeyFor: (stepId) => `winshift:comment:${upstream}:${clusterId}:${sha.slice(0, 12)}:${stepId}`,
+    idempotencyKeyFor: (stepId) => `winshift:${spec.kind}:${upstream}:${clusterId}:${spec.tag}:${stepId}`,
     takeOverStepIds: ['comment'],
     steps: [
       {
         stepId: 'comment',
         handler: async () => {
           assertOwnFork(await loginOf(client), fork, patient.upstream);
-          if (await alreadyThere(client, path, mark)) return { result: { posted: false } };
-          const made = await client.json('POST', path, { body: bodyOf(clusterId, sha) });
+          if (await alreadyThere(client, path, spec.mark)) return { result: { posted: false } };
+          const made = await client.json('POST', path, { body: spec.body });
           if (!made.ok) throw new Error(`posting the comment: ${made.kind}: ${made.detail}`);
           return { result: { posted: true } as JsonValue };
         },
@@ -82,4 +90,10 @@ export async function commentFixedUpstream(ctx: PatientCtx, clusterId: string, p
   if (failed !== undefined) throw new Error(`the comment on ${pr.url} failed: ${failed.error ?? 'the step failed'}`);
   const result = receipt.steps.find((step) => step.stepId === 'comment')?.result;
   return isObject(result) && result.posted === true;
+}
+
+/** Comment once on the draft PR of `clusterId` that upstream `sha` fixed its problem. */
+export function commentFixedUpstream(ctx: PatientCtx, clusterId: string, pr: PrRecord, sha: string): Promise<boolean> {
+  const tag = sha.slice(0, 12);
+  return commentOnce(ctx, clusterId, pr, { kind: 'comment', epoch: `fixed-${tag}`, tag, mark: marker(clusterId, sha), body: bodyOf(clusterId, sha) });
 }

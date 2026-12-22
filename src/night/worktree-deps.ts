@@ -3,21 +3,10 @@
  * keep it out of the fix commit through the clone's `info/exclude`, which every worktree of the clone shares.
  */
 import { existsSync } from 'node:fs';
-import { appendFile, readFile, symlink } from 'node:fs/promises';
+import { symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { assertPackageDir } from '../intake/package-dir.ts';
-import { git } from '../witness/git.ts';
-
-async function excludeFile(repoDir: string): Promise<string> {
-  return git(['rev-parse', '--path-format=absolute', '--git-path', 'info/exclude'], { cwd: repoDir });
-}
-
-async function ensureExcluded(repoDir: string, entry: string): Promise<void> {
-  const file = await excludeFile(repoDir);
-  const text = await readFile(file, 'utf8').catch(() => '');
-  if (text.split(/\r?\n/).includes(entry)) return;
-  await appendFile(file, `${text === '' || text.endsWith('\n') ? '' : '\n'}${entry}\n`);
-}
+import { ensureExcluded } from './info-exclude.ts';
 
 /**
  * Idempotent. Does nothing when the clone has no `node_modules` or the worktree already has one. `packageDir` (a

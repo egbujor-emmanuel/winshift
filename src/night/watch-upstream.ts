@@ -5,6 +5,7 @@
  * `watch.unchanged`. A cluster whose tests pass now is marked `fixed-upstream` and its draft PR gets a comment (our fork
  * only). Clusters of a new id go to the Fixer like in the first pass. The commit looked at is stored under the round, so
  * a night killed in the middle repeats the same pass; the known state moves on only when the pass is complete.
+ * After the PR recheck the draft PRs are tidied (`pr-tidy.ts`): test byproducts leave the fix branch.
  */
 import { repairStep } from './patient-flow.ts';
 import { reportStepBody } from './report-step.ts';
@@ -12,6 +13,7 @@ import type { PatientCtx } from './patient-steps.ts';
 import { commentFixedUpstream } from './fixed-comment.ts';
 import type { PrRecord } from './fixed-comment.ts';
 import { recheckPrs } from './pr-recheck.ts';
+import { tidyPrs } from './pr-tidy.ts';
 import { runPass } from './upstream-pass.ts';
 import type { PassFindings } from './upstream-pass.ts';
 import { diffPass, knownClusters, loadKnown, passCtx, passScope, scopeStore, upstreamHead } from './watch-known.ts';
@@ -85,6 +87,12 @@ async function passDone(ctx: PatientCtx, round: number, sha: string, known: Know
 
 /** Look at upstream for one patient in `round`. A patient pinned to a commit in `patients.json` is not watched. */
 export async function watchUpstream(ctx: PatientCtx, round: number): Promise<UpstreamResult> {
+  const result = await lookAndRecheck(ctx, round);
+  await tidyPrs(ctx, round);
+  return result;
+}
+
+async function lookAndRecheck(ctx: PatientCtx, round: number): Promise<UpstreamResult> {
   if (ctx.patient.sha !== undefined) return NONE;
   const known = await loadKnown(ctx);
   if (known === undefined) return NONE;
