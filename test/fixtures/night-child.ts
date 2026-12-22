@@ -23,7 +23,8 @@ const deps = {
   workDir,
   now,
   sleep,
-  cloneUrl: () => config.cloneUrl,
+  // Read at each call, so a test can fix a bad clone URL while the night runs.
+  cloneUrl: () => (JSON.parse(readFileSync(configFile, 'utf8')) as { cloneUrl: string }).cloneUrl,
   github: {
     baseUrl: config.baseUrl,
     pushUrl: config.pushUrl,

@@ -8,6 +8,7 @@ import type { RunLog } from '../log/events.ts';
 import { patientCtx } from './patient-flow.ts';
 import type { NightConfig } from './patient-steps.ts';
 import type { Patient } from './patients.ts';
+import { recoverPatient } from './watch-recover.ts';
 import { retryDeferred } from './watch-retry.ts';
 import { onceInRound, sleepWatching, stopReason, watchMinutes, watchStore } from './watch-state.ts';
 import { watchUpstream } from './watch-upstream.ts';
@@ -17,6 +18,9 @@ type Counts = Record<string, number>;
 
 async function patientRound(config: NightConfig, patient: Patient, round: number, counts: Counts): Promise<void> {
   const ctx = patientCtx(config, patient);
+  const recovery = await onceInRound(ctx.store, `watch-${round}-recovered`, () => recoverPatient(ctx, round));
+  counts.recovered = (counts.recovered ?? 0) + (recovery.recovered ? 1 : 0);
+  counts.opened = (counts.opened ?? 0) + recovery.opened;
   const retry = await onceInRound(ctx.store, `watch-${round}-retry`, () => retryDeferred(ctx, round));
   counts.retried = (counts.retried ?? 0) + retry.retried.length;
   counts.accepted = (counts.accepted ?? 0) + retry.accepted.length;
@@ -29,7 +33,7 @@ async function patientRound(config: NightConfig, patient: Patient, round: number
 }
 
 async function roundWork(config: NightConfig, patients: readonly Patient[], round: number): Promise<Counts> {
-  const counts: Counts = { retried: 0, accepted: 0, opened: 0, newFailures: 0, fixedUpstream: 0, rechecked: 0 };
+  const counts: Counts = { recovered: 0, retried: 0, accepted: 0, opened: 0, newFailures: 0, fixedUpstream: 0, rechecked: 0 };
   for (const patient of patients) {
     try {
       await patientRound(config, patient, round, counts);

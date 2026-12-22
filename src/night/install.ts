@@ -66,6 +66,7 @@ async function freshClone(input: PrepareInput, run: typeof git): Promise<void> {
   await mkdir(dirname(input.repoDir), { recursive: true });
   const cleanup = input.net === undefined ? undefined : () => removeInside(input.net?.patientsDir ?? '', input.repoDir);
   const info = { repo: input.upstream, command: 'clone', ...(cleanup === undefined ? {} : { cleanup }) };
+  await cleanup?.();
   await withNetRetry(input.net, GIT_POLICY, info, () => run(['clone', '--quiet', input.cloneUrl, input.repoDir], { cwd: dirname(input.repoDir) }));
   if (input.sha !== undefined) await run(['checkout', '--quiet', '--detach', input.sha], { cwd: input.repoDir });
 }
