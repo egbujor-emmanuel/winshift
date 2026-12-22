@@ -6,6 +6,7 @@ import { assertDate } from './paths.ts';
 import type { NightPaths } from './paths.ts';
 import { parsePatients } from './patients.ts';
 import type { Patient } from './patients.ts';
+import { compareCodeUnits } from '../util/compare.ts';
 
 export interface Manifest {
   date: string;
@@ -73,7 +74,7 @@ export async function latestUnfinished(paths: NightPaths): Promise<Manifest | un
     if (errorCode(error) === 'ENOENT') return undefined;
     throw error;
   }
-  const dates = names.filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/.test(name)).map((name) => name.slice(0, 10)).sort().reverse();
+  const dates = names.filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/.test(name)).map((name) => name.slice(0, 10)).sort(compareCodeUnits).reverse();
   for (const date of dates) {
     const found = await readManifest({ ...paths, date });
     if (found?.status === 'running') return found;

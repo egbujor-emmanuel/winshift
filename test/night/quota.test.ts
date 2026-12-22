@@ -13,6 +13,12 @@ describe('resetTime', () => {
     assert.equal(resetTime({ line: 'l', resetsIn: '45s' }, 0), 45_000);
   });
 
+  test('a 50,000-character near-miss wait is rejected within 100 ms', () => {
+    const start = performance.now();
+    assert.equal(resetTime({ line: 'l', resetsIn: `1d${' '.repeat(50_000)}x` }, 0), undefined);
+    assert.ok(performance.now() - start < 100);
+  });
+
   test('is undefined when nothing parses', () => {
     assert.equal(resetTime({ line: 'l' }, 0), undefined);
     assert.equal(resetTime({ line: 'l', resetsAt: 'soon', resetsIn: 'later' }, 0), undefined);

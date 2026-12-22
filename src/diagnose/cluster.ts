@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import type { ClassifiedFailure } from '../intake/run.ts';
 import type { FailureClass } from '../classify/rules.ts';
+import { compareCodeUnits } from '../util/compare.ts';
 
 export interface Cluster {
   /** `c-` and 12 hex digits of a SHA-256 of the class and the normalised evidence. */
@@ -54,7 +55,7 @@ function byFile(clusters: Iterable<Cluster>): Map<string, Cluster> {
 
 function finish(cluster: Cluster): Cluster {
   const files = new Set([...cluster.failures, ...cluster.knockOn].map((failure) => failure.file).filter((file) => file !== ''));
-  return { ...cluster, files: [...files].sort() };
+  return { ...cluster, files: [...files].sort(compareCodeUnits) };
 }
 
 /** Cluster `failures`, which the caller has already narrowed to the deterministic Windows-only ones. Sorted by id. */
@@ -85,7 +86,7 @@ export function clusterFailures(failures: readonly ClassifiedFailure[]): Cluster
     if (found === undefined) clusters.set(id, { id, cls: 'OTHER', evidence, failures: [failure], knockOn: [], files: [] });
     else found.failures.push(failure);
   }
-  return [...clusters.values()].map(finish).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return [...clusters.values()].map(finish).sort((a, b) => compareCodeUnits(a.id, b.id));
 }
 
 /** Every test of the cluster, failures first. */

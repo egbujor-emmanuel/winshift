@@ -87,6 +87,14 @@ test('checkAntiCheat gathers the rules, and a clean source-only fix has no viola
   assert.deepEqual(rules, ['test-count', 'skip-marker', 'deleted-test-file']);
 });
 
+describe('rule 4: linear time', () => {
+  test('a 50,000-character near-miss assertion line is checked within 100 ms', () => {
+    const start = performance.now();
+    const found = checkAssertions([patch('a.test.js', [`  assert.equal(x, '${'/'.repeat(50_000)}`], ['  assert.equal(x, path.join(y));'])], 'PATH_SEPARATOR');
+    assert.ok(performance.now() - start < 100);
+    assert.equal(found.length, 1);
+  });
+});
 describe('parsePatch', () => {
   const DIFF = [
     'diff --git a/src/lib.js b/src/lib.js',

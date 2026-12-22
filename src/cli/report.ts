@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { errorCode } from '../durable/atomic-file.ts';
 import { assertDate } from '../night/paths.ts';
 import { writeReport } from '../report/write.ts';
+import { compareCodeUnits } from '../util/compare.ts';
 import type { CliResult } from './types.ts';
 
 export function parseReportArgs(args: readonly string[]): { date?: string } | string {
@@ -25,7 +26,7 @@ export function parseReportArgs(args: readonly string[]): { date?: string } | st
 export async function latestRunDate(workDir: string): Promise<string | undefined> {
   try {
     const names = (await readdir(join(workDir, 'runs'))).filter((name) => /^\d{4}-\d{2}-\d{2}$/.test(name) && existsSync(join(workDir, 'runs', name, 'events.jsonl')));
-    return names.sort().at(-1);
+    return names.sort(compareCodeUnits).at(-1);
   } catch (error) {
     if (errorCode(error) === 'ENOENT') return undefined;
     throw error;

@@ -5,7 +5,7 @@ export const SLICE_MS = 60_000;
 export const RESET_MARGIN_MS = 2 * 60_000;
 
 const LOCAL_TIME = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/;
-const WAIT = /^(?:(\d+)d)?\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?$/;
+const WAIT = /^(?:(\d+)d\s*)?(?:(\d+)h\s*)?(?:(\d+)m\s*)?(?:(\d+)s)?$/;
 
 /** The reset instant (ms since the epoch), from the printed local time or else the printed wait; `undefined` when neither parses. */
 export function resetTime(quota: Quota, nowMs: number): number | undefined {

@@ -32,7 +32,7 @@ export interface AntiCheatInput {
 const TEST_FILE = /(?:^|\/)(?:__tests__|tests?|spec)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test[-_.][^/]*\.[cm]?[jt]sx?$/;
 const SKIP_MARKER = /\.(?:skip|only|todo)\b|\b(?:skip|todo)\s*:|\bskipIf\b|\bprocess\.platform\b|\bos\.(?:platform|type)\s*\(|\b(?:xit|xtest|xdescribe)\s*\(/;
 const ASSERTION = /\bassert\b|\bexpect\s*\(|\bt\.(?:is|not|deep|true|false|truthy|falsy|throws|regex|like|snapshot|assert)\w*\s*\(|\bshould\b/;
-const HARD_CODED = /(['"`])[^'"`]*[/\\][^'"`]*\1/;
+const HARD_CODED = /(['"`])[^'"`/\\]*[/\\][^'"`]*\1/;
 const PLATFORM_AWARE = /\bpath\.(?:join|sep|resolve|normalize|relative|win32|posix)\b|\b(?:sep|EOL)\b|normali[sz]e|\.replace(?:All)?\(|\bto(?:Posix|Slash)\b/;
 const EXPECTATION_CLASSES: ReadonlySet<FailureClass> = new Set<FailureClass>(['PATH_SEPARATOR', 'LINE_ENDINGS']);
 
