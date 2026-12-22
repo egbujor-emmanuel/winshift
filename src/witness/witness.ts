@@ -34,6 +34,8 @@ export interface WitnessInput {
   pushUrl?: string;
   fork?: ForkOptions;
   wait?: AwaitOptions;
+  /** The caller holds the night lock: a step left `started` by a dead process may be run again. */
+  takeOver?: boolean;
 }
 
 export type WitnessReport =
@@ -108,6 +110,7 @@ export async function prepareWitness(input: WitnessInput): Promise<Prepared> {
     clusterId: 'witness',
     idempotencyKeyFor: (stepId) => witnessKey(fullName, sha, stepId),
     steps: witnessSteps(input, fullName),
+    ...(input.takeOver === true ? { takeOverStepIds: ['fork', 'actions', 'push'] } : {}),
   });
   const failedStep = receipt.steps.find((step) => step.status === 'failed');
   if (failedStep !== undefined) return { ok: false, step: failedStep.stepId, detail: failedStep.error ?? 'the step failed' };

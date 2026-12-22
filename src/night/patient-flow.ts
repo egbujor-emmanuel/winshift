@@ -1,0 +1,206 @@
+/**
+ * One patient as an Omega workflow on the existing shift runner: input -> prepare -> intake -> flaky -> clusters ->
+ * witness -> repair -> report -> output. Every step is a checkpointed tool node. A step stores its result in the
+ * patient's state directory before it returns, so a step run again after a crash finds it and does nothing; the side
+ * effects inside (Tirion, fork, push) are journaled with idempotency keys by the Fixer and the Witness.
+ * A step that throws is a recorded `step.failed`; the patient's later steps are skipped and the night moves on.
+ */
+import { join } from 'node:path';
+import { defineWorkflow, inputStep, outputStep, tool, toolStep } from '@future-agi/omega-core';
+import type { AgentWorkflow, ToolDefinition } from '@future-agi/omega-core';
+import { readCheckpoint } from '../durable/checkpoints.ts';
+import { createShiftRunner } from '../durable/shift-runner.ts';
+import type { Cluster } from '../diagnose/cluster.ts';
+import { testKey } from '../witness/compare.ts';
+import type { Prepared } from './install.ts';
+import { patientDir, patientRunId, patientSlug, patientStateDir } from './paths.ts';
+import type { Patient } from './patients.ts';
+import { clustersStep, completedIntake, flakyStep, intakeStep, linuxWitnessFor, prepareStep, witnessStep } from './patient-steps.ts';
+import type { Completed, NightConfig, PatientCtx, WitnessStepResult } from './patient-steps.ts';
+import type { RepairResult } from '../inspect/loop.ts';
+import { repairWithQuota } from './repair.ts';
+import type { RepairContext } from './repair.ts';
+import { createStore } from './store.ts';
+import { linkNodeModules } from './worktree-deps.ts';
+
+export const STEPS = ['prepare', 'intake', 'flaky', 'clusters', 'witness', 'repair', 'report'] as const;
+type StepName = (typeof STEPS)[number];
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function checksOf(outcome: object): string[] {
+  const last = 'inspections' in outcome ? (outcome as RepairResult).inspections.at(-1) : undefined;
+  return last === undefined ? [] : last.checks.map((check) => `${check.name}:${check.status}`);
+}
+
+interface Recorded {
+  status: string;
+  detail: string;
+  rounds?: number;
+  branch?: string;
+  headSha?: string;
+  sessionId?: string;
+  costMicros?: number;
+}
+
+function recordCluster(ctx: PatientCtx, cluster: Cluster, outcome: Recorded): void {
+  const full = outcome;
+  ctx.config.log.event('cluster.result', {
+    repo: ctx.patient.upstream,
+    clusterId: cluster.id,
+    cls: cluster.cls,
+    evidence: cluster.evidence.split('\n', 1)[0]?.slice(0, 200) ?? '',
+    tests: cluster.failures.slice(0, 20).map((failure) => `${failure.file} :: ${failure.title}`),
+    status: full.status,
+    detail: full.detail,
+    ...(full.rounds === undefined ? {} : { rounds: full.rounds }),
+    ...(full.branch === undefined ? {} : { branch: full.branch }),
+    ...(full.headSha === undefined ? {} : { headSha: full.headSha }),
+    ...(full.sessionId === undefined ? {} : { sessionId: full.sessionId }),
+    costMicros: full.costMicros ?? 0,
+    checks: checksOf(outcome),
+  });
+}
+
+function repairContext(ctx: PatientCtx, prepared: Prepared, windows: Completed, witness: WitnessStepResult): RepairContext {
+  const { config } = ctx;
+  return {
+    repo: ctx.patient.upstream,
+    repoDir: ctx.repoDir,
+    sha: prepared.sha,
+    worktreesDir: join(config.paths.worktreesDir, patientSlug(ctx.patient.upstream)),
+    journalDir: config.paths.journalDir,
+    runDir: ctx.evidenceDir,
+    baseline: windows,
+    options: config.intake,
+    witness: linuxWitnessFor(ctx, prepared),
+    knownLinuxOnly: witness.linuxOnly,
+    env: config.env,
+    timeoutSeconds: config.tirionTimeoutSeconds,
+    log: config.log,
+    clock: config.clock,
+    stopAt: config.stopAt,
+    prepare: async (worktreeDir) => void (await linkNodeModules(ctx.repoDir, worktreeDir)),
+    attemptFile: (clusterId) => ctx.store.file(`attempt-${clusterId}`),
+    phase: config.phase,
+  };
+}
+
+async function oneCluster(ctx: PatientCtx, rctx: RepairContext, cluster: Cluster, deferred: boolean): Promise<Recorded> {
+  if (deferred) return { status: 'deferred-quota', detail: 'an earlier cluster found the Tirion quota used up until after the stop time' };
+  if (ctx.config.clock.now() >= ctx.config.stopAt) return { status: 'deferred-stop', detail: 'the stop time had passed before this cluster started' };
+  try {
+    return await repairWithQuota(rctx, cluster);
+  } catch (error) {
+    ctx.config.log.event('step.failed', { repo: ctx.patient.upstream, step: 'cluster', clusterId: cluster.id, error: message(error) });
+    return { status: 'failed', detail: message(error) };
+  }
+}
+
+export async function repairStep(ctx: PatientCtx): Promise<{ clusters: string[] } | { skipped: string }> {
+  const found = await ctx.store.read<{ clusters?: Cluster[] }>('clusters');
+  const witness = await ctx.store.read<WitnessStepResult | { skipped: string }>('witness');
+  const prepared = await ctx.store.read<Prepared>('prepare');
+  const intake = await completedIntake(ctx);
+  if (found?.clusters === undefined || witness === undefined || 'skipped' in witness || prepared === undefined || typeof intake === 'string') return { skipped: 'no cluster to repair' };
+  const wanted = new Set(witness.windowsOnly);
+  const rctx = repairContext(ctx, prepared, intake, witness);
+  let deferred = false;
+  const done: string[] = [];
+  for (const whole of found.clusters) {
+    const cluster = { ...whole, failures: whole.failures.filter((failure) => wanted.has(testKey(failure))) };
+    const name = `cluster-${cluster.id}`;
+    if ((await ctx.store.read(name)) !== undefined) continue;
+    const outcome: Recorded = cluster.failures.length === 0 ? { status: 'not-windows-only', detail: 'every test of the cluster also fails on Linux' } : await oneCluster(ctx, rctx, cluster, deferred);
+    deferred = deferred || outcome.status === 'deferred-quota';
+    await ctx.store.write(name, outcome);
+    recordCluster(ctx, cluster, outcome);
+    done.push(cluster.id);
+  }
+  return { clusters: done };
+}
+
+async function reportStep(ctx: PatientCtx): Promise<{ repo: string }> {
+  ctx.config.log.event('patient.done', { repo: ctx.patient.upstream });
+  return { repo: ctx.patient.upstream };
+}
+
+const BODIES: Record<StepName, (ctx: PatientCtx) => Promise<unknown>> = {
+  prepare: prepareStep,
+  intake: intakeStep,
+  flaky: flakyStep,
+  clusters: clustersStep,
+  witness: witnessStep,
+  repair: repairStep,
+  report: reportStep,
+};
+
+/** Run one step under the rules above. Never throws. */
+export async function runStep(ctx: PatientCtx, name: StepName): Promise<{ step: StepName; status: 'done' | 'skipped' | 'failed' }> {
+  const { log } = ctx.config;
+  ctx.config.phase(`${ctx.patient.upstream} ${name}`);
+  try {
+    if ((await ctx.store.read('failed')) !== undefined && name !== 'report') return { step: name, status: 'skipped' };
+    if ((await ctx.store.read(name)) !== undefined) {
+      log.event('step.replayed', { repo: ctx.patient.upstream, step: name });
+      return { step: name, status: 'done' };
+    }
+    const value = await BODIES[name](ctx);
+    await ctx.store.write(name, value ?? {});
+    log.event('step.done', { repo: ctx.patient.upstream, step: name });
+    return { step: name, status: 'done' };
+  } catch (error) {
+    log.event('step.failed', { repo: ctx.patient.upstream, step: name, error: message(error) });
+    await ctx.store.write('failed', { step: name, error: message(error) }).catch(() => undefined);
+    return { step: name, status: 'failed' };
+  }
+}
+
+function stepTools(ctx: PatientCtx): ToolDefinition[] {
+  return STEPS.map(
+    (name) =>
+      tool({
+        name,
+        description: `WinShift patient step ${name}.`,
+        inputSchema: { repo: 'string' },
+        annotations: { idempotent: true },
+        execute: async () => runStep(ctx, name),
+      }) as ToolDefinition,
+  );
+}
+
+function patientWorkflow(): AgentWorkflow {
+  const args = { repo: '{{input.repo}}' };
+  return defineWorkflow({
+    id: 'winshift-patient',
+    name: 'WinShift patient',
+    steps: [inputStep(), ...STEPS.map((name) => toolStep(name, name, { arguments: args })), outputStep('output', { inputFrom: 'nodes.report.content' })],
+  }).workflow;
+}
+
+export type PatientOutcome = 'finished' | 'resumed' | 'already-finished' | 'failed';
+
+/** Start the patient's workflow, or continue it from its checkpoint. Never throws. */
+export async function runPatient(config: NightConfig, patient: Patient): Promise<PatientOutcome> {
+  const { log, paths } = config;
+  const store = createStore(patientStateDir(paths, patient.upstream));
+  const ctx: PatientCtx = { config, patient, store, repoDir: patientDir(paths, patient.upstream), evidenceDir: join(paths.runDir, patientSlug(patient.upstream)) };
+  const runId = patientRunId(paths.date, patient.upstream);
+  try {
+    const runner = createShiftRunner({ stateDir: paths.stateDir, journalDir: paths.journalDir, tools: stepTools(ctx), log });
+    const before = await readCheckpoint(paths.stateDir, runId);
+    if (before?.phase === 'finished') return 'already-finished';
+    log.event('patient.start', { repo: patient.upstream, resumed: before !== undefined });
+    const outcome = before === undefined ? await runner.start(patientWorkflow(), { repo: patient.upstream }, runId) : await runner.resume(runId);
+    if (outcome.kind === 'ran' && outcome.run.status !== 'succeeded') {
+      log.event('step.failed', { repo: patient.upstream, step: 'workflow', error: outcome.run.steps.find((step) => step.status === 'failed')?.error ?? outcome.run.status });
+      return 'failed';
+    }
+    return before === undefined ? 'finished' : 'resumed';
+  } catch (error) {
+    log.event('step.failed', { repo: patient.upstream, step: 'workflow', error: message(error) });
+    return 'failed';
+  }
+}

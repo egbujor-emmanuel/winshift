@@ -1,10 +1,11 @@
 import type { CliResult } from './types.ts';
+import { nightCommand, resumeCommand } from './night.ts';
 import { witnessRun } from './witness-run.ts';
 
 export type { CliResult } from './types.ts';
 
 const COMMANDS: ReadonlyArray<readonly [string, string]> = [
-  ['night --hours <n>', 'run the shift over patients.json and write the morning report'],
+  ['night --hours <n> [--patients <file>]', 'run the shift over patients.json and write the morning report'],
   ['resume', 'continue an interrupted shift'],
   ['report', 'rebuild the morning report from the logs'],
   ['doctor', 'check keys, tools, Windows facts and model reachability'],
@@ -38,5 +39,7 @@ export async function run(argv: readonly string[]): Promise<CliResult> {
     return { code: 2, stdout: '', stderr: `winshift: unknown command '${first}'\n\n${usage()}` };
   }
   if (first === 'witness-run') return witnessRun(rest);
+  if (first === 'night') return nightCommand(rest);
+  if (first === 'resume') return resumeCommand(rest);
   return { code: 1, stdout: '', stderr: `winshift: '${first}' is not implemented yet\n` };
 }

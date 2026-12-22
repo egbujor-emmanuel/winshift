@@ -40,6 +40,12 @@ export interface FixerInput {
   resumeSession?: string;
   /** The head the branch had before this round; a round that leaves it unchanged is `no-change`. Default: `sha`. */
   previousHead?: string;
+  /** The night's retry count after a quota sleep: a new journal epoch, so the journaled quota refusal is not replayed. */
+  attempt?: number;
+  /** The caller holds the night lock, so a Tirion step left `started` by a dead process may be run again. */
+  takeOver?: boolean;
+  /** Runs once the worktree exists and before Tirion starts (for example to link `node_modules`). */
+  prepare?: (worktreeDir: string) => Promise<void>;
 }
 
 interface FixBase {
@@ -119,6 +125,11 @@ export async function runFixer(input: FixerInput): Promise<FixResult> {
   if (!binary.ok) return failed(cluster.id, 'binary', binary.detail);
   const tree = await ensureWorktree(input.repoDir, input.worktreeDir, cluster.id, input.sha);
   if (!tree.ok) return failed(cluster.id, 'worktree', tree.detail);
+  try {
+    await input.prepare?.(input.worktreeDir);
+  } catch (error) {
+    return failed(cluster.id, 'prepare', error instanceof Error ? error.message : String(error));
+  }
   const prompt = round === 0 ? buildFixPrompt(cluster) : buildFeedbackPrompt(round, input.findings ?? []);
   const run = (text: string, resume?: string): Promise<Attempt> =>
     safely(() => runAttempt({ binary: binary.path, cwd: input.worktreeDir, prompt: text, timeoutSeconds: input.timeoutSeconds, env, ...(resume === undefined ? {} : { resume }) }));
@@ -128,7 +139,8 @@ export async function runFixer(input: FixerInput): Promise<FixResult> {
     receipt = await runSideEffects({
       journalDir: input.journalDir,
       taskId: `fix:${input.repo}:${input.sha}:${cluster.id}`,
-      epochId: `r${round}`,
+      epochId: input.attempt === undefined || input.attempt === 0 ? `r${round}` : `r${round}a${input.attempt}`,
+      ...(input.takeOver === true ? { takeOverStepIds: [names.fix, names.resume] } : {}),
       repo: input.repo,
       clusterId: cluster.id,
       steps: [

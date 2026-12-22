@@ -1,0 +1,4 @@
+[
+  { "upstream": "hyperjump-io/json-schema", "notes": "Windows test failures filed by the maintainers" },
+  { "upstream": "sindresorhus/trash-cli", "notes": "AVA suite, path handling" }
+]

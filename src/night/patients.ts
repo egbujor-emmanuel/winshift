@@ -1,0 +1,70 @@
+/** `patients.json`: `[{ "upstream": "owner/repo", "sha"?: "<40 hex>", "notes"?: "text" }]`, validated with clear messages. */
+import { readFile } from 'node:fs/promises';
+import { isFullSha, parseRepoName } from '../witness/repo-name.ts';
+
+export interface Patient {
+  upstream: string;
+  sha?: string;
+  notes?: string;
+}
+
+const KNOWN = new Set(['upstream', 'sha', 'notes']);
+const MAX_PATIENTS = 200;
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseEntry(entry: unknown, where: string): Patient {
+  if (!isObject(entry)) throw new Error(`${where} must be an object like { "upstream": "owner/repo" }`);
+  for (const name of Object.keys(entry)) {
+    if (!KNOWN.has(name)) throw new Error(`${where} has an unknown field ${JSON.stringify(name)}: use upstream, sha and notes`);
+  }
+  let upstream: string;
+  try {
+    upstream = parseRepoName(entry.upstream).fullName;
+  } catch (error) {
+    throw new Error(`${where}.upstream: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const patient: Patient = { upstream };
+  if (entry.sha !== undefined) {
+    if (!isFullSha(entry.sha)) throw new Error(`${where}.sha must be a full 40-character lowercase commit SHA`);
+    patient.sha = entry.sha;
+  }
+  if (entry.notes !== undefined) {
+    if (typeof entry.notes !== 'string') throw new Error(`${where}.notes must be a string`);
+    patient.notes = entry.notes;
+  }
+  return patient;
+}
+
+/** Validate parsed JSON; throws one `Error` that names the entry and the field. */
+export function parsePatients(value: unknown, source = 'patients.json'): Patient[] {
+  if (!Array.isArray(value)) throw new Error(`${source} must hold a JSON array of patients`);
+  if (value.length === 0) throw new Error(`${source} lists no patient`);
+  if (value.length > MAX_PATIENTS) throw new Error(`${source} lists ${value.length} patients; the limit is ${MAX_PATIENTS}`);
+  const patients = value.map((entry, index) => parseEntry(entry, `${source}[${index}]`));
+  const seen = new Set<string>();
+  for (const patient of patients) {
+    const key = patient.upstream.toLowerCase();
+    if (seen.has(key)) throw new Error(`${source} lists ${patient.upstream} twice`);
+    seen.add(key);
+  }
+  return patients;
+}
+
+export async function loadPatients(file: string): Promise<Patient[]> {
+  let text: string;
+  try {
+    text = await readFile(file, 'utf8');
+  } catch (error) {
+    throw new Error(`cannot read ${file}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${file} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return parsePatients(parsed, file);
+}
