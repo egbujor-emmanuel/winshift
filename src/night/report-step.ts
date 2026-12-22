@@ -84,7 +84,7 @@ async function reportCluster(ctx: PatientCtx, cluster: Cluster, outcome: Accepte
   });
   if (!result.ok) throw new Error(`the Reporter failed at ${result.step}: ${result.detail}`);
   config.log.event('pr.opened', { repo: patient.upstream, clusterId: cluster.id, url: result.url, number: result.number, fork: result.fork, branch, draft: true, created: result.created });
-  await ctx.store.write(`pr-${cluster.id}`, { url: result.url, number: result.number });
+  await ctx.store.write(`pr-${cluster.id}`, { url: result.url, number: result.number, fork: result.fork });
 }
 
 /** Open a draft PR for every accepted cluster of the patient. Never throws for one cluster's problem. */

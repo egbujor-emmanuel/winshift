@@ -11,6 +11,15 @@ import type { NightPaths } from './paths.ts';
 import { SLICE_MS } from './quota.ts';
 import type { SleepClock } from './quota.ts';
 
+/** Run `body` once: a phase that finished before a kill is read back from the store instead. */
+export async function onceInRound<T>(store: Store, name: string, body: () => Promise<T>): Promise<T> {
+  const stored = await store.read<T>(name);
+  if (stored !== undefined) return stored;
+  const value = await body();
+  await store.write(name, value);
+  return value;
+}
+
 export const DEFAULT_WATCH_MINUTES = 30;
 export const STOP_FILE = 'STOP';
 

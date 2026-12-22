@@ -8,19 +8,10 @@ import type { RunLog } from '../log/events.ts';
 import { patientCtx } from './patient-flow.ts';
 import type { NightConfig } from './patient-steps.ts';
 import type { Patient } from './patients.ts';
-import type { Store } from './store.ts';
 import { retryDeferred } from './watch-retry.ts';
-import { sleepWatching, stopReason, watchMinutes, watchStore } from './watch-state.ts';
+import { onceInRound, sleepWatching, stopReason, watchMinutes, watchStore } from './watch-state.ts';
+import { watchUpstream } from './watch-upstream.ts';
 import type { RoundRecord, StopReason } from './watch-state.ts';
-
-/** Run `body` once: a phase that finished before a kill is read back from the store instead. */
-export async function onceInRound<T>(store: Store, name: string, body: () => Promise<T>): Promise<T> {
-  const stored = await store.read<T>(name);
-  if (stored !== undefined) return stored;
-  const value = await body();
-  await store.write(name, value);
-  return value;
-}
 
 type Counts = Record<string, number>;
 
@@ -30,10 +21,14 @@ async function patientRound(config: NightConfig, patient: Patient, round: number
   counts.retried = (counts.retried ?? 0) + retry.retried.length;
   counts.accepted = (counts.accepted ?? 0) + retry.accepted.length;
   counts.opened = (counts.opened ?? 0) + retry.opened.length;
+  const upstream = await onceInRound(ctx.store, `watch-${round}-upstream`, () => watchUpstream(ctx, round));
+  counts.newFailures = (counts.newFailures ?? 0) + upstream.newFailures;
+  counts.fixedUpstream = (counts.fixedUpstream ?? 0) + upstream.fixedUpstream;
+  counts.opened = (counts.opened ?? 0) + upstream.opened;
 }
 
 async function roundWork(config: NightConfig, patients: readonly Patient[], round: number): Promise<Counts> {
-  const counts: Counts = { retried: 0, accepted: 0, opened: 0 };
+  const counts: Counts = { retried: 0, accepted: 0, opened: 0, newFailures: 0, fixedUpstream: 0 };
   for (const patient of patients) {
     try {
       await patientRound(config, patient, round, counts);

@@ -64,13 +64,13 @@ export type FakePull = Record<string, unknown> & { number: number; head: { ref: 
 
 export interface FakeGithub {
   server: TestServer;
-  state: { forkExists: boolean; actionsEnabled: boolean; runPolls: number; forkGets: number; headSha: string; pulls: FakePull[] };
+  state: { forkExists: boolean; actionsEnabled: boolean; runPolls: number; forkGets: number; headSha: string; pulls: FakePull[]; comments: Array<{ issue: number; body: string }> };
 }
 
 /** Routes for the calls the Witness makes, for the repository `upstream-owner/widgets`. */
 export async function startFakeGithub(options: FakeGithubOptions = {}): Promise<FakeGithub> {
   const me = options.me ?? 'bot';
-  const state = { forkExists: options.forkExists ?? false, actionsEnabled: options.actionsEnabled ?? false, runPolls: 0, forkGets: 0, createdAt: -1, headSha: options.headSha ?? 'a'.repeat(40), pulls: [] as FakePull[] };
+  const state = { forkExists: options.forkExists ?? false, actionsEnabled: options.actionsEnabled ?? false, runPolls: 0, forkGets: 0, createdAt: -1, headSha: options.headSha ?? 'a'.repeat(40), pulls: [] as FakePull[], comments: [] as Array<{ issue: number; body: string }> };
   const forkBody = { full_name: `${me}/widgets`, fork: true, default_branch: 'main', parent: { full_name: 'upstream-owner/widgets' } };
   const statuses = options.runStatuses ?? ['completed'];
   const server = await startServer((request, response) => {
@@ -97,6 +97,16 @@ export async function startFakeGithub(options: FakeGithubOptions = {}): Promise<
       }
       const wanted = new URLSearchParams(request.url.split('?')[1] ?? '').get('head') ?? '';
       return sendJson(response, 200, state.pulls.filter((pull) => `${me}:${String(pull.head.ref)}` === wanted));
+    }
+    const commentsOf = new RegExp(`^/repos/${me}/widgets/issues/(\\d+)/comments$`).exec(path);
+    if (commentsOf !== null) {
+      const issue = Number(commentsOf[1]);
+      if (request.method === 'POST') {
+        const sent = JSON.parse(request.body) as { body: string };
+        state.comments.push({ issue, body: sent.body });
+        return sendJson(response, 201, { id: state.comments.length, body: sent.body });
+      }
+      return sendJson(response, 200, state.comments.filter((comment) => comment.issue === issue));
     }
     if (path === `/repos/${me}/widgets/actions/permissions`) {
       if (request.method === 'PUT') {
