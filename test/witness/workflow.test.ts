@@ -84,6 +84,11 @@ describe('renderWorkflow', () => {
     }
   });
 
+  test('a packageDir with a space and a yarnPath with a command substitution are refused with a clear message', () => {
+    assert.throws(() => renderWorkflow({ packageManager: 'npm', winshiftRef: REF, packageDir: 'a b' }), /^TypeError: refusing to render the workflow: packageDir /);
+    assert.throws(() => renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, yarn: { berry: true, yarnPath: '.yarn/$(id).cjs' } }), /^TypeError: refusing to render the workflow: yarnPath /);
+  });
+
   test('packageDir and yarnPath are refused when they could reach a shell line or change the YAML', () => {
     for (const bad of INJECTIONS) {
       assert.throws(() => renderWorkflow({ packageManager: 'npm', winshiftRef: REF, packageDir: bad }), TypeError, `packageDir ${bad}`);

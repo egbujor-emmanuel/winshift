@@ -3,7 +3,7 @@
  * that is not plainly safe, so no input can add a key or a line to the YAML. Every action is pinned to a full SHA.
  */
 import { unlockedInstallArgs } from '../intake/npm-unlocked.ts';
-import { assertPackageDir } from '../intake/package-dir.ts';
+import { packageDirProblem } from '../intake/package-dir.ts';
 import type { PackageManager } from '../intake/types.ts';
 import { berryArguments } from '../intake/yarnrc.ts';
 
@@ -121,12 +121,18 @@ function renderStep(step: Step): string[] {
   return lines;
 }
 
+function refuseUnsafe(value: string | undefined, what: string): void {
+  if (value === undefined) return;
+  const problem = packageDirProblem(value);
+  if (problem !== undefined) throw new TypeError(`refusing to render the workflow: ${what} ${problem}: ${JSON.stringify(value)}`);
+}
+
 function assertInput(input: WorkflowInput): void {
   if (!/^[0-9a-f]{40}$/.test(input.winshiftRef)) throw new TypeError('winshiftRef must be a full 40-character lowercase commit SHA');
-  if (input.packageDir !== undefined) assertPackageDir(input.packageDir);
+  refuseUnsafe(input.packageDir, 'packageDir');
   const yarnPath = input.yarn?.yarnPath;
   if (yarnPath === undefined) return;
-  assertPackageDir(yarnPath, 'yarnPath');
+  refuseUnsafe(yarnPath, 'yarnPath');
   if (!/\.(?:cjs|js)$/.test(yarnPath)) throw new TypeError(`yarnPath must be a .cjs or .js file: ${JSON.stringify(yarnPath)}`);
 }
 
