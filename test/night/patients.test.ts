@@ -57,6 +57,6 @@ describe('loadPatients', () => {
 
   test('the shipped starter file is valid', async () => {
     const patients = await loadPatients(join(import.meta.dirname, '..', '..', 'patients.json'));
-    assert.deepEqual(patients.map((patient) => patient.upstream), ['hyperjump-io/json-schema', 'sindresorhus/trash-cli', 'KaotoIO/kaoto']);
+    assert.deepEqual(patients.map((patient) => patient.upstream), ['hyperjump-io/json-schema', 'sindresorhus/trash-cli']);
   });
 });

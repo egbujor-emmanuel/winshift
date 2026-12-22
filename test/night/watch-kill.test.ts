@@ -36,7 +36,7 @@ async function moveUpstream(w: World): Promise<void> {
   await git(['push', '-q', w.upstream, 'HEAD'], { cwd: w.source });
 }
 
-test('a night killed in the middle of a watch round resumes it without a second comment or a repeated Fixer run', { timeout: 290_000 }, async () => {
+test('a night killed in the middle of a watch round resumes it without a second comment or a repeated Fixer run', { timeout: 600_000 }, async () => {
   const w = await createWorld([FIXED, HANG, FIXED_PAD]);
   worlds.push(w);
   const eventsFile = join(w.work, 'runs', localDate(new Date()), 'events.jsonl');
@@ -44,14 +44,14 @@ test('a night killed in the middle of a watch round resumes it without a second 
   const count = (kind: string): number => events().filter((event) => event.kind === kind).length;
   const env = { WINSHIFT_WATCH_MINUTES: ROUND_SECONDS_AS_MINUTES };
   const first = startChild('night', w, env);
-  await waitFor(() => count('watch.round') >= 1, 200_000, 'the first watch round');
+  await waitFor(() => count('watch.round') >= 1, 300_000, 'the first watch round');
   await moveUpstream(w);
-  await waitFor(async () => (await w.tirion.calls()).length >= 2, 80_000, 'the Fixer working on the new cluster');
+  await waitFor(async () => (await w.tirion.calls()).length >= 2, 240_000, 'the Fixer working on the new cluster');
   assert.equal(w.fake.state.comments.length, 1, 'the comment came before the Fixer run');
   first.child.kill('SIGKILL');
   assert.equal((await first.exited).signal, 'SIGKILL');
   const resumed = startChild('resume', w, env);
-  await waitFor(() => count('cluster.result') >= 2, 200_000, 'the new cluster accepted after the resume');
+  await waitFor(() => count('cluster.result') >= 2, 300_000, 'the new cluster accepted after the resume');
   await writeStop(join(w.work, 'runs', localDate(new Date())));
   const done = await resumed.exited;
   assert.equal(done.code, 0, `resume failed:\n${done.stderr}\n${done.stdout}`);

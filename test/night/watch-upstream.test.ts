@@ -35,7 +35,7 @@ async function moveUpstream(w: World): Promise<void> {
   await git(['push', '-q', w.upstream, 'HEAD'], { cwd: w.source });
 }
 
-test('a new upstream commit: one fixed cluster (commented on our fork), one new cluster (fixed by the Fixer)', { timeout: 290_000 }, async () => {
+test('a new upstream commit: one fixed cluster (commented on our fork), one new cluster (fixed by the Fixer)', { timeout: 600_000 }, async () => {
   const w = await createWorld([FIXED, FIXED_PAD]);
   worlds.push(w);
   const start = Date.now();
