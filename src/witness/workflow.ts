@@ -8,6 +8,9 @@ export const WITNESS_WORKFLOW_PATH = '.github/workflows/winshift-witness.yml';
 export const WITNESS_ARTIFACT_NAME = 'winshift-witness';
 export const WITNESS_BRANCH_GLOB = 'winshift/witness/**';
 export const WINSHIFT_REPOSITORY = 'egbujor-emmanuel/winshift';
+/** The patient and WinShift are checked out side by side, so the patient's runner never sees WinShift's files. */
+export const PATIENT_CHECKOUT_DIR = 'patient';
+export const WINSHIFT_CHECKOUT_DIR = 'winshift';
 
 const CHECKOUT = { sha: '3d3c42e5aac5ba805825da76410c181273ba90b1', tag: 'v7.0.1' };
 const SETUP_NODE = { sha: '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', tag: 'v7.2.0' };
@@ -24,6 +27,7 @@ interface Step {
   uses?: { action: string; pin: { sha: string; tag: string } };
   run?: string;
   condition?: string;
+  workingDirectory?: string;
   with?: Record<string, string>;
 }
 
@@ -47,12 +51,13 @@ function steps(input: WorkflowInput): Step[] {
   const install = INSTALL[input.packageManager];
   if (install === undefined) throw new TypeError(`the witness cannot install with ${input.packageManager}; use npm, pnpm or yarn`);
   return [
-    { uses: { action: 'actions/checkout', pin: CHECKOUT } },
-    { uses: { action: 'actions/checkout', pin: CHECKOUT }, with: { repository: WINSHIFT_REPOSITORY, ref: input.winshiftRef, path: '.winshift' } },
+    { uses: { action: 'actions/checkout', pin: CHECKOUT }, with: { path: PATIENT_CHECKOUT_DIR } },
+    { uses: { action: 'actions/checkout', pin: CHECKOUT }, with: { repository: WINSHIFT_REPOSITORY, ref: input.winshiftRef, path: WINSHIFT_CHECKOUT_DIR } },
     { uses: { action: 'actions/setup-node', pin: SETUP_NODE }, with: { 'node-version': '24' } },
     ...install.setup.map((run) => ({ run })),
-    { run: install.command },
-    { run: 'node .winshift/bin/winshift.ts witness-run --project . --out witness.json' },
+    { run: install.command, workingDirectory: PATIENT_CHECKOUT_DIR },
+    { run: 'npm ci', workingDirectory: WINSHIFT_CHECKOUT_DIR },
+    { run: `node ${WINSHIFT_CHECKOUT_DIR}/bin/winshift.ts witness-run --project ${PATIENT_CHECKOUT_DIR} --out witness.json` },
     { uses: { action: 'actions/upload-artifact', pin: UPLOAD_ARTIFACT }, condition: 'always()', with: { name: WITNESS_ARTIFACT_NAME, path: 'witness.json', 'if-no-files-found': 'error' } },
   ];
 }
@@ -65,6 +70,7 @@ function renderStep(step: Step): string[] {
   if (step.uses !== undefined) add(`uses: ${step.uses.action}@${step.uses.pin.sha} # ${step.uses.pin.tag}`);
   if (step.condition !== undefined) add(`if: ${scalar(step.condition)}`);
   if (step.run !== undefined) add(`run: ${scalar(step.run)}`);
+  if (step.workingDirectory !== undefined) add(`working-directory: ${scalar(step.workingDirectory)}`);
   if (step.with !== undefined) {
     add('with:');
     for (const [key, value] of Object.entries(step.with)) lines.push(`          ${scalar(key)}: ${scalar(value)}`);

@@ -44,7 +44,7 @@ interface Project {
   inspectWith(head: string, witness?: LinuxWitness): Promise<Inspection>;
 }
 
-const GOOD: WitnessReport = { status: 'compared', branch: 'b', headSha: 'h', runId: 7, conclusion: 'success', comparison: { status: 'compared', linuxStatus: 'completed', failures: [], linuxOnly: [], counts: { 'windows-only': 0, 'fails-everywhere': 0, 'not-run-on-linux': 0 } } };
+const GOOD: WitnessReport = { status: 'compared', branch: 'b', headSha: 'h', runId: 7, conclusion: 'success', comparison: { status: 'compared', linuxStatus: 'completed', failures: [], linuxOnly: [], contamination: [], counts: { 'windows-only': 0, 'fails-everywhere': 0, 'not-run-on-linux': 0 } } };
 
 async function project(): Promise<Project> {
   const repos = await makeRepos();

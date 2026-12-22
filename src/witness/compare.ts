@@ -5,6 +5,16 @@
  */
 import type { ClassifiedFailure, IntakeResult } from '../intake/run.ts';
 import type { WitnessFile } from './result.ts';
+import { WINSHIFT_CHECKOUT_DIR } from './workflow.ts';
+
+/** Directories WinShift may be checked out into: the current one and the nested one of the first witness run. */
+const WINSHIFT_DIRS = [WINSHIFT_CHECKOUT_DIR, `.${WINSHIFT_CHECKOUT_DIR}`];
+
+/** True when a failure's file lies inside the WinShift checkout, not the patient. */
+export function isWinshiftFile(file: string): boolean {
+  const normalized = file.replaceAll('\\', '/').replace(/^(?:\.\/)+/, '');
+  return WINSHIFT_DIRS.some((dir) => normalized.startsWith(`${dir}/`));
+}
 
 export type WitnessLabel = 'windows-only' | 'fails-everywhere' | 'not-run-on-linux';
 
@@ -19,8 +29,10 @@ export type Comparison =
       /** What the Linux run reported: `completed`, or the status that stopped it. */
       linuxStatus: WitnessFile['status'];
       failures: LabeledFailure[];
-      /** Failures that happen on Linux only. */
+      /** Failures that happen on Linux only, WinShift's own files excluded. */
       linuxOnly: ClassifiedFailure[];
+      /** Linux-only failures in the WinShift checkout: a `witness-contamination` problem, never a patient failure. */
+      contamination: ClassifiedFailure[];
       counts: Record<WitnessLabel, number>;
     }
   | { status: 'windows-incomplete'; detail: string };
@@ -47,6 +59,8 @@ export function compareRuns(windows: IntakeResult, linux: WitnessFile): Comparis
   const failures = windows.failures.map((failure) => ({ label: label(done, linuxKeys, failure), failure }));
   const counts: Record<WitnessLabel, number> = { 'windows-only': 0, 'fails-everywhere': 0, 'not-run-on-linux': 0 };
   for (const item of failures) counts[item.label]++;
-  const linuxOnly = (done?.failures ?? []).filter((failure) => !windowsKeys.has(testKey(failure)));
-  return { status: 'compared', linuxStatus: linux.status, failures, linuxOnly, counts };
+  const extra = (done?.failures ?? []).filter((failure) => !windowsKeys.has(testKey(failure)));
+  const contamination = extra.filter((failure) => isWinshiftFile(failure.file));
+  const linuxOnly = extra.filter((failure) => !isWinshiftFile(failure.file));
+  return { status: 'compared', linuxStatus: linux.status, failures, linuxOnly, contamination, counts };
 }

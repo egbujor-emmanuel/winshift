@@ -53,6 +53,19 @@ describe('compareRuns on the real json-schema Windows failures', () => {
     assert.deepEqual(result.linuxOnly.map((failure) => failure.title).sort(), [linuxOnly.title, sameTitleOtherFile.title, otherTitle.title].sort());
   });
 
+  test('witness-contamination: Linux-only failures in the WinShift checkout are reported apart and never counted as patient failures', () => {
+    const [a] = windows.failures;
+    const own = (file: string): ClassifiedFailure => ({ ...a, file, title: 'winshift own test' });
+    const contaminated = [own('.winshift/test/classify/rules.test.ts'), own('winshift/test/durable/journal.test.ts'), own('.\\winshift\\test\\x.test.ts')];
+    const patient = { ...a, file: 'winshift-notes/other.test.js', title: 'patient test' };
+    const result = compareRuns(windows, linuxRun([...contaminated, patient]));
+    assert.equal(result.status, 'compared');
+    if (result.status !== 'compared') return;
+    assert.deepEqual(result.contamination, contaminated);
+    assert.deepEqual(result.linuxOnly, [patient]);
+    assert.deepEqual(result.counts, { 'windows-only': 30, 'fails-everywhere': 0, 'not-run-on-linux': 0 });
+  });
+
   test('when Linux did not complete, or ran no tests, every failure is not-run-on-linux', () => {
     const stopped: WitnessFile[] = [
       { status: 'crashed', runner: 'vitest', reason: 'no-report', detail: 'x', exitCode: 1 },
@@ -67,6 +80,7 @@ describe('compareRuns on the real json-schema Windows failures', () => {
       if (result.status !== 'compared') continue;
       assert.equal(result.counts['not-run-on-linux'], 30, linux.status);
       assert.deepEqual(result.linuxOnly, []);
+      assert.deepEqual(result.contamination, []);
     }
   });
 

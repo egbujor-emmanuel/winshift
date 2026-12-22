@@ -25,10 +25,21 @@ describe('renderWorkflow', () => {
   test('runs on ubuntu with read-only contents and checks winshift out at the pinned commit', () => {
     assert.match(text, /runs-on: ubuntu-latest/);
     assert.match(text, /permissions:\n {2}contents: read\n/);
-    assert.match(text, /repository: egbujor-emmanuel\/winshift\n\s+ref: "0123456789abcdef0123456789abcdef01234567"\n\s+path: \.winshift/);
+    assert.match(text, /repository: egbujor-emmanuel\/winshift\n\s+ref: "0123456789abcdef0123456789abcdef01234567"\n\s+path: winshift\n/);
     assert.match(text, /node-version: "24"/);
-    assert.match(text, /run: node \.winshift\/bin\/winshift\.ts witness-run --project \. --out witness\.json/);
+    assert.match(text, /run: node winshift\/bin\/winshift\.ts witness-run --project patient --out witness\.json\n/);
     assert.match(text, /branches:\n\s+- winshift\/witness\/\*\*/);
+  });
+
+  test('regression: the patient and WinShift are checked out side by side so the patient runner never collects WinShift tests', () => {
+    const paths = [...text.matchAll(/^\s+path: (\S+)$/gm)].map((match) => match[1]).filter((path) => path !== 'witness.json');
+    assert.deepEqual(paths, ['patient', 'winshift']);
+    const [patient, winshift] = paths;
+    assert.ok(!patient.startsWith(winshift) && !winshift.startsWith(patient));
+    assert.ok(!text.includes('.winshift'));
+    assert.match(text, /run: npm ci\n\s+working-directory: patient\n/);
+    assert.match(text, /run: npm ci\n\s+working-directory: winshift\n/);
+    assert.match(text, /--project patient /);
   });
 
   test('uploads witness.json even when an earlier step failed', () => {
