@@ -18,6 +18,7 @@ import { runWitness } from '../witness/witness.ts';
 import type { WitnessReport } from '../witness/witness.ts';
 import { preparePatient } from './install.ts';
 import type { Prepared } from './install.ts';
+import { netOf } from './net-retry.ts';
 import type { NightPaths } from './paths.ts';
 import type { Patient } from './patients.ts';
 import type { SleepClock } from './quota.ts';
@@ -69,7 +70,7 @@ export interface WitnessStepResult {
 
 export async function prepareStep(ctx: PatientCtx): Promise<Prepared> {
   const { patient, config } = ctx;
-  const prepared = await preparePatient({ upstream: patient.upstream, ...(patient.sha === undefined ? {} : { sha: patient.sha }), installScripts: patient.installScripts === true, resolvedDir: join(ctx.evidenceDir, 'install'), log: config.log, repoDir: ctx.repoDir, cloneUrl: config.cloneUrl(patient.upstream) });
+  const prepared = await preparePatient({ upstream: patient.upstream, ...(patient.sha === undefined ? {} : { sha: patient.sha }), installScripts: patient.installScripts === true, resolvedDir: join(ctx.evidenceDir, 'install'), log: config.log, net: netOf(config), repoDir: ctx.repoDir, cloneUrl: config.cloneUrl(patient.upstream) });
   config.log.event('prepare.done', { repo: patient.upstream, sha: prepared.sha, packageManager: prepared.packageManager, installed: prepared.installed });
   return prepared;
 }

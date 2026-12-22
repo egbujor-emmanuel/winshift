@@ -10,6 +10,7 @@ import { testKey } from '../witness/compare.ts';
 import { isFullSha } from '../witness/repo-name.ts';
 import { git } from '../witness/git.ts';
 import type { Prepared } from './install.ts';
+import { GIT_POLICY, netOf, withNetRetry } from './net-retry.ts';
 import type { PatientCtx, WitnessStepResult } from './patient-steps.ts';
 import { createStore } from './store.ts';
 import type { Store } from './store.ts';
@@ -71,7 +72,7 @@ export async function loadKnown(ctx: PatientCtx): Promise<Known | undefined> {
 
 /** The commit upstream's default branch is at, by `git ls-remote` (the absolute git and its stripped environment). */
 export async function upstreamHead(ctx: PatientCtx): Promise<string> {
-  const out = await git(['ls-remote', 'origin', 'HEAD'], { cwd: ctx.repoDir });
+  const out = await withNetRetry(netOf(ctx.config), GIT_POLICY, { repo: ctx.patient.upstream, command: 'ls-remote' }, () => git(['ls-remote', 'origin', 'HEAD'], { cwd: ctx.repoDir }));
   const [sha] = out.split(/\s+/);
   if (!isFullSha(sha)) throw new Error(`git ls-remote printed ${JSON.stringify(out.slice(0, 100))}: expected a full commit SHA for HEAD`);
   return sha;

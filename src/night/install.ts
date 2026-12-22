@@ -17,6 +17,8 @@ import { resolveManager } from './manager-binary.ts';
 import type { Launch, ManagerLookup } from './manager-binary.ts';
 import { installUnlocked } from './unlocked-install.ts';
 import type { EventSink, ListRunner } from './unlocked-install.ts';
+import { GIT_POLICY, INSTALL_POLICY, removeInside, withNetRetry } from './net-retry.ts';
+import type { NetRetry } from './net-retry.ts';
 import { detectYarn } from './yarn-berry.ts';
 import type { YarnSetup } from './yarn-berry.ts';
 
@@ -34,6 +36,10 @@ export interface PrepareInput {
   /** Where `resolved.json` goes for a patient with no lockfile (`<run>/<repo>/install`). */
   resolvedDir?: string;
   log?: EventSink;
+  /** Retry transient network failures of git and of the install; without it a failure is thrown at once. */
+  net?: NetRetry;
+  /** The git runner; replaced in tests. */
+  git?: typeof git;
 }
 
 export interface Prepared {
@@ -45,27 +51,31 @@ export interface Prepared {
   yarn?: YarnSetup;
 }
 
-async function updateClone(input: PrepareInput): Promise<void> {
+async function updateClone(input: PrepareInput, run: typeof git): Promise<void> {
   const opts = { cwd: input.repoDir };
-  await git(['fetch', '--quiet', '--no-tags', 'origin'], opts);
+  await withNetRetry(input.net, GIT_POLICY, { repo: input.upstream, command: 'fetch' }, () => run(['fetch', '--quiet', '--no-tags', 'origin'], opts));
   if (input.sha !== undefined) {
-    await git(['checkout', '--quiet', '--detach', input.sha], opts);
+    await run(['checkout', '--quiet', '--detach', input.sha], opts);
     return;
   }
-  const head = await git(['symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD'], opts).catch(() => '');
-  await git(['checkout', '--quiet', '--detach', head === '' ? 'origin/HEAD' : head], opts);
+  const head = await run(['symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD'], opts).catch(() => '');
+  await run(['checkout', '--quiet', '--detach', head === '' ? 'origin/HEAD' : head], opts);
+}
+
+async function freshClone(input: PrepareInput, run: typeof git): Promise<void> {
+  await mkdir(dirname(input.repoDir), { recursive: true });
+  const cleanup = input.net === undefined ? undefined : () => removeInside(input.net?.patientsDir ?? '', input.repoDir);
+  const info = { repo: input.upstream, command: 'clone', ...(cleanup === undefined ? {} : { cleanup }) };
+  await withNetRetry(input.net, GIT_POLICY, info, () => run(['clone', '--quiet', input.cloneUrl, input.repoDir], { cwd: dirname(input.repoDir) }));
+  if (input.sha !== undefined) await run(['checkout', '--quiet', '--detach', input.sha], { cwd: input.repoDir });
 }
 
 /** Clone when missing, else fetch; leave the clone at the pinned or default-branch commit. Returns that commit. */
 export async function cloneOrUpdate(input: PrepareInput): Promise<string> {
-  if (existsSync(join(input.repoDir, '.git'))) {
-    await updateClone(input);
-  } else {
-    await mkdir(dirname(input.repoDir), { recursive: true });
-    await git(['clone', '--quiet', input.cloneUrl, input.repoDir], { cwd: dirname(input.repoDir) });
-    if (input.sha !== undefined) await git(['checkout', '--quiet', '--detach', input.sha], { cwd: input.repoDir });
-  }
-  const sha = await git(['rev-parse', 'HEAD'], { cwd: input.repoDir });
+  const run = input.git ?? git;
+  if (existsSync(join(input.repoDir, '.git'))) await updateClone(input, run);
+  else await freshClone(input, run);
+  const sha = await run(['rev-parse', 'HEAD'], { cwd: input.repoDir });
   if (!isFullSha(sha)) throw new Error(`git printed ${JSON.stringify(sha)} for HEAD: expected a full commit SHA`);
   if (input.sha !== undefined && sha !== input.sha) throw new Error(`the clone is at ${sha}, not the pinned ${input.sha}`);
   return sha;
@@ -120,6 +130,8 @@ export interface InstallDependenciesOptions extends InstallOptions {
   resolvedDir?: string;
   log?: EventSink;
   upstream?: string;
+  /** One more try after 60 s when the install fails on the network. */
+  net?: NetRetry;
 }
 
 export type Installed = { packageManager: PackageManager; lockfile: string | undefined; installed: boolean; yarn?: YarnSetup };
@@ -127,14 +139,16 @@ export type Installed = { packageManager: PackageManager; lockfile: string | und
 /** Installs once at the repository root, where the lockfile is. A Yarn 2+ repo is recorded in `yarn` for the Witness. */
 export async function installDependencies(repoDir: string, options: InstallDependenciesOptions = {}): Promise<Installed> {
   const { packageManager, lockfile } = detectPackageManager(await readdir(repoDir));
-  if (lockfile === undefined) return { packageManager, lockfile, installed: await installUnlocked(repoDir, options.run ?? run, options) };
+  const base = options.run ?? run;
+  const retrying: InstallRunner = (file, args, cwd, env) => withNetRetry(options.net, INSTALL_POLICY, { repo: options.upstream ?? repoDir, command: 'install' }, () => base(file, args, cwd, env));
+  if (lockfile === undefined) return { packageManager, lockfile, installed: await installUnlocked(repoDir, retrying, options) };
   const yarn = packageManager === 'yarn' ? await detectYarn(repoDir) : undefined;
   const { file, args } = installCommand(packageManager, { ...options, repoDir, ...(yarn === undefined ? {} : { yarn }) });
-  await (options.run ?? run)(file, args, repoDir, runnerEnvironment());
+  await retrying(file, args, repoDir, runnerEnvironment());
   return { packageManager, lockfile, installed: true, ...(yarn?.berry === true ? { yarn } : {}) };
 }
 
 export async function preparePatient(input: PrepareInput): Promise<Prepared> {
   const sha = await cloneOrUpdate(input);
-  return { sha, ...(await installDependencies(input.repoDir, { installScripts: input.installScripts === true, upstream: input.upstream, ...(input.resolvedDir === undefined ? {} : { resolvedDir: input.resolvedDir }), ...(input.log === undefined ? {} : { log: input.log }) })) };
+  return { sha, ...(await installDependencies(input.repoDir, { installScripts: input.installScripts === true, upstream: input.upstream, ...(input.net === undefined ? {} : { net: input.net }), ...(input.resolvedDir === undefined ? {} : { resolvedDir: input.resolvedDir }), ...(input.log === undefined ? {} : { log: input.log }) })) };
 }
