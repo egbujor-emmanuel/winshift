@@ -17,6 +17,13 @@ describe('parsePatients', () => {
     assert.throws(() => parsePatients([{ upstream: 'a/b', installScripts: 'yes' }]), /\[0\]\.installScripts must be true or false/);
   });
 
+  test('packageDir is an optional relative POSIX path', () => {
+    assert.deepEqual(parsePatients([{ upstream: 'a/b', packageDir: 'packages/web' }]), [{ upstream: 'a/b', packageDir: 'packages/web' }]);
+    for (const packageDir of ['..', 'a/../b', '/abs', 'C:\\x', '-x', 'a\0b', '', 3]) {
+      assert.throws(() => parsePatients([{ upstream: 'a/b', packageDir }]), /\[0\]\.packageDir /, JSON.stringify(packageDir));
+    }
+  });
+
   test('names the entry and the field of every problem', () => {
     assert.throws(() => parsePatients({}), /must hold a JSON array/);
     assert.throws(() => parsePatients([]), /lists no patient/);
@@ -50,6 +57,6 @@ describe('loadPatients', () => {
 
   test('the shipped starter file is valid', async () => {
     const patients = await loadPatients(join(import.meta.dirname, '..', '..', 'patients.json'));
-    assert.deepEqual(patients.map((patient) => patient.upstream), ['hyperjump-io/json-schema', 'sindresorhus/trash-cli']);
+    assert.deepEqual(patients.map((patient) => patient.upstream), ['hyperjump-io/json-schema', 'sindresorhus/trash-cli', 'KaotoIO/kaoto']);
   });
 });

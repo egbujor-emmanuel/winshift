@@ -13,7 +13,7 @@ const COMMANDS: ReadonlyArray<readonly [string, string]> = [
   ['report [--date YYYY-MM-DD]', 'rebuild the morning report from the logs'],
   ['export --date YYYY-MM-DD --out <dir>', 'copy a night\'s run folder to <dir> with the profile and temp paths redacted'],
   ['doctor', 'check Node, git, package managers, Tirion, GITHUB_TOKEN and Windows facts'],
-  ['witness-run --project <dir> --out <file>', 'run the tests here and write the result as JSON (run by the Witness on Linux)'],
+  ['witness-run --project <dir> [--package-dir <rel>] --out <file>', 'run the tests here and write the result as JSON (run by the Witness on Linux)'],
 ];
 
 export function usage(): string {

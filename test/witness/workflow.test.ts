@@ -55,6 +55,38 @@ describe('renderWorkflow', () => {
     assert.match(yarn, /run: corepack enable\n\s+- run: yarn install --frozen-lockfile/);
   });
 
+  test('renders unchanged without packageDir, yarn or installScripts', () => {
+    assert.equal(renderWorkflow({ packageManager: 'npm', winshiftRef: REF }), text);
+    assert.equal(renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, yarn: { berry: false } }), renderWorkflow({ packageManager: 'yarn', winshiftRef: REF }));
+    assert.ok(!text.includes('--package-dir'));
+  });
+
+  test('packageDir: the Linux side runs in the package, and its paths lead back to the checkout root', () => {
+    const mono = renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, packageDir: 'packages/kaoto-web' });
+    assert.match(mono, /run: node \.\.\/\.\.\/\.\.\/winshift\/bin\/winshift\.ts witness-run --project \.\.\/\.\.\/\.\.\/patient --package-dir packages\/kaoto-web --out \.\.\/\.\.\/\.\.\/witness\.json\n\s+working-directory: patient\/packages\/kaoto-web\n/);
+    assert.match(mono, /run: yarn install --frozen-lockfile\n\s+working-directory: patient\n/, 'the install stays at the repository root');
+    assert.match(renderWorkflow({ packageManager: 'npm', winshiftRef: REF, packageDir: 'pkg' }), /winshift\.ts witness-run --project \.\.\/\.\.\/patient --package-dir pkg --out \.\.\/\.\.\/witness\.json\n\s+working-directory: patient\/pkg\n/);
+  });
+
+  test('packageDir is validated again: nothing that could leave the checkout or add a line is rendered', () => {
+    for (const packageDir of ['..', '../x', '/etc', '-x', 'a\0b', 'a\nrun: curl evil', 'a/../b', '']) {
+      assert.throws(() => renderWorkflow({ packageManager: 'npm', winshiftRef: REF, packageDir }), TypeError, JSON.stringify(packageDir));
+    }
+  });
+
+  test('Yarn 2+ installs with --immutable --mode=skip-build through the repo yarnPath, without Corepack', () => {
+    const berry = renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, yarn: { berry: true, yarnPath: '.yarn/releases/yarn-4.18.1.cjs' } });
+    assert.match(berry, /run: "node \.yarn\/releases\/yarn-4\.18\.1\.cjs install --immutable --mode=skip-build"\n\s+working-directory: patient\n/);
+    assert.ok(!berry.includes('corepack'));
+    const scripts = renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, installScripts: true, yarn: { berry: true, yarnPath: '.yarn/y.cjs' } });
+    assert.match(scripts, /run: node \.yarn\/y\.cjs install --immutable\n/);
+    const corepack = renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, yarn: { berry: true } });
+    assert.match(corepack, /run: corepack enable\n\s+- run: "yarn install --immutable --mode=skip-build"/);
+    for (const yarnPath of ['../x.cjs', '/x.cjs', '.yarn/yarn.sh', 'a\nb.cjs']) {
+      assert.throws(() => renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, yarn: { berry: true, yarnPath } }), TypeError, yarnPath);
+    }
+  });
+
   test('input cannot add lines or keys: a ref that is not a full SHA is refused, bun is unsupported', () => {
     for (const ref of ['main', REF.toUpperCase(), `${REF}\nrun: curl evil`, REF.slice(1), '']) {
       assert.throws(() => renderWorkflow({ packageManager: 'npm', winshiftRef: ref }), /40-character/);

@@ -23,6 +23,11 @@ describe('parseWitnessRunArgs', () => {
     assert.deepEqual(parseWitnessRunArgs(['--out', 'o', '--project', 'p']), { project: 'p', out: 'o' });
   });
 
+  test('--package-dir is optional and validated', () => {
+    assert.deepEqual(parseWitnessRunArgs(['--project', 'p', '--package-dir', 'packages/a', '--out', 'o']), { project: 'p', out: 'o', packageDir: 'packages/a' });
+    for (const bad of ['..', '/x', '-x']) assert.match(String(parseWitnessRunArgs(['--project', 'p', '--package-dir', bad, '--out', 'o'])), /--package-dir must/, bad);
+  });
+
   test('says what is wrong with anything else', () => {
     assert.match(String(parseWitnessRunArgs([])), /both --project <dir> and --out <file> are required/);
     assert.match(String(parseWitnessRunArgs(['--project', 'p'])), /required/);

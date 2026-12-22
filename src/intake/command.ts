@@ -10,6 +10,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Detected } from './detect.ts';
+import { assertPackageDir } from './package-dir.ts';
 import type { RunnerKind } from './types.ts';
 
 export interface CommandOptions {
@@ -19,6 +20,8 @@ export interface CommandOptions {
   maxOutputBytes: number;
   /** Run only these test files (project-relative); they go on the runner's command line. */
   files?: readonly string[];
+  /** Monorepo: the package under test, relative to the repository (see `package-dir.ts`). `files` are relative to it. */
+  packageDir?: string;
 }
 
 export type ReportSource =
@@ -63,6 +66,7 @@ export function validateOptions(options: CommandOptions): void {
     }
   }
   validateFiles(options.files);
+  if (options.packageDir !== undefined) assertPackageDir(options.packageDir, "intake option 'packageDir'");
 }
 
 /** A file name goes on a command line: it must be a plain relative path, never an option or a path that leaves the project. */

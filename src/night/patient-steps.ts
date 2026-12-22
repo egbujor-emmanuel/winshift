@@ -74,8 +74,14 @@ export async function prepareStep(ctx: PatientCtx): Promise<Prepared> {
   return prepared;
 }
 
+/** The Intake options of this patient: the night's, plus its `packageDir` (every Intake, rerun and Inspector run uses it). */
+export function intakeOptions(ctx: PatientCtx): CommandOptions {
+  const { packageDir } = ctx.patient;
+  return packageDir === undefined ? ctx.config.intake : { ...ctx.config.intake, packageDir };
+}
+
 export async function intakeStep(ctx: PatientCtx): Promise<IntakeResult> {
-  const result = await runIntake(ctx.repoDir, join(ctx.evidenceDir, 'intake'), ctx.config.intake);
+  const result = await runIntake(ctx.repoDir, join(ctx.evidenceDir, 'intake'), intakeOptions(ctx));
   const totals = result.status === 'completed' ? result.totals : undefined;
   ctx.config.log.event('intake.done', { repo: ctx.patient.upstream, status: result.status, ...(totals ?? {}), ...('detail' in result ? { detail: result.detail } : {}) });
   return result;
@@ -91,7 +97,7 @@ export async function completedIntake(ctx: PatientCtx): Promise<Completed | stri
 export async function flakyStep(ctx: PatientCtx): Promise<FlakyReport | { skipped: string }> {
   const intake = await completedIntake(ctx);
   if (typeof intake === 'string') return { skipped: intake };
-  const report = await confirmFailures(ctx.repoDir, join(ctx.evidenceDir, 'flaky'), intake.failures, ctx.config.intake, ctx.config.reruns);
+  const report = await confirmFailures(ctx.repoDir, join(ctx.evidenceDir, 'flaky'), intake.failures, intakeOptions(ctx), ctx.config.reruns);
   ctx.config.log.event('flaky.done', { repo: ctx.patient.upstream, failures: intake.failures.length, deterministic: report.deterministic.length, flaky: report.flaky.length, flakyTests: report.flaky.slice(0, 50).map((item) => `${item.failure.file} :: ${item.failure.title} (${item.reason})`) });
   return report;
 }
@@ -114,7 +120,13 @@ function witnessInput(ctx: PatientCtx, prepared: Prepared, windows: IntakeResult
     repoDir: ctx.repoDir,
     journalDir: config.paths.journalDir,
     client: createGithubClient({ ...github.client, token, ...(github.baseUrl === undefined ? {} : { baseUrl: github.baseUrl }) }),
-    workflow: renderWorkflow({ packageManager: prepared.packageManager, winshiftRef: github.winshiftRef }),
+    workflow: renderWorkflow({
+      packageManager: prepared.packageManager,
+      winshiftRef: github.winshiftRef,
+      ...(ctx.patient.packageDir === undefined ? {} : { packageDir: ctx.patient.packageDir }),
+      ...(prepared.yarn === undefined ? {} : { yarn: prepared.yarn }),
+      ...(ctx.patient.installScripts === true ? { installScripts: true } : {}),
+    }),
     windows,
     token,
     takeOver: true,

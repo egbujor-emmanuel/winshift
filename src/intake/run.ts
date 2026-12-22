@@ -13,6 +13,8 @@ import type { CommandOptions, RunnerCommand } from './command.ts';
 import { detectProject } from './detect.ts';
 import type { UnsupportedReason } from './detect.ts';
 import { runCommand } from './exec.ts';
+import { packageCwd } from './package-dir.ts';
+import { readYarnrc } from './yarnrc.ts';
 import type { ExecOutcome } from './exec.ts';
 import { parseJestJson } from './parse/jest-json.ts';
 import { parseMochaJson } from './parse/mocha-json.ts';
@@ -46,7 +48,7 @@ export interface Evidence {
 export type CrashReason = 'spawn-failed' | 'killed' | 'no-report' | 'unparseable-report' | 'exited-without-failures';
 
 export type IntakeResult =
-  | { status: 'unsupported'; reason: UnsupportedReason | 'runner-not-installed' | 'invalid-runner-package' | 'runner-not-supported'; detail: string }
+  | { status: 'unsupported'; reason: UnsupportedReason | 'runner-not-installed' | 'invalid-runner-package' | 'runner-not-supported' | 'pnp-not-supported'; detail: string }
   | { status: 'timeout'; runner: RunnerKind; timeoutMs: number; evidence: Evidence }
   | { status: 'output-too-large'; runner: RunnerKind; maxOutputBytes: number; evidence: Evidence }
   | { status: 'crashed'; runner: RunnerKind; reason: CrashReason; detail: string; exitCode: number | null; evidence?: Evidence }
@@ -162,11 +164,21 @@ async function finish(
   return fallback === undefined ? result : { ...result, reporterFallback: fallback };
 }
 
+/** Yarn's Plug'n'Play has no `node_modules` for the runner to be found in: say so instead of guessing. */
+async function pnpProblem(repoDir: string): Promise<string | undefined> {
+  const { nodeLinker } = await readYarnrc(repoDir);
+  return nodeLinker === 'pnp' ? "Plug'n'Play is not supported: .yarnrc.yml sets nodeLinker: pnp, so there is no node_modules/.bin to run the tests from; use nodeLinker: node-modules" : undefined;
+}
+
+/** `projectDir` is the repository; with `options.packageDir` the tests run in that package inside it. */
 export async function runIntake(projectDir: string, runDir: string, options: IntakeOptions): Promise<IntakeResult> {
-  const project = resolve(requireString('projectDir', projectDir));
+  const repo = resolve(requireString('projectDir', projectDir));
   const run = resolve(requireString('runDir', runDir));
   validateOptions(options);
-  const detected = await detectProject(project);
+  const project = packageCwd(repo, options.packageDir);
+  const pnp = await pnpProblem(repo);
+  if (pnp !== undefined) return { status: 'unsupported', reason: 'pnp-not-supported', detail: pnp };
+  const detected = await detectProject(project, repo);
   if (!detected.supported) return { status: 'unsupported', reason: detected.reason, detail: detected.detail };
   const built = await buildCommand(detected, project, run, options);
   if (!built.ok) return { status: 'unsupported', reason: built.reason, detail: built.detail };

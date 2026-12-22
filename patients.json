@@ -1,4 +1,5 @@
 [
   { "upstream": "hyperjump-io/json-schema", "notes": "Windows test failures filed by the maintainers" },
-  { "upstream": "sindresorhus/trash-cli", "notes": "AVA suite, path handling" }
+  { "upstream": "sindresorhus/trash-cli", "notes": "AVA suite, path handling" },
+  { "upstream": "KaotoIO/kaoto", "packageDir": "packages/kaoto-web", "notes": "issue #5344: two kaoto-web unit tests fail on Windows" }
 ]

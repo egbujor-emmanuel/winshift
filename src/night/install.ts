@@ -6,14 +6,17 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { detectPackageManager } from '../intake/detect.ts';
 import { runnerEnvironment } from '../intake/exec.ts';
+import { berryArguments } from '../intake/yarnrc.ts';
 import type { PackageManager } from '../intake/types.ts';
 import { git } from '../witness/git.ts';
 import { isFullSha } from '../witness/repo-name.ts';
 import { resolveManager } from './manager-binary.ts';
-import type { ManagerLookup } from './manager-binary.ts';
+import type { Launch, ManagerLookup } from './manager-binary.ts';
+import { detectYarn } from './yarn-berry.ts';
+import type { YarnSetup } from './yarn-berry.ts';
 
 const INSTALL_TIMEOUT_MS = 20 * 60_000;
 
@@ -33,6 +36,8 @@ export interface Prepared {
   packageManager: PackageManager;
   lockfile: string | undefined;
   installed: boolean;
+  /** Set for a Yarn 2+ repo: the Witness installs it the same way on Linux. */
+  yarn?: YarnSetup;
 }
 
 async function updateClone(input: PrepareInput): Promise<void> {
@@ -70,11 +75,23 @@ const ARGS: Record<PackageManager, readonly string[]> = {
 
 export interface InstallOptions extends ManagerLookup {
   installScripts?: boolean;
+  /** Yarn 2+ and the repo's own `yarnPath` (see `detectYarn`); only meaningful for the `yarn` manager. */
+  yarn?: YarnSetup;
+  /** The repository, which `yarn.yarnPath` is relative to. */
+  repoDir?: string;
+}
+
+function launchOf(packageManager: PackageManager, options: InstallOptions): Launch {
+  const yarnPath = packageManager === 'yarn' ? options.yarn?.yarnPath : undefined;
+  if (yarnPath === undefined) return resolveManager(packageManager, options);
+  if (options.repoDir === undefined) throw new Error('a yarnPath needs the repository it is relative to');
+  return { file: options.nodePath ?? process.execPath, prefix: [resolve(options.repoDir, yarnPath)] };
 }
 
 /** The program and arguments that install `packageManager`'s lockfile; throws when the manager cannot be found. */
 export function installCommand(packageManager: PackageManager, options: InstallOptions = {}): { file: string; args: string[] } {
-  const { file, prefix } = resolveManager(packageManager, options);
+  const { file, prefix } = launchOf(packageManager, options);
+  if (packageManager === 'yarn' && options.yarn?.berry === true) return { file, args: [...prefix, ...berryArguments(options.installScripts === true)] };
   const scripts = options.installScripts === true ? [] : ['--ignore-scripts'];
   return { file, args: [...prefix, ...ARGS[packageManager], ...scripts] };
 }
@@ -95,12 +112,16 @@ export interface InstallDependenciesOptions extends InstallOptions {
   run?: InstallRunner;
 }
 
-export async function installDependencies(repoDir: string, options: InstallDependenciesOptions = {}): Promise<{ packageManager: PackageManager; lockfile: string | undefined; installed: boolean }> {
+export type Installed = { packageManager: PackageManager; lockfile: string | undefined; installed: boolean; yarn?: YarnSetup };
+
+/** Installs once at the repository root, where the lockfile is. A Yarn 2+ repo is recorded in `yarn` for the Witness. */
+export async function installDependencies(repoDir: string, options: InstallDependenciesOptions = {}): Promise<Installed> {
   const { packageManager, lockfile } = detectPackageManager(await readdir(repoDir));
   if (lockfile === undefined) return { packageManager, lockfile, installed: false };
-  const { file, args } = installCommand(packageManager, options);
+  const yarn = packageManager === 'yarn' ? await detectYarn(repoDir) : undefined;
+  const { file, args } = installCommand(packageManager, { ...options, repoDir, ...(yarn === undefined ? {} : { yarn }) });
   await (options.run ?? run)(file, args, repoDir, runnerEnvironment());
-  return { packageManager, lockfile, installed: true };
+  return { packageManager, lockfile, installed: true, ...(yarn?.berry === true ? { yarn } : {}) };
 }
 
 export async function preparePatient(input: PrepareInput): Promise<Prepared> {

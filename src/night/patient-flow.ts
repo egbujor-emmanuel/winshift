@@ -15,7 +15,7 @@ import { testKey } from '../witness/compare.ts';
 import type { Prepared } from './install.ts';
 import { patientDir, patientRunId, patientSlug, patientStateDir } from './paths.ts';
 import type { Patient } from './patients.ts';
-import { clustersStep, completedIntake, flakyStep, intakeStep, linuxWitnessFor, prepareStep, witnessStep } from './patient-steps.ts';
+import { clustersStep, completedIntake, flakyStep, intakeOptions, intakeStep, linuxWitnessFor, prepareStep, witnessStep } from './patient-steps.ts';
 import type { Completed, NightConfig, PatientCtx, WitnessStepResult } from './patient-steps.ts';
 import type { RepairResult } from '../inspect/loop.ts';
 import { repairWithQuota } from './repair.ts';
@@ -75,7 +75,7 @@ function repairContext(ctx: PatientCtx, prepared: Prepared, windows: Completed, 
     journalDir: config.paths.journalDir,
     runDir: ctx.evidenceDir,
     baseline: windows,
-    options: config.intake,
+    options: intakeOptions(ctx),
     witness: linuxWitnessFor(ctx, prepared),
     knownLinuxOnly: witness.linuxOnly,
     env: config.env,
@@ -83,7 +83,10 @@ function repairContext(ctx: PatientCtx, prepared: Prepared, windows: Completed, 
     log: config.log,
     clock: config.clock,
     stopAt: config.stopAt,
-    prepare: async (worktreeDir) => void (await linkNodeModules(ctx.repoDir, worktreeDir)),
+    prepare: async (worktreeDir) => {
+      await linkNodeModules(ctx.repoDir, worktreeDir);
+      if (ctx.patient.packageDir !== undefined) await linkNodeModules(ctx.repoDir, worktreeDir, ctx.patient.packageDir);
+    },
     attemptFile: (clusterId) => ctx.store.file(`attempt-${clusterId}`),
     phase: config.phase,
   };

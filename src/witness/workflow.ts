@@ -2,7 +2,9 @@
  * The `winshift-witness.yml` workflow, rendered from data. Every value goes through `scalar`, which quotes anything
  * that is not plainly safe, so no input can add a key or a line to the YAML. Every action is pinned to a full SHA.
  */
+import { assertPackageDir } from '../intake/package-dir.ts';
 import type { PackageManager } from '../intake/types.ts';
+import { berryArguments } from '../intake/yarnrc.ts';
 
 export const WITNESS_WORKFLOW_PATH = '.github/workflows/winshift-witness.yml';
 export const WITNESS_ARTIFACT_NAME = 'winshift-witness';
@@ -21,6 +23,12 @@ export interface WorkflowInput {
   packageManager: PackageManager;
   /** The full commit SHA of `egbujor-emmanuel/winshift` that holds `witness-run`. */
   winshiftRef: string;
+  /** Monorepo: the package whose tests run; the Linux side runs in it (a relative POSIX path, validated again here). */
+  packageDir?: string;
+  /** Yarn 2+: install with `install --immutable`, through the repo's own `yarnPath` when it has one. */
+  yarn?: { berry: boolean; yarnPath?: string };
+  /** Let the patient's install scripts run; off by default, as on Windows. */
+  installScripts?: boolean;
 }
 
 interface Step {
@@ -47,8 +55,31 @@ function scalar(value: string): string {
   return plain ? value : JSON.stringify(value);
 }
 
+/** The install step of a Yarn 2+ patient: the repo's own release under `node`, else Corepack's `yarn`. */
+function berryInstall(input: WorkflowInput, yarnPath: string | undefined): { setup: string[]; command: string } {
+  const args = berryArguments(input.installScripts === true).join(' ');
+  if (yarnPath === undefined) return { setup: ['corepack enable'], command: `yarn ${args}` };
+  return { setup: [], command: `node ${yarnPath} ${args}` };
+}
+
+function installFor(input: WorkflowInput): { setup: string[]; command: string } | undefined {
+  if (input.packageManager === 'yarn' && input.yarn?.berry === true) return berryInstall(input, input.yarn.yarnPath);
+  return INSTALL[input.packageManager];
+}
+
+/** The witness-run step: in `<patient>/<packageDir>` when there is one, with paths back to the checkout root. */
+function witnessRunStep(packageDir: string | undefined): Step {
+  const base = `node ${WINSHIFT_CHECKOUT_DIR}/bin/winshift.ts witness-run --project ${PATIENT_CHECKOUT_DIR} --out witness.json`;
+  if (packageDir === undefined) return { run: base };
+  const up = '../'.repeat(packageDir.split('/').length + 1);
+  return {
+    run: `node ${up}${WINSHIFT_CHECKOUT_DIR}/bin/winshift.ts witness-run --project ${up}${PATIENT_CHECKOUT_DIR} --package-dir ${packageDir} --out ${up}witness.json`,
+    workingDirectory: `${PATIENT_CHECKOUT_DIR}/${packageDir}`,
+  };
+}
+
 function steps(input: WorkflowInput): Step[] {
-  const install = INSTALL[input.packageManager];
+  const install = installFor(input);
   if (install === undefined) throw new TypeError(`the witness cannot install with ${input.packageManager}; use npm, pnpm or yarn`);
   return [
     { uses: { action: 'actions/checkout', pin: CHECKOUT }, with: { path: PATIENT_CHECKOUT_DIR } },
@@ -57,7 +88,7 @@ function steps(input: WorkflowInput): Step[] {
     ...install.setup.map((run) => ({ run })),
     { run: install.command, workingDirectory: PATIENT_CHECKOUT_DIR },
     { run: 'npm ci', workingDirectory: WINSHIFT_CHECKOUT_DIR },
-    { run: `node ${WINSHIFT_CHECKOUT_DIR}/bin/winshift.ts witness-run --project ${PATIENT_CHECKOUT_DIR} --out witness.json` },
+    witnessRunStep(input.packageDir),
     { uses: { action: 'actions/upload-artifact', pin: UPLOAD_ARTIFACT }, condition: 'always()', with: { name: WITNESS_ARTIFACT_NAME, path: 'witness.json', 'if-no-files-found': 'error' } },
   ];
 }
@@ -80,6 +111,11 @@ function renderStep(step: Step): string[] {
 
 function assertInput(input: WorkflowInput): void {
   if (!/^[0-9a-f]{40}$/.test(input.winshiftRef)) throw new TypeError('winshiftRef must be a full 40-character lowercase commit SHA');
+  if (input.packageDir !== undefined) assertPackageDir(input.packageDir);
+  const yarnPath = input.yarn?.yarnPath;
+  if (yarnPath === undefined) return;
+  assertPackageDir(yarnPath, 'yarnPath');
+  if (!/\.(?:cjs|js)$/.test(yarnPath)) throw new TypeError(`yarnPath must be a .cjs or .js file: ${JSON.stringify(yarnPath)}`);
 }
 
 /** The workflow file's text. Throws a TypeError for an unsupported package manager or a ref that is not a full SHA. */

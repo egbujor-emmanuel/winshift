@@ -175,7 +175,8 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-export async function detectProject(projectDir: string): Promise<Detection> {
+/** `lockfileDir` is where the lockfile lives when that is not the project itself (a monorepo package). */
+export async function detectProject(projectDir: string, lockfileDir = projectDir): Promise<Detection> {
   let text: string;
   try {
     text = await readFile(join(projectDir, 'package.json'), 'utf8');
@@ -190,6 +191,6 @@ export async function detectProject(projectDir: string): Promise<Detection> {
     return { supported: false, reason: 'invalid-package-json', detail: `package.json is not valid JSON: ${why}` };
   }
   const present: string[] = [];
-  for (const [lockfile] of LOCKFILES) if (await exists(join(projectDir, lockfile))) present.push(lockfile);
+  for (const [lockfile] of LOCKFILES) if (await exists(join(lockfileDir, lockfile))) present.push(lockfile);
   return detectFromPackage(pkg, present);
 }
