@@ -1,4 +1,5 @@
-/** The title and body of the draft pull request for an accepted cluster. Text that comes from the patient is shown as inline code. */
+/** The title and body of the draft pull request for an accepted cluster. Text that comes from the patient is shown as inline code. The user's profile and temp directories never appear in either. */
+import { redactProfile } from '../util/redact.ts';
 
 export interface PrCheck {
   name: string;
@@ -28,7 +29,7 @@ export function inline(text: string, max = 200): string {
 }
 
 export function prTitle(input: Pick<PrBodyInput, 'cls' | 'upstream' | 'clusterId'>): string {
-  return `fix(windows): ${input.cls} failures in ${input.upstream} (${input.clusterId})`;
+  return redactProfile(`fix(windows): ${input.cls} failures in ${input.upstream} (${input.clusterId})`);
 }
 
 function testLines(tests: readonly string[]): string[] {
@@ -64,5 +65,5 @@ export function buildPrBody(input: PrBodyInput): string {
     '',
     `Cluster \`${input.clusterId}\`, branch \`winshift/${input.clusterId}\`.`,
   ];
-  return `${lines.join('\n')}\n`;
+  return redactProfile(`${lines.join('\n')}\n`);
 }

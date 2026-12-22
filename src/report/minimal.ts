@@ -5,6 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { errorCode, writeJsonAtomic } from '../durable/atomic-file.ts';
+import { redactDeep } from '../util/redact.ts';
 
 type Event = Record<string, unknown> & { kind: string };
 
@@ -121,6 +122,6 @@ export function buildMinimalReport(date: string, events: readonly Event[]): Mini
 export async function writeMinimalReport(runDir: string, date: string): Promise<string> {
   const events = await readEvents(join(runDir, 'events.jsonl'));
   const file = join(runDir, 'report.json');
-  await writeJsonAtomic(file, buildMinimalReport(date, events));
+  await writeJsonAtomic(file, redactDeep(buildMinimalReport(date, events)));
   return file;
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { renderHtml, escapeHtml } from '../../src/report/html.ts';
@@ -51,6 +51,23 @@ test('helpers group clusters, vet links and tolerate odd values', () => {
   assert.equal(text({ a: 1 }), '{"a":1}');
   assert.equal(text('x'.repeat(10), 5), 'xx...');
   assert.equal(totalsLine(undefined), 'no Windows run recorded');
+});
+
+test('writeReport leaves the profile directory out of report.md, report.html and report.json', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'winshift-render-'));
+  try {
+    const home = homedir();
+    const event = { kind: 'cluster.result', repo: 'o/r', clusterId: 'c-1', cls: 'FILE_LOCK', evidence: `locked ${join(home, 'proj', 'a.txt')}`, status: 'needs-human', detail: `see ${home}`, costMicros: 1, seq: 1 };
+    await writeFile(join(dir, 'events.jsonl'), `${JSON.stringify(event)}\n`);
+    const files = await writeReport(dir, '2026-12-22');
+    for (const file of [files.markdown, files.html, files.json]) {
+      const written = readFileSync(file, 'utf8');
+      assert.ok(!written.includes(home) && !written.includes(JSON.stringify(home).slice(1, -1)), file);
+      assert.ok(written.includes('<HOME>') || written.includes('&lt;HOME&gt;'), file);
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test('writeReport writes report.md, report.html and report.json from events.jsonl only', async () => {

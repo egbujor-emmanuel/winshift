@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { buildPrBody, inline, prTitle } from '../../src/report/pr-body.ts';
@@ -88,6 +88,14 @@ test('assertOwnFork refuses the upstream repository and a fork of another owner'
   assert.throws(() => assertOwnFork('bot', 'upstream-owner/widgets', 'upstream-owner/widgets'), /upstream repository/);
   assert.throws(() => assertOwnFork('upstream-owner', 'Upstream-Owner/Widgets', 'upstream-owner/widgets'), /upstream repository/);
   assert.throws(() => assertOwnFork('bot', 'someone/widgets', 'upstream-owner/widgets'), /not the authenticated user bot/);
+});
+
+test('the pull request title and body carry no profile directory', () => {
+  const home = homedir();
+  const body = buildPrBody({ upstream: 'o/r', clusterId: 'c-1', cls: 'X', evidence: join(home, 'a'), tests: [`${join(home, 't.js')} :: x`], windowsBefore: `in ${home}`, windowsAfter: '', checks: [] });
+  assert.ok(!body.includes(home));
+  assert.ok(body.includes('<HOME>'));
+  assert.ok(!prTitle({ cls: 'X', upstream: home, clusterId: 'c-1' }).includes(home));
 });
 
 test('the pull request body names the class, tests, Windows before and after, Linux run, checks and session', () => {

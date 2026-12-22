@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { createRunLog, redact, summarize } from '../../src/log/events.ts';
+import { createRedactor } from '../../src/util/redact.ts';
 
 const dirs: string[] = [];
 after(() => {
@@ -80,6 +81,25 @@ test('fields named like secrets are dropped at every depth, in both files', () =
   const record = JSON.parse(lines(join(runDir, 'events.jsonl'))[0] ?? '');
   assert.deepEqual(record.nested, { ok: true, list: [{ n: 2 }] });
   assert.equal(record.user, 'ada');
+});
+
+test('the profile and temp directories are redacted in both files, at every depth', () => {
+  const home = 'C:\\Users\\User Name';
+  const redactText = createRedactor({ home, tmp: `${home}\\AppData\\Local\\Temp`, realpath: (path) => path });
+  const runDir = tempRunDir();
+  const record = createRunLog(runDir, redactText).event('step.failed', { cwd: `${home}\\proj`, nested: { list: [`${home}\\AppData\\Local\\Temp\\x`] }, error: new Error(`EBUSY ${home}\\a`), count: 2 });
+  const raw = readFileSync(join(runDir, 'events.jsonl'), 'utf8') + readFileSync(join(runDir, 'night.log'), 'utf8');
+  assert.ok(!raw.includes('User Name') && !raw.includes('Users'), raw);
+  assert.equal(record.cwd, '<HOME>\\proj');
+  assert.deepEqual(record.nested, { list: ['<TMP>\\x'] });
+  assert.equal(record.count, 2);
+  assert.match(raw, /cwd=<HOME>\\proj/);
+});
+
+test('the default writer redacts this machine\'s home directory', () => {
+  const runDir = tempRunDir();
+  createRunLog(runDir).event('where', { path: join(homedir(), 'proj') });
+  assert.ok(!readFileSync(join(runDir, 'events.jsonl'), 'utf8').includes(JSON.stringify(homedir()).slice(1, -1)));
 });
 
 test('caller data cannot overwrite ts, seq or kind', () => {

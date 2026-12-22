@@ -5,6 +5,7 @@ import { classifyFailure } from '../../src/classify/rules.ts';
 import { clusterFailures, clusterId, clusterTests, normaliseEvidence } from '../../src/diagnose/cluster.ts';
 import type { ClassifiedFailure } from '../../src/intake/run.ts';
 import { parseVitestEvidence } from '../../src/intake/parse/vitest-evidence.ts';
+import { createRedactor } from '../../src/util/redact.ts';
 
 function realFailures(): ClassifiedFailure[] {
   const text = readFileSync(new URL('../fixtures/reporters/vitest-evidence-json-schema.json', import.meta.url), 'utf8');
@@ -58,7 +59,9 @@ describe('clusterFailures', () => {
     const first = clusterFailures(failures);
     const second = clusterFailures([...failures].reverse());
     assert.deepEqual(first.map((c) => c.id), second.map((c) => c.id), 'the order of the failures does not change the ids');
-    assert.deepEqual(first.map((c) => c.id), [...first.map((c) => c.id)].sort());
+    const classified = first.filter((c) => c.cls !== 'OTHER').map((c) => c.id);
+    assert.deepEqual(classified, [...classified].sort());
+    assert.equal(first.findIndex((c) => c.cls === 'OTHER') === -1 ? first.length : first.findIndex((c) => c.cls === 'OTHER'), classified.length, 'OTHER clusters come last');
     assert.equal(new Set(first.map((c) => c.id)).size, first.length);
     const listed = first.flatMap(clusterTests);
     assert.equal(listed.length, 30);
@@ -73,5 +76,65 @@ describe('clusterFailures', () => {
     const classes = new Set(first.map((c) => c.cls));
     for (const cls of ['SHORT_PATH', 'PATH_SEPARATOR', 'DRIVE_LETTER'] as const) assert.ok(classes.has(cls), cls);
     assert.ok(first.length < 30, 'failures with the same root cause are grouped');
+  });
+});
+
+const HOME = 'C:\\Users\\User Name';
+const fakeRedactor = createRedactor({
+  home: HOME,
+  tmp: `${HOME}\\AppData\\Local\\Temp`,
+  realpath: (path) => {
+    if (path === HOME || path === `${HOME}\\AppData\\Local\\Temp`) return path;
+    if (path === 'C:\\Users\\USERNA~1') return HOME;
+    throw new Error(`ENOENT ${path}`);
+  },
+});
+
+describe('clustering by root cause', () => {
+  test('the real json-schema fixture: at most 5 clusters, no profile name or temp suffix, stable ids', () => {
+    const failures = realFailures();
+    const first = clusterFailures(failures, { redact: fakeRedactor });
+    const second = clusterFailures([...failures].reverse(), { redact: fakeRedactor });
+    assert.ok(first.length <= 5, `got ${first.length} clusters`);
+    assert.deepEqual(first.map((c) => c.id), second.map((c) => c.id));
+    assert.equal(first.flatMap(clusterTests).length, 30);
+    const text = JSON.stringify(first.map((c) => [c.id, c.evidence]));
+    for (const banned of ['bJNPsA', '3FC75c', 'HziuWk', 'oC0427', 'USERNA~1', 'USERNA%7E1', 'User Name']) assert.ok(!text.includes(banned), banned);
+    assert.deepEqual(new Set(first.filter((c) => c.cls !== 'OTHER').map((c) => c.cls)), new Set(['PATH_SEPARATOR', 'SHORT_PATH', 'DRIVE_LETTER']));
+  });
+
+  test('a drive-letter path and the file URL error are one cluster; short names, encoded or not, are one cluster', () => {
+    const clusters = clusterFailures([make('a.test.js', 'a', 'DRIVE_LETTER', 'C:/'), make('b.test.js', 'b', 'DRIVE_LETTER', 'File URL path must be absolute'), make('c.test.js', 'c', 'SHORT_PATH', 'USERNA~1'), make('d.test.js', 'd', 'SHORT_PATH', 'USERNA%7E1')], { redact: fakeRedactor });
+    assert.deepEqual(clusters.map((c) => c.failures.length).sort(), [2, 2]);
+  });
+
+  test('an OTHER failure joins the cluster with a failure in its top-level describe, from another file', () => {
+    const [cluster, ...rest] = clusterFailures([make('a.test.js', 'Suite > real', 'FILE_LOCK', 'EBUSY'), make('z/b.test.js', 'Suite > after', 'OTHER', '', 'boom'), make('y/c.test.js', 'Elsewhere > after', 'OTHER', '', 'boom')]);
+    assert.deepEqual(cluster?.knockOn.map((f) => f.title), ['Suite > after']);
+    assert.deepEqual(rest.map((c) => c.cls), ['OTHER']);
+  });
+
+  test('an OTHER failure joins the only classified cluster of its directory, but not one of several', () => {
+    const one = clusterFailures([make('src/x/a.test.js', 'a', 'FILE_LOCK', 'EBUSY'), make('src/x/b.test.js', 'b', 'OTHER', '', 'boom')]);
+    assert.equal(one.length, 1);
+    assert.deepEqual(one[0]?.knockOn.map((f) => f.title), ['b']);
+    const two = clusterFailures([make('src/x/a.test.js', 'a', 'FILE_LOCK', 'EBUSY'), make('src/x/c.test.js', 'c', 'COMMAND_LENGTH', 'ENAMETOOLONG'), make('src/x/b.test.js', 'b', 'OTHER', '', 'boom')]);
+    assert.deepEqual(two.map((c) => c.cls).slice(-1), ['OTHER']);
+    assert.equal(two.length, 3);
+  });
+
+  test('OTHER clusters come after every classified cluster', () => {
+    const failures = [make('o1.test.js', 'o1', 'OTHER', '', 'a'), make('o2.test.js', 'o2', 'OTHER', '', 'b'), make('c1.test.js', 'c1', 'FILE_LOCK', 'EBUSY'), make('c2.test.js', 'c2', 'COMMAND_LENGTH', 'ENAMETOOLONG')];
+    const classes = clusterFailures(failures).map((c) => c.cls);
+    assert.deepEqual(classes.slice(2), ['OTHER', 'OTHER']);
+  });
+
+  test('a cluster of more than 15 tests is split by file with distinct stable ids', () => {
+    const failures = Array.from({ length: 20 }, (_, i) => make(`t${String(Math.floor(i / 4)).padStart(2, '0')}.test.js`, `n${i}`, 'FILE_LOCK', 'EBUSY'));
+    const parts = clusterFailures(failures);
+    assert.deepEqual(parts.map((c) => c.failures.length), [12, 8]);
+    assert.equal(new Set(parts.map((c) => c.id)).size, 2);
+    assert.deepEqual(clusterFailures([...failures].reverse()).map((c) => c.id), parts.map((c) => c.id));
+    assert.equal(new Set(parts[0]?.files).size, 3);
   });
 });

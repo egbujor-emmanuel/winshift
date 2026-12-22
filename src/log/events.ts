@@ -1,5 +1,7 @@
 import { appendFileSync, closeSync, fstatSync, mkdirSync, openSync, readSync } from 'node:fs';
 import { join } from 'node:path';
+import { redactDeep, redactProfile } from '../util/redact.ts';
+import type { Redactor } from '../util/redact.ts';
 
 const SECRET_KEY = /key|token|secret|password/i;
 const KIND = /^[A-Za-z0-9_.:-]+$/;
@@ -134,9 +136,10 @@ function repairNewline(file: string): void {
 
 /**
  * An append-only run log: `night.log` for people, `events.jsonl` for machines. Writes are synchronous,
- * `seq` keeps counting after a restart, and fields that look like secrets are never written.
+ * `seq` keeps counting after a restart, fields that look like secrets are never written, and the user's profile and
+ * temp directories are replaced by `<HOME>` and `<TMP>` in every string, in both files.
  */
-export function createRunLog(runDir: string): RunLog {
+export function createRunLog(runDir: string, redactText: Redactor = redactProfile): RunLog {
   mkdirSync(runDir, { recursive: true });
   const eventsFile = join(runDir, 'events.jsonl');
   const nightFile = join(runDir, 'night.log');
@@ -147,7 +150,7 @@ export function createRunLog(runDir: string): RunLog {
       if (!KIND.test(kind)) {
         throw new Error(`invalid event kind ${JSON.stringify(kind)}: use letters, digits and . _ : -`);
       }
-      const clean = redact(data) as Record<string, unknown>;
+      const clean = redactDeep(redact(data), redactText) as Record<string, unknown>;
       for (const name of RESERVED) {
         delete clean[name];
       }
