@@ -135,6 +135,14 @@ describe('.yarnrc.yml', () => {
     assert.deepEqual(parseYarnrc('yarnPath:\n: x\n'), {});
   });
 
+  test('a 50,000-space near miss of a comment is read in linear time', () => {
+    const value = `a${' '.repeat(50_000)}b`;
+    const started = performance.now();
+    assert.deepEqual(parseYarnrc(`yarnPath: ${value}\n`), { yarnPath: value });
+    assert.ok(performance.now() - started < 100, 'took 100 ms or more');
+    assert.deepEqual(parseYarnrc('yarnPath: x#y # c\nnodeLinker: pnp #c\n'), { yarnPath: 'x#y', nodeLinker: 'pnp' });
+  });
+
   test('berry is yarn@2+ in packageManager or a yarnPath; Yarn 1 is not berry', async () => {
     assert.equal(yarnMajor('yarn@4.18.1'), 4);
     assert.equal(yarnMajor('yarn@1.22.22'), 1);

@@ -12,8 +12,16 @@ export interface Yarnrc {
 
 const MAX_BYTES = 256 * 1024;
 
+/** The text before the first `#` that follows whitespace: one linear pass, so a long run of spaces costs nothing extra. */
+function stripComment(raw: string): string {
+  for (let at = raw.indexOf('#', 1); at !== -1; at = raw.indexOf('#', at + 1)) {
+    if (/\s/.test(raw.charAt(at - 1))) return raw.slice(0, at);
+  }
+  return raw;
+}
+
 function unquote(raw: string): string {
-  const value = raw.replace(/\s+#.*$/, '').trim();
+  const value = stripComment(raw).trim();
   const quote = value[0];
   if ((quote === '"' || quote === "'") && value.length >= 2 && value.endsWith(quote)) return value.slice(1, -1);
   return value;

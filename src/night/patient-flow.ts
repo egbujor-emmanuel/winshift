@@ -21,6 +21,7 @@ import type { RepairResult } from '../inspect/loop.ts';
 import { repairWithQuota } from './repair.ts';
 import { reportStepBody } from './report-step.ts';
 import type { RepairContext } from './repair.ts';
+import { lowDiskReason } from './disk-guard.ts';
 import { createStore } from './store.ts';
 import { linkNodeModules } from './worktree-deps.ts';
 
@@ -100,6 +101,8 @@ async function oneCluster(ctx: PatientCtx, rctx: RepairContext, cluster: Cluster
   if (deferred) return { status: 'deferred-quota', detail: 'an earlier cluster found the Tirion quota used up until after the stop time' };
   if (ctx.config.clock.now() >= ctx.config.stopAt) return { status: 'deferred-stop', detail: 'the stop time had passed before this cluster started' };
   try {
+    const low = await lowDiskReason({ env: ctx.config.env, log: ctx.config.log }, ctx.config.paths.worktreesDir, { repo: ctx.patient.upstream, clusterId: cluster.id });
+    if (low !== undefined) return { status: 'deferred-disk', detail: low };
     return await repairWithQuota(rctx, cluster);
   } catch (error) {
     ctx.config.log.event('step.failed', { repo: ctx.patient.upstream, step: 'cluster', clusterId: cluster.id, error: message(error) });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { join, sep } from 'node:path';
 import { describe, test } from 'node:test';
 import { installCommand, installDependencies } from '../../src/night/install.ts';
 import type { InstallRunner } from '../../src/night/install.ts';
@@ -157,7 +157,8 @@ describe('installDependencies', () => {
       const calls: { args: string[]; env: NodeJS.ProcessEnv; cwd: string }[] = [];
       const run: InstallRunner = async (_file, args, cwd, env) => void calls.push({ args, env, cwd });
       const listed: string[][] = [];
-      const list = async (_file: string, args: string[]): Promise<string> => (listed.push(args), '{"name":"trash-cli","dependencies":{"ava":{"version":"6.4.1"}}}');
+      const profilePath = join(homedir(), 'some-patient');
+      const list = async (_file: string, args: string[]): Promise<string> => (listed.push(args), JSON.stringify({ name: 'trash-cli', path: profilePath, dependencies: { ava: { version: '6.4.1' } } }));
       const events: { kind: string; data?: Record<string, unknown> }[] = [];
       const log = { event: (kind: string, data?: Record<string, unknown>) => void events.push({ kind, data }) };
       const resolvedDir = join(dir, 'out', 'install');
@@ -167,7 +168,10 @@ describe('installDependencies', () => {
       assert.equal(calls[0]?.cwd, dir);
       assert.equal(calls[0]?.env.GITHUB_TOKEN, undefined);
       assert.deepEqual(listed[0]?.slice(1), ['ls', '--json', '--depth=0']);
-      assert.equal(JSON.parse(await readFile(join(resolvedDir, 'resolved.json'), 'utf8')).dependencies.ava.version, '6.4.1');
+      const resolved = await readFile(join(resolvedDir, 'resolved.json'), 'utf8');
+      assert.equal(JSON.parse(resolved).dependencies.ava.version, '6.4.1');
+      assert.equal(JSON.parse(resolved).path, '<HOME>/some-patient'.replace('/', sep));
+      assert.ok(!resolved.includes(profilePath.replaceAll('\\', '\\\\')), 'the raw profile path is gone');
       assert.equal(events[0]?.kind, 'install.unlocked');
       assert.equal(events[0]?.data?.repo, 'sindresorhus/trash-cli');
       assert.match(String(events[0]?.data?.reason), /no package-lock\.json/);

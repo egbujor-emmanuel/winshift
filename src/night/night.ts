@@ -18,6 +18,7 @@ import { localDate, nightPaths, patientRunId, patientSlug } from './paths.ts';
 import type { NightPaths } from './paths.ts';
 import { parsePatients } from './patients.ts';
 import type { Patient } from './patients.ts';
+import { lowDiskReason } from './disk-guard.ts';
 import { runPatient } from './patient-flow.ts';
 import type { PatientOutcome } from './patient-flow.ts';
 import type { GithubConfig, NightConfig } from './patient-steps.ts';
@@ -41,7 +42,7 @@ export interface NightSummary {
   date: string;
   runDir: string;
   reportFile: string;
-  outcomes: Record<string, PatientOutcome | 'skipped-stop-time'>;
+  outcomes: Record<string, PatientOutcome | 'skipped-stop-time' | 'deferred-low-disk'>;
 }
 
 const DEFAULT_INTAKE = { timeoutMs: 30 * 60_000, maxOutputBytes: 64 * 1024 * 1024 };
@@ -88,6 +89,12 @@ async function loop(paths: NightPaths, manifest: Manifest, deps: NightDeps, log:
       if (!started && config.clock.now() >= manifest.stopAt) {
         log.event('patient.skipped', { repo: patient.upstream, reason: 'the stop time had passed' });
         outcomes[patient.upstream] = 'skipped-stop-time';
+        continue;
+      }
+      const low = started ? undefined : await lowDiskReason({ env: config.env, log }, paths.patientsDir, { repo: patient.upstream });
+      if (low !== undefined) {
+        log.event('patient.skipped', { repo: patient.upstream, reason: low });
+        outcomes[patient.upstream] = 'deferred-low-disk';
         continue;
       }
       outcomes[patient.upstream] = await runPatient(config, patient);

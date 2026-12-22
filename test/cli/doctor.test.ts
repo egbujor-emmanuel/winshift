@@ -26,6 +26,7 @@ function host(tirion: string, extra: Partial<DoctorHost> = {}, env: NodeJS.Proce
     run: async (file, args) => (file.endsWith('reg.exe') ? { ok: true, stdout: '    LongPathsEnabled    REG_DWORD    0x1' } : { ok: true, stdout: args[0] === 'config' ? 'true' : 'git version 2.50.0' }),
     fileExists: () => true,
     symlinkProblem: async () => undefined,
+    freeGb: async () => 50,
     ...extra,
   };
 }
@@ -37,6 +38,19 @@ test('doctor prints a table, never the token, and exits 0 when everything requir
     for (const name of ['Node.js', 'git', 'npm', 'Tirion binary', 'GITHUB_TOKEN', 'Windows long paths', 'Symlink privilege', 'git core.autocrlf']) assert.ok(result.stdout.includes(name), name);
     assert.ok(!result.stdout.includes('secret-token-value'));
     assert.match(result.stdout, /Everything required is in place/);
+  });
+});
+
+test('doctor warns at 5 GB free, fails below 3 GB, and is quiet at 50 GB', async () => {
+  await withTirion(async (tirion) => {
+    const warn = await doctorCommand([], host(tirion, { freeGb: async () => 5 }));
+    assert.equal(warn.code, 0, warn.stdout);
+    assert.match(warn.stdout, /Free disk\s+warn/);
+    const fail = await doctorCommand([], host(tirion, { freeGb: async () => 2 }));
+    assert.equal(fail.code, 1);
+    assert.match(fail.stdout, /Missing: Free disk/);
+    const ok = await doctorCommand([], host(tirion));
+    assert.match(ok.stdout, /Free disk\s+ok/);
   });
 });
 

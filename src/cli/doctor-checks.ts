@@ -5,6 +5,7 @@ import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { resolveTirionBinary } from '../fix/binary.ts';
+import { DEFAULT_MIN_FREE_GB, freeGb } from '../night/disk-guard.ts';
 import { installCommand } from '../night/install.ts';
 import { resolveGitBinary } from '../witness/git-binary.ts';
 import { tokenFromEnv } from '../witness/github.ts';
@@ -29,6 +30,8 @@ export interface DoctorHost {
   fileExists(path: string): boolean;
   /** Try to create a symbolic link in a temporary directory; returns the problem or `undefined`. */
   symlinkProblem(): Promise<string | undefined>;
+  /** Free GB on the drive of the current folder, or `undefined` when it cannot be read. */
+  freeGb(): Promise<number | undefined>;
 }
 
 const LONG_PATHS_KEY = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem';
@@ -42,6 +45,7 @@ export function realHost(): DoctorHost {
       execFile(file, args, { windowsHide: true, timeout: 15_000, encoding: 'utf8' }, (error, stdout) => resolve({ ok: error === null, stdout: stdout.trim() }));
     }),
     fileExists: existsSync,
+    freeGb: () => freeGb(process.cwd()),
     async symlinkProblem() {
       const dir = await mkdtemp(join(tmpdir(), 'winshift-doctor-'));
       try {
@@ -117,6 +121,16 @@ async function symlinkCheck(host: DoctorHost): Promise<Check> {
   return problem === undefined ? { name: 'Symlink privilege', status: 'ok', required: false, detail: 'a symbolic link can be created' } : { name: 'Symlink privilege', status: 'warn', required: false, detail: `cannot create a symbolic link: ${problem.slice(0, 120)}` };
 }
 
+/** Free space of the drive the night runs on: warn below 10 GB, fail below 3 GB (the default `WINSHIFT_MIN_FREE_GB`). */
+async function diskCheck(host: DoctorHost): Promise<Check> {
+  const name = 'Free disk';
+  const free = await host.freeGb();
+  if (free === undefined) return { name, status: 'warn', required: false, detail: 'could not read the free space' };
+  const detail = `${Math.round(free * 10) / 10} GB free`;
+  if (free < DEFAULT_MIN_FREE_GB) return { name, status: 'MISSING', required: true, detail: `${detail}: at least ${DEFAULT_MIN_FREE_GB} GB is needed` };
+  return free < 10 ? { name, status: 'warn', required: false, detail: `${detail}: a large patient may not fit` } : { name, status: 'ok', required: true, detail };
+}
+
 async function autocrlfCheck(host: DoctorHost): Promise<Check> {
   const git = gitPath(host);
   const result = typeof git === 'string' ? await host.run(git, ['config', 'core.autocrlf']) : { ok: false, stdout: '' };
@@ -134,6 +148,7 @@ export async function runChecks(host: DoctorHost): Promise<Check[]> {
     tokenCheck(host),
     await longPathsCheck(host),
     await symlinkCheck(host),
+    await diskCheck(host),
     await autocrlfCheck(host),
   ];
 }

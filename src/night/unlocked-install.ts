@@ -1,6 +1,7 @@
 /**
  * Install a patient with no lockfile (`npm install --no-package-lock --ignore-scripts --no-audit --no-fund`) and record
- * what the registry resolved: `npm ls --json --depth=0` goes to `<resolvedDir>/resolved.json`. A patient with no
+ * what the registry resolved: `npm ls --json --depth=0` goes to `<resolvedDir>/resolved.json` (profile and temp paths
+ * redacted). A patient with no
  * dependencies is not installed at all.
  */
 import { execFile } from 'node:child_process';
@@ -8,6 +9,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runnerEnvironment } from '../intake/exec.ts';
 import { hasDependencies, unlockedInstallArgs } from '../intake/npm-unlocked.ts';
+import { redactProfile } from '../util/redact.ts';
 import type { InstallOptions, InstallRunner } from './install.ts';
 import { resolveManager } from './manager-binary.ts';
 
@@ -70,7 +72,7 @@ export async function installUnlocked(repoDir: string, run: InstallRunner, optio
   const listing = await (options.list ?? capture)(file, [...prefix, 'ls', '--json', '--depth=0'], repoDir, env);
   if (options.resolvedDir !== undefined) {
     await mkdir(options.resolvedDir, { recursive: true });
-    await writeFile(join(options.resolvedDir, 'resolved.json'), resolvedText(listing));
+    await writeFile(join(options.resolvedDir, 'resolved.json'), redactProfile(resolvedText(listing)));
   }
   options.log?.event('install.unlocked', { repo: options.upstream ?? repoDir, reason: 'no package-lock.json, yarn.lock, pnpm-lock.yaml or bun.lock: installed from the registry without a lockfile' });
   return true;
