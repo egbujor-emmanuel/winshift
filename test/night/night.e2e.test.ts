@@ -105,6 +105,15 @@ async function waitFor(check: () => Promise<boolean>, timeoutMs: number, what: s
   throw new Error(`timed out waiting for ${what}`);
 }
 
+function pidAnswers(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
 type Event = Record<string, unknown> & { kind: string; seq: number };
 
 test('a night killed mid-cluster with SIGKILL resumes and finishes without repeating side effects', { timeout: 280_000 }, async () => {
@@ -121,6 +130,9 @@ test('a night killed mid-cluster with SIGKILL resumes and finishes without repea
   const killed = await first.exited;
   assert.equal(killed.signal, 'SIGKILL');
   assert.equal(existsSync(join(w.runDir, 'report.json')), false, 'a killed night writes no report');
+
+  const pid = first.child.pid;
+  if (pid !== undefined) await waitFor(async () => !pidAnswers(pid), 10_000, `the killed night (pid ${pid}) to be gone`);
 
   const resumed = await start('resume', w).exited;
   assert.equal(resumed.code, 0, `resume failed:\n${resumed.stderr}\n${resumed.stdout}`);
@@ -158,6 +170,15 @@ test('a night killed mid-cluster with SIGKILL resumes and finishes without repea
   assert.equal(w.fake.state.pulls.length, 1);
   assert.equal(w.fake.state.pulls[0]?.draft, true);
   assert.equal(kinds('pr.opened').length, 1);
+
+  // The watch phase ran after the resume, on the virtual clock, and the night ended once.
+  const watchRounds = events.filter((event) => event.kind === 'watch.round');
+  assert.ok(watchRounds.length >= 1, 'at least one watch round');
+  assert.equal(kinds('night.end').length, 1);
+  const resumeIndex = events.findIndex((event) => event.kind === 'resume.night');
+  const endIndex = events.findIndex((event) => event.kind === 'night.end');
+  assert.ok(events.findIndex((event) => event.kind === 'watch.round') > resumeIndex, 'the watch phase ran after the resume');
+  assert.ok(endIndex > events.findLastIndex((event) => event.kind === 'watch.round'), 'night.end follows the last watch round');
   assert.equal(w.fake.server.seen.some((seen) => /merge/.test(seen.url) || seen.url.includes('/repos/upstream-owner/widgets/pulls')), false);
   assert.match(String(w.fake.state.pulls[0]?.body), /sess-1/);
   assert.match(readFileSync(join(w.runDir, 'report.md'), 'utf8'), /pull\/1/);

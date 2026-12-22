@@ -11,8 +11,18 @@ if ((mode !== 'night' && mode !== 'resume') || workDir === undefined || configFi
 }
 const config = JSON.parse(readFileSync(configFile, 'utf8')) as { cloneUrl: string; baseUrl: string; pushUrl: string };
 
+// Virtual clock: sleeping advances the clock at once, so the watch phase runs its rounds to the stop time in moments.
+let offsetMs = 0;
+const now = (): number => Date.now() + offsetMs;
+const sleep = async (ms: number): Promise<void> => {
+  offsetMs += ms;
+  await delay(1);
+};
+
 const deps = {
   workDir,
+  now,
+  sleep,
   cloneUrl: () => config.cloneUrl,
   github: {
     baseUrl: config.baseUrl,
