@@ -8,6 +8,7 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { classifyFailure } from '../classify/rules.ts';
 import type { Classification } from '../classify/rules.ts';
+import { fillSoleFile } from './ava-files.ts';
 import { buildCommand, validateOptions } from './command.ts';
 import type { CommandOptions, RunnerCommand } from './command.ts';
 import { detectProject } from './detect.ts';
@@ -131,6 +132,11 @@ function parse(command: RunnerCommand, text: string): ParsedReport {
   return command.runner === 'mocha' ? parseMochaJson(text, command.cwd) : parseJestJson(text, command.cwd);
 }
 
+/** AVA's TAP has no file name: fill in the project's only test file when there is exactly one. */
+async function withFiles(command: RunnerCommand, failures: FailureRecord[]): Promise<FailureRecord[]> {
+  return command.runner === 'ava' ? fillSoleFile(failures, command.cwd) : failures;
+}
+
 function classify(failures: FailureRecord[]): ClassifiedFailure[] {
   return failures.map((failure) => ({ ...failure, classification: classifyFailure(failure) }));
 }
@@ -160,7 +166,7 @@ async function finish(
   }
   if (evidencePath !== undefined) evidence.evidencePath = evidencePath;
   const { failures, ...totals } = report;
-  const result: IntakeResult = { status: 'completed', runner, packageManager, exitCode, durationMs: outcome.durationMs, totals, failures: classify(failures), evidence };
+  const result: IntakeResult = { status: 'completed', runner, packageManager, exitCode, durationMs: outcome.durationMs, totals, failures: classify(await withFiles(command, failures)), evidence };
   return fallback === undefined ? result : { ...result, reporterFallback: fallback };
 }
 

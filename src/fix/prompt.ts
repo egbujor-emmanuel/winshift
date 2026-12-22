@@ -61,6 +61,11 @@ const RULES = [
   '- Keep the change small. Do not add dependencies. Do not touch files unrelated to this cause.',
 ];
 
+function clusterTitles(cluster: Cluster, max: number): string[] {
+  const titles = [...cluster.failures, ...cluster.knockOn].filter((failure) => failure.file === '').map((failure) => `- ${bound(failure.title, 200)}`);
+  return titles.length > max ? [...titles.slice(0, max), `(${titles.length - max} more not listed.)`] : titles;
+}
+
 /** The first prompt for one cluster. */
 export function buildFixPrompt(cluster: Cluster, limits: PromptLimits = DEFAULT_LIMITS): string {
   const listed = cluster.failures.slice(0, limits.maxTests);
@@ -82,6 +87,10 @@ export function buildFixPrompt(cluster: Cluster, limits: PromptLimits = DEFAULT_
   if (cluster.knockOn.length > 0) {
     lines.push(`## Knock-on failures (${cluster.knockOn.length})`, 'These tests failed in the same files with no error of their own that we recognise. They may pass once the cause is fixed:');
     lines.push(...cluster.knockOn.slice(0, limits.maxTests).map((failure) => `- ${failure.file}: ${bound(failure.title, 200)}`), '');
+  }
+  if (cluster.byTitle === true) {
+    const nameless = clusterTitles(cluster, limits.maxTests);
+    lines.push('## Tests without a file', "The test runner's report does not name a test file for these tests. Run the whole suite and find them by title:", ...nameless, '');
   }
   lines.push('Fix the code, run the failing tests if you can, and finish with a short summary of what you changed and why.');
   return lines.join('\n');

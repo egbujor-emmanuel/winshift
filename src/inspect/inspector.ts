@@ -13,6 +13,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Cluster } from '../diagnose/cluster.ts';
+import { wholeSuite } from '../intake/command.ts';
 import type { CommandOptions } from '../intake/command.ts';
 import { runIntake } from '../intake/run.ts';
 import type { ClassifiedFailure, Evidence, IntakeResult } from '../intake/run.ts';
@@ -89,13 +90,16 @@ function notCompleted(result: IntakeResult): string {
 }
 
 async function clusterTests(input: InspectorInput): Promise<{ check: CheckResult; knockOnFixed: string[] }> {
-  const run = await runIntake(input.worktreeDir, join(input.runDir, 'cluster'), { ...input.options, files: input.cluster.files });
+  const { cluster } = input;
+  const byTitle = cluster.byTitle === true || cluster.files.length === 0;
+  const run = await runIntake(input.worktreeDir, join(input.runDir, 'cluster'), byTitle ? wholeSuite(input.options) : { ...input.options, files: cluster.files });
   const evidence = evidencePaths('evidence' in run ? run.evidence : undefined);
   if (run.status !== 'completed') return { check: fail('cluster-tests', notCompleted(run), [], evidence), knockOnFixed: [] };
   if (run.totals.total === 0) return { check: fail('cluster-tests', 'the cluster files ran no test', [], evidence), knockOnFixed: [] };
-  const failing = new Set(run.failures.map(testKey));
-  const still = input.cluster.failures.filter((failure) => failing.has(testKey(failure)));
-  const knockOnFixed = input.cluster.knockOn.filter((failure) => !failing.has(testKey(failure))).map((failure) => failure.title);
+  const failing = new Set(run.failures.map((failure) => (byTitle ? failure.title : testKey(failure))));
+  const failsNow = (failure: ClassifiedFailure): boolean => failing.has(byTitle ? failure.title : testKey(failure));
+  const still = cluster.failures.filter(failsNow);
+  const knockOnFixed = cluster.knockOn.filter((failure) => !failsNow(failure)).map((failure) => failure.title);
   if (still.length > 0) return { check: fail('cluster-tests', `${still.length} of ${input.cluster.failures.length} cluster tests still fail`, still.slice(0, SHOWN).map(describe), evidence), knockOnFixed };
   return { check: pass('cluster-tests', `${input.cluster.failures.length} cluster tests pass`, evidence), knockOnFixed };
 }

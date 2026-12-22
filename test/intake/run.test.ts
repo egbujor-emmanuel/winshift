@@ -178,6 +178,19 @@ describe('runIntake with fake runner packages', () => {
     assert.equal(result.failures.length, 5);
   });
 
+  test('AVA TAP: with one test file the failures get that file; with two they stay file-less', async () => {
+    const source = "import { readFileSync } from 'node:fs'; process.stdout.write(readFileSync(new URL('../../fixture.tap', import.meta.url))); process.exit(1);";
+    const one = await project('ava', { 'test.js': '', 'helpers/_util.js': '', 'node_modules/x/test.js': '' });
+    await copyFile(new URL('ava-trash-cli.tap', FIXTURES), join(one, 'fixture.tap'));
+    await fakeRunner(one, 'ava', source);
+    const single = completed(await runIntake(one, join(one, 'run'), OPTIONS));
+    assert.deepEqual([...new Set(single.failures.map((failure) => failure.file))], ['test.js']);
+    const two = await project('ava', { 'test.js': '', 'test/other.js': '' });
+    await copyFile(new URL('ava-trash-cli.tap', FIXTURES), join(two, 'fixture.tap'));
+    await fakeRunner(two, 'ava', source);
+    assert.deepEqual([...new Set(completed(await runIntake(two, join(two, 'run'), OPTIONS)).failures.map((failure) => failure.file))], ['']);
+  });
+
   test('a runner that dies without a report is a crashed result with its stderr', async () => {
     const dir = await project('jest');
     await fakeRunner(dir, 'jest', "console.error('config is broken'); process.exit(2);");

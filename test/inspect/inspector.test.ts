@@ -41,7 +41,7 @@ interface Project {
   witnessCalls: string[];
   /** Apply `files` (null deletes) on the cluster branch and commit; returns the head. */
   fix(files: Record<string, string | null>): Promise<string>;
-  inspectWith(head: string, witness?: LinuxWitness): Promise<Inspection>;
+  inspectWith(head: string, witness?: LinuxWitness, cluster?: Cluster): Promise<Inspection>;
 }
 
 const GOOD: WitnessReport = { status: 'compared', branch: 'b', headSha: 'h', runId: 7, conclusion: 'success', comparison: { status: 'compared', linuxStatus: 'completed', failures: [], linuxOnly: [], contamination: [], counts: { 'windows-only': 0, 'fails-everywhere': 0, 'not-run-on-linux': 0 } } };
@@ -75,7 +75,7 @@ async function project(): Promise<Project> {
       assert.ok(done.ok);
       return done.headSha;
     },
-    inspectWith: (head, override) => inspect({ ...input, headSha: head, runDir: join(scratch, `inspect-${runs++}`), witness: override ?? witness }),
+    inspectWith: (head, override, cluster) => inspect({ ...input, ...(cluster === undefined ? {} : { cluster }), headSha: head, runDir: join(scratch, `inspect-${runs++}`), witness: override ?? witness }),
   };
 }
 
@@ -109,6 +109,27 @@ describe('inspect', () => {
     assert.match(check(result, 'cluster-tests').problems[0] ?? '', /a\.test\.js: adds/);
     assert.equal(check(result, 'linux-witness').status, 'skipped');
     assert.deepEqual(p.witnessCalls, []);
+  });
+
+  test('a byTitle cluster (no test file) runs the whole suite and judges its titles: pass when they pass, fail when one still fails', async () => {
+    const p = await project();
+    const nameless: Cluster = { ...CLUSTER, files: [], byTitle: true, failures: [{ ...CLUSTER.failures[0]!, file: '' }] };
+    const fixed = await p.fix({ 'lib.js': FIXED_LIB });
+    const passed = await p.inspectWith(fixed, undefined, nameless);
+    assert.equal(check(passed, 'cluster-tests').status, 'passed', check(passed, 'cluster-tests').detail);
+    assert.doesNotMatch(check(passed, 'cluster-tests').detail, /unusable path|non-empty array/);
+    const broken = await p.fix({ 'lib.js': 'export const add = (a, b) => a - b;\nexport const twice = (x) => x * 2;\n' });
+    const failed = await p.inspectWith(broken, undefined, nameless);
+    assert.equal(check(failed, 'cluster-tests').status, 'failed');
+    assert.match(check(failed, 'cluster-tests').detail, /1 of 1 cluster tests still fail/);
+    assert.doesNotMatch(check(failed, 'cluster-tests').detail, /non-empty array/);
+  });
+
+  test('a cluster with an empty files list is treated as byTitle, never sent to Intake as files: []', async () => {
+    const p = await project();
+    const head = await p.fix({ 'lib.js': FIXED_LIB });
+    const result = await p.inspectWith(head, undefined, { ...CLUSTER, files: [] });
+    assert.equal(check(result, 'cluster-tests').status, 'passed', check(result, 'cluster-tests').detail);
   });
 
   test('skipping the test passes the cluster run but anti-cheat refuses it', async () => {

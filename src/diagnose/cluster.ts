@@ -38,8 +38,13 @@ export interface Cluster {
   failures: ClassifiedFailure[];
   /** `OTHER` failures attached to the cluster, listed but not counted. */
   knockOn: ClassifiedFailure[];
-  /** Test files of `failures` and `knockOn`, sorted. */
+  /** Test files of `failures` and `knockOn`, sorted. May be empty: see `byTitle`. */
   files: string[];
+  /**
+   * Some test of the cluster has no file in the runner's report. Rerun and judge the cluster by running the whole suite
+   * once and looking at its test titles; never pass `files` to Intake (a missing `files` means the whole suite).
+   */
+  byTitle?: true;
 }
 
 export interface ClusterOptions {
@@ -126,9 +131,11 @@ function ownerFor(failure: ClassifiedFailure, owners: Owners): Draft | undefined
 function toClusters(draft: Draft): Cluster[] {
   const knockOn = [...draft.knockOn].sort(byFileThenTitle);
   return splitParts(draft.failures, knockOn).map((part, index) => {
-    const files = new Set([...part.failures, ...part.knockOn].map((failure) => failure.file).filter((file) => file !== ''));
+    const tests = [...part.failures, ...part.knockOn];
+    const files = new Set(tests.map((failure) => failure.file).filter((file) => file !== ''));
     const id = index === 0 ? draft.id : clusterId(draft.cls, `${draft.shape}\npart ${index + 1}`);
-    return { id, cls: draft.cls, evidence: draft.evidence, failures: part.failures, knockOn: part.knockOn, files: [...files].sort(compareCodeUnits) };
+    const byTitle = tests.some((failure) => failure.file === '');
+    return { id, cls: draft.cls, evidence: draft.evidence, failures: part.failures, knockOn: part.knockOn, files: [...files].sort(compareCodeUnits), ...(byTitle ? { byTitle: true as const } : {}) };
   });
 }
 

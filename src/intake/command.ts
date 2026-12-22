@@ -58,6 +58,13 @@ export type CommandFailure = 'runner-not-installed' | 'invalid-runner-package' |
 
 export type CommandResult = { ok: true; command: RunnerCommand } | { ok: false; reason: CommandFailure; detail: string };
 
+/** The options of a run of the whole suite: a missing `files` means that; an empty `files` is refused by `validateOptions`. */
+export function wholeSuite(options: CommandOptions): CommandOptions {
+  const copy = { ...options };
+  delete copy.files;
+  return copy;
+}
+
 export function validateOptions(options: CommandOptions): void {
   for (const key of ['timeoutMs', 'maxOutputBytes'] as const) {
     const value: unknown = options?.[key];

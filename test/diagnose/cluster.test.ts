@@ -25,6 +25,23 @@ describe('normaliseEvidence and clusterId', () => {
   });
 });
 
+describe('byTitle clusters', () => {
+  test('failures with no file give files: [] and byTitle: true; failures with a file do not', () => {
+    const [nameless] = clusterFailures([make('', 'one', 'PATH_SEPARATOR', 'x\\y'), make('', 'two', 'PATH_SEPARATOR', 'x/y')]);
+    assert.deepEqual(nameless?.files, []);
+    assert.equal(nameless?.byTitle, true);
+    const [named] = clusterFailures([make('test.js', 'one', 'PATH_SEPARATOR', 'x\\y')]);
+    assert.deepEqual(named?.files, ['test.js']);
+    assert.equal('byTitle' in (named ?? {}), false);
+  });
+
+  test('a file-less OTHER failure forms its own byTitle cluster', () => {
+    const clusters = clusterFailures([make('', 'lone', 'OTHER', '', 'AssertionError: t.false() Value is not false')]);
+    assert.equal(clusters.length, 1);
+    assert.equal(clusters[0]?.byTitle, true);
+  });
+});
+
 describe('clusterFailures', () => {
   test('same class and same normalised evidence share a cluster', () => {
     const clusters = clusterFailures([make('a.test.js', 'one', 'PATH_SEPARATOR', 'x\\y'), make('b.test.js', 'two', 'PATH_SEPARATOR', 'X/Y'), make('c.test.js', 'three', 'LINE_ENDINGS', 'x/y')]);

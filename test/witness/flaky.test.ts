@@ -85,17 +85,20 @@ describe('confirmFailures', () => {
     assert.equal(report.reruns.length, 1);
   });
 
-  test('a failure with no test file cannot be rerun and is flaky; an unusable file name is refused, not run', async () => {
+  test('a failure with no test file is rerun by title over the whole suite; an unusable file name is refused, not run', async () => {
     const dir = await project();
-    const [failure] = await windowsFailures(dir);
-    assert.ok(failure);
-    const nameless = { ...failure, file: '' };
-    const escaping = { ...failure, file: '../outside.test.js' };
-    const report = await confirmFailures(dir, join(dir, '.run', 'flaky'), [nameless, escaping], OPTIONS);
-    assert.equal(report.deterministic.length, 0);
-    assert.equal(report.flaky.length, 2);
-    assert.match(report.flaky.find((f) => f.failure === nameless)?.reason ?? '', /names no test file/);
-    assert.equal(report.reruns[0]?.status, 'invalid-request');
+    const failures = await windowsFailures(dir);
+    const always = failures.find((f) => f.title === 'always fails');
+    const once = failures.find((f) => f.title === 'fails once');
+    assert.ok(always && once);
+    const report = await confirmFailures(dir, join(dir, '.run', 'flaky'), [{ ...always, file: '' }, { ...once, file: '' }], OPTIONS);
+    assert.deepEqual(report.deterministic.map((f) => f.title), ['always fails']);
+    assert.equal(report.flaky[0]?.failure.title, 'fails once');
+    assert.ok(report.reruns.every((rerun) => rerun.wholeSuite === true && rerun.files.length === 0 && rerun.status === 'completed'));
+    const escaping = { ...always, file: '../outside.test.js' };
+    const refused = await confirmFailures(dir, join(dir, '.run', 'flaky2'), [escaping], OPTIONS);
+    assert.equal(refused.deterministic.length, 0);
+    assert.equal(refused.reruns[0]?.status, 'invalid-request');
   });
 
   test('zero reruns confirm nothing and keep every failure', async () => {
