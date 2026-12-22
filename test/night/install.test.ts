@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
@@ -134,13 +134,57 @@ describe('installDependencies', () => {
     }
   });
 
-  test('no lockfile, no install', async () => {
+  test('no lockfile and no dependencies, no install', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'winshift-install-'));
     try {
       const run: InstallRunner = async () => assert.fail('must not run');
       assert.equal((await installDependencies(dir, { run })).installed, false);
+      await writeFile(join(dir, 'package.json'), JSON.stringify({ name: 'x', dependencies: {}, devDependencies: {} }));
+      assert.equal((await installDependencies(dir, { run })).installed, false);
+      await writeFile(join(dir, 'package.json'), '{ nope');
+      await assert.rejects(installDependencies(dir, { run }), /not valid JSON/);
+      await writeFile(join(dir, 'package.json'), '[]');
+      await assert.rejects(installDependencies(dir, { run }), /JSON object/);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  test('no lockfile with devDependencies: npm install --no-package-lock, resolved.json and an install.unlocked event', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'winshift-install-'));
+    try {
+      await writeFile(join(dir, 'package.json'), JSON.stringify({ name: 'trash-cli', devDependencies: { ava: '^6.0.0' } }));
+      const calls: { args: string[]; env: NodeJS.ProcessEnv; cwd: string }[] = [];
+      const run: InstallRunner = async (_file, args, cwd, env) => void calls.push({ args, env, cwd });
+      const listed: string[][] = [];
+      const list = async (_file: string, args: string[]): Promise<string> => (listed.push(args), '{"name":"trash-cli","dependencies":{"ava":{"version":"6.4.1"}}}');
+      const events: { kind: string; data?: Record<string, unknown> }[] = [];
+      const log = { event: (kind: string, data?: Record<string, unknown>) => void events.push({ kind, data }) };
+      const resolvedDir = join(dir, 'out', 'install');
+      const result = await installDependencies(dir, { ...LOOKUP, run, list, log, resolvedDir, upstream: 'sindresorhus/trash-cli' });
+      assert.deepEqual(result, { packageManager: 'npm', lockfile: undefined, installed: true });
+      assert.deepEqual(calls[0]?.args.slice(1), ['install', '--no-package-lock', '--ignore-scripts', '--no-audit', '--no-fund']);
+      assert.equal(calls[0]?.cwd, dir);
+      assert.equal(calls[0]?.env.GITHUB_TOKEN, undefined);
+      assert.deepEqual(listed[0]?.slice(1), ['ls', '--json', '--depth=0']);
+      assert.equal(JSON.parse(await readFile(join(resolvedDir, 'resolved.json'), 'utf8')).dependencies.ava.version, '6.4.1');
+      assert.equal(events[0]?.kind, 'install.unlocked');
+      assert.equal(events[0]?.data?.repo, 'sindresorhus/trash-cli');
+      assert.match(String(events[0]?.data?.reason), /no package-lock\.json/);
+      await installDependencies(dir, { ...LOOKUP, run, list: async () => 'not json', resolvedDir, installScripts: true });
+      assert.ok(!calls[1]?.args.includes('--ignore-scripts'));
+      assert.match(await readFile(join(resolvedDir, 'resolved.json'), 'utf8'), /did not print JSON/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('with a lockfile, npm ci is unchanged and nothing is listed', async () => {
+    await withRepo(async (dir) => {
+      await writeFile(join(dir, 'package.json'), JSON.stringify({ devDependencies: { ava: '1' } }));
+      const calls: string[][] = [];
+      await installDependencies(dir, { ...LOOKUP, run: async (_file, args) => void calls.push(args), list: async () => assert.fail('no listing') });
+      assert.deepEqual(calls[0]?.slice(1), ['ci', '--ignore-scripts']);
+    });
   });
 });

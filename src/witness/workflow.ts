@@ -2,6 +2,7 @@
  * The `winshift-witness.yml` workflow, rendered from data. Every value goes through `scalar`, which quotes anything
  * that is not plainly safe, so no input can add a key or a line to the YAML. Every action is pinned to a full SHA.
  */
+import { unlockedInstallArgs } from '../intake/npm-unlocked.ts';
 import { assertPackageDir } from '../intake/package-dir.ts';
 import type { PackageManager } from '../intake/types.ts';
 import { berryArguments } from '../intake/yarnrc.ts';
@@ -29,6 +30,8 @@ export interface WorkflowInput {
   yarn?: { berry: boolean; yarnPath?: string };
   /** Let the patient's install scripts run; off by default, as on Windows. */
   installScripts?: boolean;
+  /** The patient has no lockfile: install with `npm install --no-package-lock` instead of `npm ci` (npm only). */
+  unlocked?: boolean;
 }
 
 interface Step {
@@ -63,6 +66,7 @@ function berryInstall(input: WorkflowInput, yarnPath: string | undefined): { set
 }
 
 function installFor(input: WorkflowInput): { setup: string[]; command: string } | undefined {
+  if (input.unlocked === true && input.packageManager === 'npm') return { setup: [], command: `npm ${unlockedInstallArgs(input.installScripts === true).join(' ')}` };
   if (input.packageManager === 'yarn' && input.yarn?.berry === true) return berryInstall(input, input.yarn.yarnPath);
   return INSTALL[input.packageManager];
 }

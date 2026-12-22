@@ -15,6 +15,8 @@ import { git } from '../witness/git.ts';
 import { isFullSha } from '../witness/repo-name.ts';
 import { resolveManager } from './manager-binary.ts';
 import type { Launch, ManagerLookup } from './manager-binary.ts';
+import { installUnlocked } from './unlocked-install.ts';
+import type { EventSink, ListRunner } from './unlocked-install.ts';
 import { detectYarn } from './yarn-berry.ts';
 import type { YarnSetup } from './yarn-berry.ts';
 
@@ -29,6 +31,9 @@ export interface PrepareInput {
   cloneUrl: string;
   /** Run the patient's own install scripts; off unless `patients.json` says `installScripts: true`. */
   installScripts?: boolean;
+  /** Where `resolved.json` goes for a patient with no lockfile (`<run>/<repo>/install`). */
+  resolvedDir?: string;
+  log?: EventSink;
 }
 
 export interface Prepared {
@@ -110,6 +115,11 @@ const run: InstallRunner = (file, args, cwd, env) => {
 
 export interface InstallDependenciesOptions extends InstallOptions {
   run?: InstallRunner;
+  /** `npm ls`, for the record of what a patient with no lockfile resolved to. */
+  list?: ListRunner;
+  resolvedDir?: string;
+  log?: EventSink;
+  upstream?: string;
 }
 
 export type Installed = { packageManager: PackageManager; lockfile: string | undefined; installed: boolean; yarn?: YarnSetup };
@@ -117,7 +127,7 @@ export type Installed = { packageManager: PackageManager; lockfile: string | und
 /** Installs once at the repository root, where the lockfile is. A Yarn 2+ repo is recorded in `yarn` for the Witness. */
 export async function installDependencies(repoDir: string, options: InstallDependenciesOptions = {}): Promise<Installed> {
   const { packageManager, lockfile } = detectPackageManager(await readdir(repoDir));
-  if (lockfile === undefined) return { packageManager, lockfile, installed: false };
+  if (lockfile === undefined) return { packageManager, lockfile, installed: await installUnlocked(repoDir, options.run ?? run, options) };
   const yarn = packageManager === 'yarn' ? await detectYarn(repoDir) : undefined;
   const { file, args } = installCommand(packageManager, { ...options, repoDir, ...(yarn === undefined ? {} : { yarn }) });
   await (options.run ?? run)(file, args, repoDir, runnerEnvironment());
@@ -126,5 +136,5 @@ export async function installDependencies(repoDir: string, options: InstallDepen
 
 export async function preparePatient(input: PrepareInput): Promise<Prepared> {
   const sha = await cloneOrUpdate(input);
-  return { sha, ...(await installDependencies(input.repoDir, { installScripts: input.installScripts === true })) };
+  return { sha, ...(await installDependencies(input.repoDir, { installScripts: input.installScripts === true, upstream: input.upstream, ...(input.resolvedDir === undefined ? {} : { resolvedDir: input.resolvedDir }), ...(input.log === undefined ? {} : { log: input.log }) })) };
 }

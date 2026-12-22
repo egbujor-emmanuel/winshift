@@ -55,6 +55,15 @@ describe('renderWorkflow', () => {
     assert.match(yarn, /run: corepack enable\n\s+- run: yarn install --frozen-lockfile/);
   });
 
+  test('a patient with no lockfile installs with npm install --no-package-lock; scripts opt in; others unchanged', () => {
+    const unlocked = renderWorkflow({ packageManager: 'npm', winshiftRef: REF, unlocked: true });
+    assert.match(unlocked, /run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund\n\s+working-directory: patient\n/);
+    assert.match(unlocked, /run: npm ci\n\s+working-directory: winshift\n/);
+    assert.ok(!renderWorkflow({ packageManager: 'npm', winshiftRef: REF, unlocked: true, installScripts: true }).includes('--ignore-scripts'));
+    assert.equal(renderWorkflow({ packageManager: 'npm', winshiftRef: REF, unlocked: false }), text);
+    assert.equal(renderWorkflow({ packageManager: 'pnpm', winshiftRef: REF, unlocked: true }), renderWorkflow({ packageManager: 'pnpm', winshiftRef: REF }));
+  });
+
   test('renders unchanged without packageDir, yarn or installScripts', () => {
     assert.equal(renderWorkflow({ packageManager: 'npm', winshiftRef: REF }), text);
     assert.equal(renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, yarn: { berry: false } }), renderWorkflow({ packageManager: 'yarn', winshiftRef: REF }));
