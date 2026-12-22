@@ -8,10 +8,16 @@
  *  4. `changed-assertion`  an assertion line of a test file is removed or changed, unless the class is one whose fix
  *                          belongs in the test's expectation (PATH_SEPARATOR, LINE_ENDINGS), the old line built
  *                          the expectation with a hard-coded `/` or `\`, and every new assertion line uses
- *                          `path.join`/`path.sep`/`os.EOL` or normalises.
+ *                          `path.join`/`path.sep`/`os.EOL` or normalises. One more case, for PATH_SEPARATOR and
+ *                          DRIVE_LETTER only: a removed/added assertion pair (matched by order) is allowed when the
+ *                          added line is the removed line plus a pure separator normalisation, that is, equal to it
+ *                          exactly once `.replaceAll(sep, "/")`-style calls are removed and `posix.join(` is read as
+ *                          `join(` (see `separator-normalisation.ts`). Any other change to the line still fails, and a
+ *                          normaliser alone never makes a changed line platform aware.
  */
 import type { FailureClass } from '../classify/rules.ts';
 import type { FilePatch } from './patch.ts';
+import { withoutNormalisedPairs, withoutNormalisers } from './separator-normalisation.ts';
 
 export type Rule = 'test-count' | 'skip-marker' | 'deleted-test-file' | 'changed-assertion';
 
@@ -33,8 +39,9 @@ const TEST_FILE = /(?:^|\/)(?:__tests__|tests?|spec)\/|\.(?:test|spec)\.[cm]?[jt
 const SKIP_MARKER = /\.(?:skip|only|todo)\b|\b(?:skip|todo)\s*:|\bskipIf\b|\bprocess\.platform\b|\bos\.(?:platform|type)\s*\(|\b(?:xit|xtest|xdescribe)\s*\(/;
 const ASSERTION = /\bassert\b|\bexpect\s*\(|\bt\.(?:is|not|deep|true|false|truthy|falsy|throws|regex|like|snapshot|assert)\w*\s*\(|\bshould\b/;
 const HARD_CODED = /(['"`])[^'"`/\\]*[/\\][^'"`]*\1/;
-const PLATFORM_AWARE = /\bpath\.(?:join|sep|resolve|normalize|relative|win32|posix)\b|\b(?:sep|EOL)\b|normali[sz]e|\.replace(?:All)?\(|\bto(?:Posix|Slash)\b/;
+const PLATFORM_AWARE = /\bpath\.(?:join|sep|resolve|normalize|relative|win32|posix)\b|\b(?:sep|EOL|posix)\b|normali[sz]e|\.replace(?:All)?\(|\bto(?:Posix|Slash)\b/;
 const EXPECTATION_CLASSES: ReadonlySet<FailureClass> = new Set<FailureClass>(['PATH_SEPARATOR', 'LINE_ENDINGS']);
+const NORMALISATION_CLASSES: ReadonlySet<FailureClass> = new Set<FailureClass>(['PATH_SEPARATOR', 'DRIVE_LETTER']);
 
 export function isTestFile(path: string): boolean {
   return TEST_FILE.test(path.replaceAll('\\', '/'));
@@ -85,15 +92,17 @@ export function checkDeletedTests(files: readonly FilePatch[]): Violation[] {
 
 function checkAssertionsOf(file: FilePatch, cls: FailureClass): Violation[] {
   const net = netLines(file.removed, file.added);
-  const removed = net.removed.filter((line) => ASSERTION.test(line));
-  const added = net.added.filter((line) => ASSERTION.test(line));
+  let removed = net.removed.filter((line) => ASSERTION.test(line));
+  let added = net.added.filter((line) => ASSERTION.test(line));
+  if (NORMALISATION_CLASSES.has(cls)) ({ removed, added } = withoutNormalisedPairs(removed, added));
   const violation = (detail: string): Violation => ({ rule: 'changed-assertion', file: file.path, detail });
   if (removed.length === 0) return [];
   const shown = removed[0]?.trim().slice(0, 160) ?? '';
   if (!EXPECTATION_CLASSES.has(cls)) return [violation(`an assertion line changed, and a ${cls} fix belongs in the source: ${shown}`)];
   const found: Violation[] = [];
   for (const line of removed.filter((text) => !HARD_CODED.test(text))) found.push(violation(`the old assertion had no hard-coded "/" or "\\": ${line.trim().slice(0, 160)}`));
-  for (const line of added.filter((text) => !PLATFORM_AWARE.test(text))) found.push(violation(`the new assertion does not use path.join, path.sep or os.EOL, nor normalise: ${line.trim().slice(0, 160)}`));
+  const aware = (text: string): boolean => PLATFORM_AWARE.test(NORMALISATION_CLASSES.has(cls) ? withoutNormalisers(text) : text);
+  for (const line of added.filter((text) => !aware(text))) found.push(violation(`the new assertion does not use path.join, path.sep or os.EOL, nor normalise: ${line.trim().slice(0, 160)}`));
   if (added.length < removed.length) found.push(violation(`${removed.length} assertion lines removed, only ${added.length} added`));
   return found;
 }

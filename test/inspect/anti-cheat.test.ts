@@ -87,6 +87,34 @@ test('checkAntiCheat gathers the rules, and a clean source-only fix has no viola
   assert.deepEqual(rules, ['test-count', 'skip-marker', 'deleted-test-file']);
 });
 
+describe('rule 4: a pure separator normalisation of an expectation', () => {
+  const pairs: Array<[string, string]> = [
+    ['  expect(relative(cwd(), fileURLToPath(main))).to.equal(want);', '  expect(relative(cwd(), fileURLToPath(main)).replaceAll(sep, "/")).to.equal(want);'],
+    ['  expect(`${relative(cwd(), fileURLToPath(main))}#/properties/bar/type`).to.equal(want);', '  expect(`${relative(cwd(), fileURLToPath(main)).replaceAll(sep, "/")}#/properties/bar/type`).to.equal(want);'],
+    ['  expect(result.errors.map(f)).to.eql([`${join("moved", otherName)}#/type`]);', '  expect(result.errors.map(f)).to.eql([`${posix.join("moved", otherName)}#/type`]);'],
+  ];
+  test('each real pair is allowed for PATH_SEPARATOR and DRIVE_LETTER', () => {
+    for (const [from, to] of pairs) {
+      assert.equal(checkAssertions([patch('a.test.js', [from], [to])], 'PATH_SEPARATOR').length, 0, to);
+      assert.equal(checkAssertions([patch('a.test.js', [from], [to])], 'DRIVE_LETTER').length, 0, to);
+    }
+  });
+  test('the same pair is refused for another class', () => {
+    const [from, to] = pairs[0] ?? ['', ''];
+    assert.equal(checkAssertions([patch('a.test.js', [from], [to])], 'SHORT_PATH').length, 1);
+  });
+  test('anything more than the normalisation is refused', () => {
+    const [from] = pairs[1] ?? [''];
+    const run = (to: string[], old: string[] = [from]): number => checkAssertions([patch('a.test.js', old, to)], 'PATH_SEPARATOR').length;
+    assert.ok(run(['  expect(`${relative(cwd(), fileURLToPath(main)).replaceAll(sep, "/")}#/properties/baz/type`).to.equal(want);']) > 0, 'changed literal');
+    assert.ok(run(['  expect(`${relative(cwd(), fileURLToPath(main)).replaceAll(sep, "/")}`).to.equal(want);']) > 0, 'suffix removed');
+    assert.ok(run(['  expect(`${relative(cwd(), fileURLToPath(main))}#/properties/bar/type`).to.be.ok;']) > 0, 'matcher loosened');
+    assert.ok(run([]) > 0, 'removed with no pair');
+    assert.ok(run([], ['  expect(x).to.eql(y);']) > 0, 'removed expect');
+    assert.ok(run(['  expect(x).to.be.ok;'], ['  expect(x).to.eql(y);']) > 0, 'eql to ok');
+  });
+});
+
 describe('rule 4: linear time', () => {
   test('a 50,000-character near-miss assertion line is checked within 100 ms', () => {
     const start = performance.now();

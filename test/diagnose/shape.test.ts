@@ -35,6 +35,21 @@ describe('starTempNames', () => {
   });
 });
 
+describe('starTempNames: linear time', () => {
+  test('a 50,000-character near-miss token is starred or left within 100 ms', () => {
+    const near = `${'a-'.repeat(25_000)}!`;
+    const start = performance.now();
+    assert.equal(starTempNames(near), near);
+    assert.equal(starTempNames(`x-${'a'.repeat(50_000)}-ab`), `x-${'a'.repeat(50_000)}-ab`);
+    assert.equal(starTempNames(`${'-'.repeat(50_000)}`), '-'.repeat(50_000));
+    assert.ok(performance.now() - start < 100);
+  });
+  test('the last hyphen splits the prefix from the suffix', () => {
+    assert.equal(starTempNames('a-b-AbCdEf1'), 'a-b-*');
+    assert.equal(starTempNames('a-AbCdEf1-b'), 'a-AbCdEf1-b');
+  });
+});
+
 describe('readableEvidence', () => {
   test('decodes, removes the profile and temp directories, and stars temp names', () => {
     const text = readableEvidence('file:///C:/Users/User%20Name/AppData/Local/Temp/pkg-aB3dEf/x', redactor);

@@ -15,7 +15,9 @@
 import type { FailureClass } from '../classify/rules.ts';
 import type { Redactor } from '../util/redact.ts';
 
-const SUFFIXED = /([^\\/'"\s#]*)-([A-Za-z0-9]{6,})(?=$|[\\/'"\s#])/g;
+// A token starts after a delimiter; a `-` belongs to the prefix only if another `-` follows in the token, so the suffix
+// is always what follows the last `-`: one way to match, linear time.
+const SUFFIXED = /(?<![^\\/'"\s#])((?:[^-\\/'"\s#]|-(?=[^-\\/'"\s#]*-))*)-([A-Za-z0-9]{6,})(?![^\\/'"\s#])/g;
 const ENCODED_RUN = /(?:%[0-9A-Fa-f]{2})+/g;
 const SHORT_NAME = /(?<![A-Za-z0-9])[A-Za-z0-9_$%'@!#&(){}^`-]{1,6}~\d+(?![A-Za-z0-9])/g;
 const ABSOLUTE = /^(?:<HOME>|<TMP>|[A-Za-z]:|[\\/])/;
