@@ -67,6 +67,16 @@ describe('packageDir validation', () => {
     assert.match(packageDirProblem('x'.repeat(300)) ?? '', /longer than/);
   });
 
+  test('allowlist: refuses shell and YAML metacharacters, accepts plain package and release paths', () => {
+    for (const bad of ['x;curl a|sh', 'a b', '$(id)', '${{ secrets.X }}', 'a:b', 'a#b', '`id`', "a'b", 'a"b', 'a&b', 'é']) {
+      const expected = bad === 'a:b' ? /not absolute/ : /may only contain/; // `a:b` reads as a drive letter: refused by the earlier check
+      assert.match(packageDirProblem(bad) ?? '', expected, bad);
+      assert.throws(() => assertPackageDir(bad, 'yarnPath'), /^TypeError: yarnPath |yarnPath (may only contain|must be relative)/, bad);
+    }
+    assert.match(packageDirProblem('dir/a:b') ?? '', /may only contain/);
+    for (const ok of ['packages/kaoto-web', '.yarn/releases/yarn-4.18.1.cjs', '@scope/pkg', 'a+b/c_d']) assert.equal(packageDirProblem(ok), undefined, ok);
+  });
+
   test('packageCwd joins under the repository, and is the repository without one', () => {
     assert.equal(packageCwd('R', undefined), 'R');
     assert.equal(packageCwd('R', 'packages/a'), join('R', 'packages', 'a'));

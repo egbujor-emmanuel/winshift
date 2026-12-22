@@ -39,6 +39,8 @@ interface Step {
   run?: string;
   condition?: string;
   workingDirectory?: string;
+  /** Always render `working-directory` as a double-quoted scalar (for values that come from the patient or a config). */
+  quoteDirectory?: boolean;
   with?: Record<string, string>;
 }
 
@@ -58,11 +60,16 @@ function scalar(value: string): string {
   return plain ? value : JSON.stringify(value);
 }
 
+/** A POSIX `sh` single-quoted word: defence in depth on top of the path allowlist. */
+export function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`;
+}
+
 /** The install step of a Yarn 2+ patient: the repo's own release under `node`, else Corepack's `yarn`. */
 function berryInstall(input: WorkflowInput, yarnPath: string | undefined): { setup: string[]; command: string } {
   const args = berryArguments(input.installScripts === true).join(' ');
   if (yarnPath === undefined) return { setup: ['corepack enable'], command: `yarn ${args}` };
-  return { setup: [], command: `node ${yarnPath} ${args}` };
+  return { setup: [], command: `node ${shellQuote(yarnPath)} ${args}` };
 }
 
 function installFor(input: WorkflowInput): { setup: string[]; command: string } | undefined {
@@ -77,8 +84,9 @@ function witnessRunStep(packageDir: string | undefined): Step {
   if (packageDir === undefined) return { run: base };
   const up = '../'.repeat(packageDir.split('/').length + 1);
   return {
-    run: `node ${up}${WINSHIFT_CHECKOUT_DIR}/bin/winshift.ts witness-run --project ${up}${PATIENT_CHECKOUT_DIR} --package-dir ${packageDir} --out ${up}witness.json`,
+    run: `node ${up}${WINSHIFT_CHECKOUT_DIR}/bin/winshift.ts witness-run --project ${up}${PATIENT_CHECKOUT_DIR} --package-dir ${shellQuote(packageDir)} --out ${up}witness.json`,
     workingDirectory: `${PATIENT_CHECKOUT_DIR}/${packageDir}`,
+    quoteDirectory: true,
   };
 }
 
@@ -105,7 +113,7 @@ function renderStep(step: Step): string[] {
   if (step.uses !== undefined) add(`uses: ${step.uses.action}@${step.uses.pin.sha} # ${step.uses.pin.tag}`);
   if (step.condition !== undefined) add(`if: ${scalar(step.condition)}`);
   if (step.run !== undefined) add(`run: ${scalar(step.run)}`);
-  if (step.workingDirectory !== undefined) add(`working-directory: ${scalar(step.workingDirectory)}`);
+  if (step.workingDirectory !== undefined) add(`working-directory: ${step.quoteDirectory === true ? JSON.stringify(step.workingDirectory) : scalar(step.workingDirectory)}`);
   if (step.with !== undefined) {
     add('with:');
     for (const [key, value] of Object.entries(step.with)) lines.push(`          ${scalar(key)}: ${scalar(value)}`);

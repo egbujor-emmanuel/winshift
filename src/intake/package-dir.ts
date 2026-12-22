@@ -1,10 +1,14 @@
 /**
  * `packageDir`: where, inside a repository, the package under test lives (a monorepo). It goes on a command line and
- * into a workflow file, so it must be a plain relative POSIX path: no `..`, no leading `/` or `-`, no NUL, no backslash.
+ * into a workflow file, so it must be a plain relative POSIX path: no `..`, no leading `/` or `-`, no NUL, no backslash, and only
+ * `[A-Za-z0-9._@+-]` inside each segment. `yarnPath` is checked the same way.
  */
 import { join } from 'node:path';
 
 const MAX_LENGTH = 200;
+/** Strict allowlist: it also reaches a shell line and a YAML file, so no space, quote, `$`, `:`, `#`, `;`, `|` or backtick. */
+const SEGMENT = /^[A-Za-z0-9._@+-]+$/;
+const WHOLE = /^[A-Za-z0-9._@+/-]+$/;
 
 /** `undefined` when `value` is usable, else why not. */
 export function packageDirProblem(value: unknown): string | undefined {
@@ -18,6 +22,7 @@ export function packageDirProblem(value: unknown): string | undefined {
   const parts = value.split('/');
   if (parts.includes('..')) return 'must not contain ".."';
   if (parts.some((part) => part === '' || part === '.')) return 'must not hold empty or "." segments';
+  if (!WHOLE.test(value) || !parts.every((part) => SEGMENT.test(part))) return 'may only contain letters, digits and . _ @ + - in each "/"-separated segment';
   return undefined;
 }
 

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { renderWorkflow, WITNESS_WORKFLOW_PATH } from '../../src/witness/workflow.ts';
+import { renderWorkflow, shellQuote, WITNESS_WORKFLOW_PATH } from '../../src/witness/workflow.ts';
 
 const REF = '0123456789abcdef0123456789abcdef01234567';
+const INJECTIONS = ['x;curl a|sh', 'a b', '$(id)', '${{ secrets.X }}', 'a:b', 'a#b', '`id`', "a'b"];
 
 describe('renderWorkflow', () => {
   const text = renderWorkflow({ packageManager: 'npm', winshiftRef: REF });
@@ -72,9 +73,9 @@ describe('renderWorkflow', () => {
 
   test('packageDir: the Linux side runs in the package, and its paths lead back to the checkout root', () => {
     const mono = renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, packageDir: 'packages/kaoto-web' });
-    assert.match(mono, /run: node \.\.\/\.\.\/\.\.\/winshift\/bin\/winshift\.ts witness-run --project \.\.\/\.\.\/\.\.\/patient --package-dir packages\/kaoto-web --out \.\.\/\.\.\/\.\.\/witness\.json\n\s+working-directory: patient\/packages\/kaoto-web\n/);
+    assert.match(mono, /run: "node \.\.\/\.\.\/\.\.\/winshift\/bin\/winshift\.ts witness-run --project \.\.\/\.\.\/\.\.\/patient --package-dir 'packages\/kaoto-web' --out \.\.\/\.\.\/\.\.\/witness\.json"\n\s+working-directory: "patient\/packages\/kaoto-web"\n/);
     assert.match(mono, /run: yarn install --frozen-lockfile\n\s+working-directory: patient\n/, 'the install stays at the repository root');
-    assert.match(renderWorkflow({ packageManager: 'npm', winshiftRef: REF, packageDir: 'pkg' }), /winshift\.ts witness-run --project \.\.\/\.\.\/patient --package-dir pkg --out \.\.\/\.\.\/witness\.json\n\s+working-directory: patient\/pkg\n/);
+    assert.match(renderWorkflow({ packageManager: 'npm', winshiftRef: REF, packageDir: 'pkg' }), /run: "node \.\.\/\.\.\/winshift\/bin\/winshift\.ts witness-run --project \.\.\/\.\.\/patient --package-dir 'pkg' --out \.\.\/\.\.\/witness\.json"\n\s+working-directory: "patient\/pkg"\n/);
   });
 
   test('packageDir is validated again: nothing that could leave the checkout or add a line is rendered', () => {
@@ -83,12 +84,24 @@ describe('renderWorkflow', () => {
     }
   });
 
+  test('packageDir and yarnPath are refused when they could reach a shell line or change the YAML', () => {
+    for (const bad of INJECTIONS) {
+      assert.throws(() => renderWorkflow({ packageManager: 'npm', winshiftRef: REF, packageDir: bad }), TypeError, `packageDir ${bad}`);
+      assert.throws(() => renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, yarn: { berry: true, yarnPath: `${bad}.cjs` } }), TypeError, `yarnPath ${bad}`);
+    }
+  });
+
+  test('shellQuote single-quotes a value and escapes embedded quotes', () => {
+    assert.equal(shellQuote('packages/a'), "'packages/a'");
+    assert.equal(shellQuote("a'b"), "'a'\\''b'");
+  });
+
   test('Yarn 2+ installs with --immutable --mode=skip-build through the repo yarnPath, without Corepack', () => {
     const berry = renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, yarn: { berry: true, yarnPath: '.yarn/releases/yarn-4.18.1.cjs' } });
-    assert.match(berry, /run: "node \.yarn\/releases\/yarn-4\.18\.1\.cjs install --immutable --mode=skip-build"\n\s+working-directory: patient\n/);
+    assert.match(berry, /run: "node '\.yarn\/releases\/yarn-4\.18\.1\.cjs' install --immutable --mode=skip-build"\n\s+working-directory: patient\n/);
     assert.ok(!berry.includes('corepack'));
     const scripts = renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, installScripts: true, yarn: { berry: true, yarnPath: '.yarn/y.cjs' } });
-    assert.match(scripts, /run: node \.yarn\/y\.cjs install --immutable\n/);
+    assert.match(scripts, /run: "node '\.yarn\/y\.cjs' install --immutable"\n/);
     const corepack = renderWorkflow({ packageManager: 'yarn', winshiftRef: REF, yarn: { berry: true } });
     assert.match(corepack, /run: corepack enable\n\s+- run: "yarn install --immutable --mode=skip-build"/);
     for (const yarnPath of ['../x.cjs', '/x.cjs', '.yarn/yarn.sh', 'a\nb.cjs']) {
