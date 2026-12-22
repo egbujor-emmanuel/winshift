@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { errorCode, writeJsonAtomic } from '../durable/atomic-file.ts';
 import type { Cluster } from '../diagnose/cluster.ts';
+import { RETRY_WAITS_MS } from '../fix/backoff.ts';
 import { runFixer } from '../fix/fixer.ts';
 import type { FixerInput } from '../fix/fixer.ts';
 import type { CommandOptions } from '../intake/command.ts';
@@ -65,6 +66,7 @@ function fixInput(ctx: RepairContext, cluster: Cluster, attempt: number): Omit<F
     timeoutSeconds: ctx.timeoutSeconds,
     env: ctx.env,
     attempt,
+    backoff: { clock: ctx.clock, stopAt: ctx.stopAt, waitsMs: RETRY_WAITS_MS },
     takeOver: true,
     prepare: ctx.prepare,
   };

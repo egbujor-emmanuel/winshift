@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import type { Cluster } from '../../src/diagnose/cluster.ts';
+import { RETRY_WAITS_MS } from '../../src/fix/backoff.ts';
+import type { Backoff } from '../../src/fix/backoff.ts';
 import { runFixer } from '../../src/fix/fixer.ts';
 import type { FixerInput } from '../../src/fix/fixer.ts';
 import { ensureWorktree } from '../../src/fix/worktree.ts';
@@ -144,6 +146,82 @@ describe('runFixer', () => {
     const calls = await fake.calls();
     assert.deepEqual(calls[1]?.argv.slice(0, 2), ['--resume', 's-5']);
     assert.ok(calls[1]?.argv.some((arg) => arg.includes('still failing')));
+  });
+});
+
+const MINUTE = 60_000;
+const CUT_OFF: FakeStep[] = [1, 2, 3, 4, 5].map((n) => ({ stderr: 'error: provider stream failed', result: failResult(`s-${n}`), exit: 1 }));
+
+function stubClock(start: number, stopAt: number): { backoff: Backoff; slept: () => number } {
+  let now = start;
+  const clock = { now: () => now, sleep: async (ms: number) => void (now += ms) };
+  return { backoff: { clock, stopAt, waitsMs: RETRY_WAITS_MS }, slept: () => now - start };
+}
+
+describe('runFixer rate-limit backoff', () => {
+  test('2 cut-offs then success: accepted after waits of 10 and 10 minutes, never with --resume', async () => {
+    const { fake, input } = await setup([CUT_OFF[0] as FakeStep, CUT_OFF[1] as FakeStep, { write: { 'src.txt': 'ok\n' }, result: okResult('s-9') }]);
+    const clock = stubClock(0, 6 * 60 * MINUTE);
+    const result = await runFixer({ ...input, backoff: clock.backoff });
+    assert.equal(result.status, 'patched', JSON.stringify(result));
+    assert.equal(clock.slept(), 20 * MINUTE);
+    assert.equal(result.rateLimitRetries, 2);
+    assert.deepEqual(result.cutOffSessions, ['s-1', 's-2']);
+    const calls = await fake.calls();
+    assert.equal(calls.length, 3);
+    assert.ok(calls.every((call) => !call.argv.includes('--resume')));
+  });
+
+  test('5 cut-offs: deferred after 4 retries, with all waits 10, 10, 20, 20 minutes', async () => {
+    const { fake, input } = await setup(CUT_OFF);
+    const clock = stubClock(0, 6 * 60 * MINUTE);
+    const result = await runFixer({ ...input, backoff: clock.backoff });
+    assert.ok(result.status === 'deferred', JSON.stringify(result));
+    assert.equal(result.rateLimitRetries, 4);
+    assert.equal(result.cutOffSessions?.length, 5);
+    assert.match(result.detail, /rate-limited, retry next night/);
+    assert.equal(clock.slept(), 60 * MINUTE);
+    assert.equal((await fake.calls()).length, 5);
+  });
+
+  test('a stop time 15 minutes away: deferred when the second wait would pass it, with no further Tirion call', async () => {
+    const { fake, input } = await setup(CUT_OFF);
+    const clock = stubClock(0, 15 * MINUTE);
+    const result = await runFixer({ ...input, backoff: clock.backoff });
+    assert.ok(result.status === 'deferred', JSON.stringify(result));
+    assert.equal(result.rateLimitRetries, 1);
+    assert.equal(clock.slept(), 10 * MINUTE, 'it never sleeps past the stop time');
+    assert.equal((await fake.calls()).length, 2);
+  });
+
+  test('kill and resume between retry 2 and retry 3: retry 3 runs once, retries 1 and 2 are not repeated', async () => {
+    const { fake, input } = await setup([...CUT_OFF.slice(0, 3), { write: { 'src.txt': 'ok\n' }, result: okResult('s-9') }]);
+    const clock = stubClock(0, 6 * 60 * MINUTE);
+    const killed = await runFixer({ ...input, backoff: { ...clock.backoff, waitsMs: RETRY_WAITS_MS.slice(0, 2) } });
+    assert.equal(killed.status, 'deferred');
+    assert.equal((await fake.calls()).length, 3);
+    const resumed = await runFixer({ ...input, backoff: clock.backoff });
+    assert.equal(resumed.status, 'patched', JSON.stringify(resumed));
+    assert.equal((await fake.calls()).length, 4, 'one new call: retry 3');
+    const again = await runFixer({ ...input, backoff: clock.backoff });
+    assert.equal(again.status, 'patched');
+    assert.equal((await fake.calls()).length, 4, 'a third run repeats nothing');
+  });
+
+  test('quota exhaustion in a retry still goes to the quota path', async () => {
+    const { input } = await setup([CUT_OFF[0] as FakeStep, { stderr: QUOTA_LINE, result: failResult('s-3'), exit: 1 }]);
+    const clock = stubClock(0, 6 * 60 * MINUTE);
+    const result = await runFixer({ ...input, backoff: clock.backoff });
+    assert.equal(result.status, 'quota-exhausted');
+  });
+
+  test('a 429 on stderr with a non-zero exit counts as a rate limit', async () => {
+    const { fake, input } = await setup([{ stderr: 'HTTP 429 Claude Code stopped before it answered', stdout: 'nonsense', exit: 1 }, { write: { 'src.txt': 'ok\n' }, result: okResult('s-8') }]);
+    const clock = stubClock(0, 6 * 60 * MINUTE);
+    const result = await runFixer({ ...input, backoff: clock.backoff });
+    assert.equal(result.status, 'patched', JSON.stringify(result));
+    assert.equal(clock.slept(), 10 * MINUTE);
+    assert.equal((await fake.calls()).length, 2);
   });
 });
 

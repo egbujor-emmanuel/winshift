@@ -13,8 +13,15 @@ export interface Scanner {
   redact: Redactor;
 }
 
+/** Drop the trailing CR and LF characters with a scan from the end: linear, no backtracking. */
+export function trimLineEnd(value: string): string {
+  let end = value.length;
+  while (end > 0 && (value[end - 1] === '\r' || value[end - 1] === '\n')) end -= 1;
+  return value.slice(0, end);
+}
+
 function shown(line: string, redact: Redactor): string {
-  const clean = redact(line).replace(/[\r\n]+$/, '');
+  const clean = trimLineEnd(redact(line));
   return clean.length > SHOWN_CHARS ? `${clean.slice(0, SHOWN_CHARS)}...` : clean;
 }
 

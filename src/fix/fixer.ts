@@ -2,16 +2,20 @@
  * The Fixer: for one cluster, run Tirion headless in a git worktree on branch `winshift/<cluster-id>`.
  *
  * The run is journaled (`winshift:<repo>:<cluster-id>:fix`) so a re-run never repeats a finished Tirion run. The
- * first attempt is its own journaled step, so its session id is on disk before the retry step reads it; a stream
- * failure or a non-zero exit with a session id is retried once in a FRESH session (resuming a large session after a
- * stream failure fails again), with the original prompt plus a handoff: the worktree's `git diff --stat`. The cut-off
- * session id stays in the retry's journal record and in `FixResult.cutOffSession`. `--resume` is used only for the
- * Inspector's feedback rounds. Every failure ends in a typed result; nothing here throws for a Tirion, git or journal
- * problem.
+ * first attempt is its own journaled step, so its session id is on disk before a retry step reads it. A non-zero exit
+ * with a session id is retried once at once; a rate-limit cut-off (stream failure, 429) is retried up to 4 times, after
+ * waits of 10, 10, 20 and 20 minutes through the night's clock (`./backoff.ts`), and ends `deferred` when the retries are
+ * used up or a wait would pass the stop time. Every retry is a FRESH session (resuming a large session after a stream
+ * failure fails again) and its own journaled step `<fix>-retry-K`, with the original prompt plus a handoff: the
+ * worktree's `git diff --stat`. The cut-off session ids stay in the journal and in `FixResult.cutOffSessions`. `--resume`
+ * is used only for the Inspector's feedback rounds. Every failure ends in a typed result; nothing here throws for a
+ * Tirion, git or journal problem.
  */
 import type { JsonValue } from '@future-agi/omega-core';
 import { runSideEffects } from '../durable/journal.ts';
 import type { Cluster } from '../diagnose/cluster.ts';
+import { defaultBackoff, isRateLimited, waitBefore, waitForRetry } from './backoff.ts';
+import type { Backoff } from './backoff.ts';
 import { resolveTirionBinary } from './binary.ts';
 import { buildFeedbackPrompt, buildFixPrompt, buildHandoffPrompt } from './prompt.ts';
 import type { Quota } from './result.ts';
@@ -46,13 +50,19 @@ export interface FixerInput {
   takeOver?: boolean;
   /** Runs once the worktree exists and before Tirion starts (for example to link `node_modules`). */
   prepare?: (worktreeDir: string) => Promise<void>;
+  /** The clock, stop time and waits for rate-limit retries; default: the real clock, no stop time, 10/10/20/20 minutes. */
+  backoff?: Backoff;
 }
 
 interface FixBase {
   clusterId: string;
   sessionId?: string;
-  /** The session that was cut off and replaced by a fresh one in the retry, for the report. */
+  /** The last session that was cut off and replaced by a fresh one in a retry, for the report. */
   cutOffSession?: string;
+  /** Every session that was cut off, oldest first. */
+  cutOffSessions?: string[];
+  /** How many retries ran after a rate-limit cut-off. */
+  rateLimitRetries?: number;
   /** Millionths of a dollar, summed over the attempts of this round. */
   costMicros: number;
 }
@@ -61,11 +71,17 @@ export type FixResult =
   | (FixBase & { status: 'patched'; branch: string; headSha: string; finalText: string })
   | (FixBase & { status: 'no-change'; branch: string; finalText: string })
   | (FixBase & { status: 'quota-exhausted'; quota: Quota })
+  | (FixBase & { status: 'deferred'; detail: string })
   | (FixBase & { status: 'failed'; step: string; detail: string });
 
-function stepNames(round: number): { fix: string; resume: string } {
+interface StepNames {
+  fix: string;
+  retries: string[];
+}
+
+function stepNames(round: number, retries: number): StepNames {
   const fix = round === 0 ? 'fix' : `fix-r${round}`;
-  return { fix, resume: `${fix}-resume` };
+  return { fix, retries: Array.from({ length: retries }, (_, index) => `${fix}-retry-${index + 1}`) };
 }
 
 function toJson(value: unknown): JsonValue {
@@ -133,28 +149,35 @@ export async function runFixer(input: FixerInput): Promise<FixResult> {
   const prompt = round === 0 ? buildFixPrompt(cluster) : buildFeedbackPrompt(round, input.findings ?? []);
   const run = (text: string, resume?: string): Promise<Attempt> =>
     safely(() => runAttempt({ binary: binary.path, cwd: input.worktreeDir, prompt: text, timeoutSeconds: input.timeoutSeconds, env, ...(resume === undefined ? {} : { resume }) }));
-  const names = stepNames(round);
+  const backoff = input.backoff ?? defaultBackoff();
+  const names = stepNames(round, backoff.waitsMs.length);
+  const original = round === 0 ? prompt : `${buildFixPrompt(cluster)}\n\n${prompt}`;
+  const retryStep = (index: number) => ({
+    stepId: names.retries[index] as string,
+    handler: async ({ priorResults }: { priorResults: Record<string, unknown> }) => {
+      const previous = revive(priorResults[index === 0 ? names.fix : (names.retries[index - 1] as string)]);
+      const cutOff = retrySession(previous, input.resumeSession);
+      const limited = isRateLimited(previous);
+      if (previous === undefined || (index === 0 ? cutOff === undefined && !limited : !limited)) return { result: { skipped: true } };
+      const cutOffSession = cutOff ?? (previous.kind === 'ran' ? previous.result?.sessionId : undefined);
+      const waited = await waitForRetry(waitBefore(index + 1, previous, backoff) ?? 0, backoff);
+      if (!waited) return { result: toJson({ deferred: true, ...(cutOffSession === undefined ? {} : { cutOffSession }) }) };
+      const retried = await run(buildHandoffPrompt(original, await diffStat(input.worktreeDir)));
+      return { result: toJson({ ...retried, ...(cutOffSession === undefined ? {} : { cutOffSession }) }) };
+    },
+  });
   let receipt;
   try {
     receipt = await runSideEffects({
       journalDir: input.journalDir,
       taskId: `fix:${input.repo}:${input.sha}:${cluster.id}`,
       epochId: input.attempt === undefined || input.attempt === 0 ? `r${round}` : `r${round}a${input.attempt}`,
-      ...(input.takeOver === true ? { takeOverStepIds: [names.fix, names.resume] } : {}),
+      ...(input.takeOver === true ? { takeOverStepIds: [names.fix, ...names.retries] } : {}),
       repo: input.repo,
       clusterId: cluster.id,
       steps: [
         { stepId: names.fix, handler: async () => ({ result: toJson(await run(prompt, input.resumeSession)) }) },
-        {
-          stepId: names.resume,
-          handler: async ({ priorResults }) => {
-            const cutOff = retrySession(revive(priorResults[names.fix]), input.resumeSession);
-            if (cutOff === undefined) return { result: { skipped: true } };
-            const original = round === 0 ? prompt : `${buildFixPrompt(cluster)}\n\n${prompt}`;
-            const retried = await run(buildHandoffPrompt(original, await diffStat(input.worktreeDir)));
-            return { result: toJson({ ...retried, cutOffSession: cutOff }) };
-          },
-        },
+        ...names.retries.map((_, index) => retryStep(index)),
       ],
     });
   } catch (error) {
@@ -166,24 +189,41 @@ export async function runFixer(input: FixerInput): Promise<FixResult> {
 type Receipt = Awaited<ReturnType<typeof runSideEffects>>;
 
 /** Turn the journal receipt into the typed result; commits the worktree when the run succeeded. */
-async function finish(input: FixerInput, branch: string, names: { fix: string; resume: string }, receipt: Receipt): Promise<FixResult> {
+function sessionOf(attempt: Attempt | undefined): string | undefined {
+  return attempt?.kind === 'ran' ? attempt.result?.sessionId : undefined;
+}
+
+async function finish(input: FixerInput, branch: string, names: StepNames, receipt: Receipt): Promise<FixResult> {
   const { cluster } = input;
   const bad = receipt.steps.find((step) => step.status === 'failed');
   if (bad !== undefined) return failed(cluster.id, bad.stepId, bad.error ?? 'the step failed');
-  const first = revive(receipt.steps.find((step) => step.stepId === names.fix)?.result);
-  const retry = revive(receipt.steps.find((step) => step.stepId === names.resume)?.result);
-  const last = retry ?? first;
-  const sessionId = retry?.kind === 'ran' && retry.result?.sessionId !== undefined ? retry.result.sessionId : first?.kind === 'ran' ? first.result?.sessionId ?? input.resumeSession : input.resumeSession;
-  const cutOffSession = (receipt.steps.find((step) => step.stepId === names.resume)?.result as { cutOffSession?: unknown } | undefined)?.cutOffSession;
+  const raw = (stepId: string): unknown => receipt.steps.find((step) => step.stepId === stepId)?.result;
+  const first = revive(raw(names.fix));
+  const retried = names.retries.flatMap((stepId) => {
+    const attempt = revive(raw(stepId));
+    return attempt === undefined ? [] : [{ stepId, attempt }];
+  });
+  const attempts = [first, ...retried.map((item) => item.attempt)];
+  const last = attempts.at(-1);
+  const lastRetry = retried.at(-1);
+  const sessionId = [...attempts].reverse().map(sessionOf).find((id) => id !== undefined) ?? input.resumeSession;
+  const cutOffSessions = names.retries.flatMap((stepId) => {
+    const id = (raw(stepId) as { cutOffSession?: unknown } | undefined)?.cutOffSession;
+    return typeof id === 'string' ? [id] : [];
+  });
+  const limited = isRateLimited(last);
+  if (limited && sessionOf(last) !== undefined && !cutOffSessions.includes(sessionOf(last) as string)) cutOffSessions.push(sessionOf(last) as string);
   const base: FixBase = {
     clusterId: cluster.id,
-    costMicros: cost([first, retry]),
+    costMicros: cost(attempts),
     ...(sessionId === undefined ? {} : { sessionId }),
-    ...(typeof cutOffSession === 'string' ? { cutOffSession } : {}),
+    ...(cutOffSessions.length === 0 ? {} : { cutOffSession: cutOffSessions.at(-1) as string, cutOffSessions }),
+    ...(retried.length === 0 ? {} : { rateLimitRetries: retried.filter((item) => isRateLimited(attempts[attempts.indexOf(item.attempt) - 1])).length }),
   };
   if (last === undefined) return { ...base, status: 'failed', step: names.fix, detail: 'the journal holds no usable Tirion result' };
   if (last.kind === 'ran' && last.quota !== undefined) return { ...base, status: 'quota-exhausted', quota: last.quota };
-  if (!isSuccess(last) || last.kind !== 'ran' || last.result === undefined) return { ...base, status: 'failed', step: retry === undefined ? names.fix : names.resume, detail: describeFailure(last) };
+  if (limited) return { ...base, status: 'deferred', detail: `rate-limited, retry next night (${base.rateLimitRetries ?? 0} rate-limit retries)` };
+  if (!isSuccess(last) || last.kind !== 'ran' || last.result === undefined) return { ...base, status: 'failed', step: lastRetry?.stepId ?? names.fix, detail: describeFailure(last) };
   const committed = await commitWorktree(input.worktreeDir, `fix: ${cluster.cls} cluster ${cluster.id}`);
   if (!committed.ok) return { ...base, status: 'failed', step: 'commit', detail: committed.detail };
   const { finalText } = last.result;

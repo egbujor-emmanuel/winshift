@@ -16,7 +16,7 @@ export type FixStep = (round: number, findings: readonly string[], resumeSession
 export type InspectStep = (headSha: string) => Promise<Inspection>;
 
 export interface RepairResult {
-  status: 'accepted' | 'needs-human' | 'quota-exhausted';
+  status: 'accepted' | 'needs-human' | 'quota-exhausted' | 'deferred';
   clusterId: string;
   /** Fixer rounds run, the first included. */
   rounds: number;
@@ -25,6 +25,10 @@ export interface RepairResult {
   headSha?: string;
   sessionId?: string;
   quota?: Quota;
+  /** Retries that ran after a rate-limit cut-off, over all rounds. */
+  rateLimitRetries?: number;
+  /** Every session the rate limit cut off, oldest first. */
+  cutOffSessions?: string[];
   costMicros: number;
   inspections: Inspection[];
 }
@@ -36,16 +40,21 @@ export async function repairCluster(clusterId: string, fix: FixStep, inspect: In
   let head: string | undefined;
   let branch: string | undefined;
   let costMicros = 0;
+  let rateLimitRetries = 0;
+  const cutOffSessions: string[] = [];
   const result = (status: RepairResult['status'], rounds: number, detail: string, extra: Partial<RepairResult> = {}): RepairResult => {
     log?.event('repair.end', { clusterId, status, rounds, detail });
-    return { status, clusterId, rounds, detail, costMicros, inspections, ...(branch === undefined ? {} : { branch }), ...(head === undefined ? {} : { headSha: head }), ...(sessionId === undefined ? {} : { sessionId }), ...extra };
+    return { status, clusterId, rounds, detail, costMicros, inspections, ...(rateLimitRetries === 0 && cutOffSessions.length === 0 ? {} : { rateLimitRetries, cutOffSessions }), ...(branch === undefined ? {} : { branch }), ...(head === undefined ? {} : { headSha: head }), ...(sessionId === undefined ? {} : { sessionId }), ...extra };
   };
   for (let round = 0; round <= MAX_FEEDBACK_ROUNDS; round++) {
     const fixed = await fix(round, findings, sessionId, head);
     costMicros += fixed.costMicros;
+    rateLimitRetries += fixed.rateLimitRetries ?? 0;
+    cutOffSessions.push(...(fixed.cutOffSessions ?? []));
     sessionId = fixed.sessionId ?? sessionId;
     log?.event('repair.fix', { clusterId, round, status: fixed.status });
     if (fixed.status === 'quota-exhausted') return result('quota-exhausted', round + 1, fixed.quota.line, { quota: fixed.quota });
+    if (fixed.status === 'deferred') return result('deferred', round + 1, fixed.detail);
     if (fixed.status === 'failed') return result('needs-human', round + 1, `the Fixer failed at ${fixed.step}: ${fixed.detail}`);
     if (fixed.status === 'no-change') return result('needs-human', round + 1, round === 0 ? 'Tirion finished without changing anything' : 'Tirion did not change anything in answer to the findings');
     head = fixed.headSha;

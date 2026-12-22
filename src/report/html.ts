@@ -16,7 +16,8 @@ function link(url: string): string {
 
 function rowItem(row: Row): string {
   const pr = row.prUrl === undefined ? '' : ` - ${link(row.prUrl)}`;
-  return `<li>${escapeHtml(row.repo)} <code>${escapeHtml(row.cluster.clusterId)}</code> ${escapeHtml(text(row.cluster.cls))}: ${escapeHtml(text(row.cluster.detail))}${pr}</li>`;
+  const retries = row.cluster.status === 'deferred' && row.cluster.rateLimitRetries !== undefined ? ` [${escapeHtml(text(row.cluster.rateLimitRetries))} rate-limit retries]` : '';
+  return `<li>${escapeHtml(row.repo)} <code>${escapeHtml(row.cluster.clusterId)}</code> ${escapeHtml(text(row.cluster.cls))}: ${escapeHtml(text(row.cluster.detail))}${retries}${pr}</li>`;
 }
 
 function group(title: string, rows: Row[], empty: string): string {
@@ -28,7 +29,7 @@ function patientHtml(patient: PatientEntry): string {
   const clusters = patient.clusters.map((cluster) => {
     const pr = patient.pullRequests.find((item) => item.clusterId === cluster.clusterId);
     const cls = cluster.status === 'accepted' ? 'ok' : 'bad';
-    return `<li><code>${escapeHtml(cluster.clusterId)}</code> <b>${escapeHtml(text(cluster.cls))}</b> - <span class="${cls}">${escapeHtml(text(cluster.status))}</span>: ${escapeHtml(text(cluster.detail))}<ul><li>evidence: <code>${escapeHtml(text(cluster.evidence))}</code></li><li>tests: ${strings(cluster.tests).length}</li><li>Tirion cost: ${dollars(cluster.costMicros)}${cluster.sessionId === undefined ? '' : `, session <code>${escapeHtml(text(cluster.sessionId))}</code>`}</li>${pr === undefined ? '' : `<li>draft PR: ${link(pr.url)}</li>`}</ul></li>`;
+    return `<li><code>${escapeHtml(cluster.clusterId)}</code> <b>${escapeHtml(text(cluster.cls))}</b> - <span class="${cls}">${escapeHtml(text(cluster.status))}</span>: ${escapeHtml(text(cluster.detail))}<ul><li>evidence: <code>${escapeHtml(text(cluster.evidence))}</code></li><li>tests: ${strings(cluster.tests).length}</li>${cluster.rateLimitRetries === undefined ? '' : `<li>rate-limit retries: ${escapeHtml(text(cluster.rateLimitRetries))}, cut-off sessions: ${strings(cluster.cutOffSessions).map((id) => `<code>${escapeHtml(id)}</code>`).join(', ') || 'none'}</li>`}<li>Tirion cost: ${dollars(cluster.costMicros)}${cluster.sessionId === undefined ? '' : `, session <code>${escapeHtml(text(cluster.sessionId))}</code>`}</li>${pr === undefined ? '' : `<li>draft PR: ${link(pr.url)}</li>`}</ul></li>`;
   });
   const failed = patient.failedSteps.map((item) => `<li class="bad">FAILED step ${escapeHtml(text(item.step))}: ${escapeHtml(text(item.error))}</li>`);
   const witness = patient.witness === undefined ? '' : `<li>Linux witness: run ${escapeHtml(text(patient.witness.runId))} ${escapeHtml(text(patient.witness.conclusion))}, windows-only ${escapeHtml(text(patient.witness.windowsOnly))}, fails everywhere ${escapeHtml(text(patient.witness.failsEverywhere))}</li>`;
@@ -39,5 +40,5 @@ export function renderHtml(report: MinimalReport): string {
   const groups = groupClusters(report);
   const timeline = report.timeline.map((event) => `<li>${escapeHtml(timelineLine(event))}</li>`).join('');
   const title = `WinShift morning report ${report.date}`;
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><style>${CSS}</style></head><body><h1>${escapeHtml(title)}</h1><p>${report.patients.length} patients, ${report.eventCount} events, Tirion cost ${dollars(report.tirionCostMicros)}.</p><h2>Summary</h2>${group('Fixed, proven on both platforms', groups.fixed, 'Nothing was fixed tonight.')}${group('Needs you', groups.needsHuman, 'Nothing needs you.')}${group('Other results', groups.other, 'None.')}${report.patients.map(patientHtml).join('')}<h2>Timeline</h2><ul>${timeline}</ul></body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><style>${CSS}</style></head><body><h1>${escapeHtml(title)}</h1><p>${report.patients.length} patients, ${report.eventCount} events, Tirion cost ${dollars(report.tirionCostMicros)}.</p><h2>Summary</h2>${group('Fixed, proven on both platforms', groups.fixed, 'Nothing was fixed tonight.')}${group('Needs you', groups.needsHuman, 'Nothing needs you.')}${group('Deferred: rate-limited, retry next night', groups.deferred, 'Nothing was deferred.')}${group('Other results', groups.other, 'None.')}${report.patients.map(patientHtml).join('')}<h2>Timeline</h2><ul>${timeline}</ul></body></html>\n`;
 }

@@ -31,17 +31,20 @@ export interface Row {
 export interface Groups {
   fixed: Row[];
   needsHuman: Row[];
+  /** Cut off by the rate limit on every retry: tried again next night. */
+  deferred: Row[];
   other: Row[];
 }
 
 export function groupClusters(report: MinimalReport): Groups {
-  const groups: Groups = { fixed: [], needsHuman: [], other: [] };
+  const groups: Groups = { fixed: [], needsHuman: [], deferred: [], other: [] };
   for (const patient of report.patients) {
     for (const cluster of patient.clusters) {
       const prUrl = patient.pullRequests.find((pr) => pr.clusterId === cluster.clusterId)?.url;
       const row: Row = { repo: patient.repo, cluster, ...(prUrl === undefined ? {} : { prUrl }) };
       if (cluster.status === 'accepted') groups.fixed.push(row);
       else if (cluster.status === 'needs-human') groups.needsHuman.push(row);
+      else if (cluster.status === 'deferred') groups.deferred.push(row);
       else groups.other.push(row);
     }
   }

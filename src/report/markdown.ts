@@ -10,7 +10,8 @@ function code(value: unknown): string {
 function rowLine(row: Row): string {
   const { cluster } = row;
   const link = row.prUrl === undefined ? '' : ` - ${row.prUrl}`;
-  return `- ${row.repo} ${code(cluster.clusterId)} ${text(cluster.cls)}: ${text(cluster.detail)}${link}`;
+  const retries = cluster.status === 'deferred' && cluster.rateLimitRetries !== undefined ? ` [${text(cluster.rateLimitRetries)} rate-limit retries]` : '';
+  return `- ${row.repo} ${code(cluster.clusterId)} ${text(cluster.cls)}: ${text(cluster.detail)}${retries}${link}`;
 }
 
 function section(title: string, rows: Row[], empty: string): string[] {
@@ -27,6 +28,7 @@ function patientLines(patient: PatientEntry): string[] {
   for (const cluster of patient.clusters) {
     const pr = patient.pullRequests.find((item) => item.clusterId === cluster.clusterId);
     lines.push(`- ${code(cluster.clusterId)} **${text(cluster.cls)}** - ${text(cluster.status)}: ${text(cluster.detail)}`, `  - evidence: ${code(cluster.evidence)}`, `  - tests: ${strings(cluster.tests).length}`, `  - Tirion cost: ${dollars(cluster.costMicros)}${cluster.sessionId === undefined ? '' : `, session ${code(cluster.sessionId)}`}`);
+    if (cluster.rateLimitRetries !== undefined) lines.push(`  - rate-limit retries: ${text(cluster.rateLimitRetries)}, cut-off sessions: ${strings(cluster.cutOffSessions).map(code).join(', ') || 'none'}`);
     if (pr !== undefined) lines.push(`  - draft PR: ${pr.url}`);
   }
   for (const failure of patient.failedSteps) lines.push(`- FAILED step ${text(failure.step)}: ${text(failure.error)}`);
@@ -38,6 +40,7 @@ export function renderMarkdown(report: MinimalReport): string {
   const lines = [`# WinShift morning report ${report.date}`, '', `${report.patients.length} patients, ${report.eventCount} events, Tirion cost ${dollars(report.tirionCostMicros)}.`, '', '## Summary', ''];
   lines.push(...section('Fixed, proven on both platforms', groups.fixed, 'Nothing was fixed tonight.'));
   lines.push(...section('Needs you', groups.needsHuman, 'Nothing needs you.'));
+  lines.push(...section('Deferred: rate-limited, retry next night', groups.deferred, 'Nothing was deferred.'));
   lines.push(...section('Other results', groups.other, 'None.'));
   for (const patient of report.patients) lines.push(...patientLines(patient));
   lines.push('## Timeline', '', ...report.timeline.map((event) => `- ${timelineLine(event)}`), '');

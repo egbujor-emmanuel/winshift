@@ -43,6 +43,8 @@ interface Recorded {
   branch?: string;
   headSha?: string;
   sessionId?: string;
+  rateLimitRetries?: number;
+  cutOffSessions?: string[];
   costMicros?: number;
 }
 
@@ -60,6 +62,8 @@ function recordCluster(ctx: PatientCtx, cluster: Cluster, outcome: Recorded): vo
     ...(full.branch === undefined ? {} : { branch: full.branch }),
     ...(full.headSha === undefined ? {} : { headSha: full.headSha }),
     ...(full.sessionId === undefined ? {} : { sessionId: full.sessionId }),
+    ...(full.rateLimitRetries === undefined ? {} : { rateLimitRetries: full.rateLimitRetries }),
+    ...(full.cutOffSessions === undefined ? {} : { cutOffSessions: full.cutOffSessions }),
     costMicros: full.costMicros ?? 0,
     checks: checksOf(outcome),
   });
