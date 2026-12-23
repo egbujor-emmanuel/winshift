@@ -1,0 +1,40 @@
+{
+  "analysis": {
+    "key": "8067a270-5540-4a6e-bf1f-1a161fff8ad8",
+    "date": "2026-12-23T12:17:26+0000",
+    "revision": "f75c5ef5173e29208b543c7f444a05a74fca24cb",
+    "projectVersion": "f75c5ef5173e29208b543c7f444a05a74fca24cb"
+  },
+  "gate": {
+    "status": "NONE",
+    "conditions": []
+  },
+  "issues": {
+    "total": 3,
+    "issues": [
+      {
+        "rule": "text:S8564",
+        "severity": "MAJOR",
+        "type": "VULNERABILITY",
+        "path": "package.json",
+        "message": "Dependency versions are not predictable if the lock file (package-lock.json, npm-shrinkwrap.json, bun.lock, bun.lockb, pnpm-lock.yaml or yarn.lock) is missing."
+      },
+      {
+        "rule": "githubactions:S6505",
+        "severity": "MAJOR",
+        "type": "VULNERABILITY",
+        "path": ".github/workflows/main.yml",
+        "message": "Omitting \"--ignore-scripts\" allows lifecycle scripts to run during package installation.",
+        "line": 20
+      },
+      {
+        "rule": "githubactions:S8543",
+        "severity": "MAJOR",
+        "type": "VULNERABILITY",
+        "path": ".github/workflows/main.yml",
+        "message": "Using dependencies without locking resolved versions is security-sensitive.",
+        "line": 20
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "status": "compared",
+  "branch": "winshift/witness/1b7cd3c",
+  "headSha": "ea0b94ef054c5862b34fd2ec41299b1cb6f3d02f",
+  "runId": 51320561476,
+  "conclusion": "success",
+  "comparison": {
+    "status": "compared",
+    "linuxStatus": "completed",
+    "failures": [],
+    "linuxOnly": [],
+    "contamination": [],
+    "counts": {
+      "windows-only": 0,
+      "fails-everywhere": 0,
+      "not-run-on-linux": 0
+    }
+  }
+}

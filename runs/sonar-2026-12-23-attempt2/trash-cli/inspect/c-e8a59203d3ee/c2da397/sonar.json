@@ -1,0 +1,16 @@
+{
+  "analysis": {
+    "key": "2116a385-990f-4524-b52e-14f169feea6c",
+    "date": "2026-12-23T12:11:39+0000",
+    "revision": "c2da3971b41d05d3422fa69028ee4f9ae6523369",
+    "projectVersion": "c2da3971b41d05d3422fa69028ee4f9ae6523369"
+  },
+  "gate": {
+    "status": "NONE",
+    "conditions": []
+  },
+  "issues": {
+    "total": 0,
+    "issues": []
+  }
+}

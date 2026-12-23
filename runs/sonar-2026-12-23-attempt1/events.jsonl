@@ -1,0 +1,45 @@
+{"ts":"2026-12-23T11:18:41.578Z","seq":1,"kind":"night.start","date":"2026-12-23","hours":0.75,"stopAt":"2026-12-23T12:03:41.553Z","patients":["sindresorhus/trash-cli"]}
+{"ts":"2026-12-23T11:18:41.720Z","seq":2,"kind":"patient.start","repo":"sindresorhus/trash-cli","resumed":false}
+{"ts":"2026-12-23T11:18:41.750Z","seq":3,"kind":"shift.start","workflowRunId":"night-2026-12-23-trash-cli","workflowId":"winshift-patient"}
+{"ts":"2026-12-23T11:18:41.767Z","seq":4,"kind":"workflow.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f"}
+{"ts":"2026-12-23T11:18:41.769Z","seq":5,"kind":"workflow.superstep.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":0}
+{"ts":"2026-12-23T11:18:41.774Z","seq":6,"kind":"workflow.step.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":0,"nodeId":"input","nodeKind":"input"}
+{"ts":"2026-12-23T11:18:41.784Z","seq":7,"kind":"workflow.step.finished","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":0,"nodeId":"input","nodeKind":"input","attempt":1}
+{"ts":"2026-12-23T11:18:41.796Z","seq":8,"kind":"workflow.checkpointed","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":0,"phase":"after_superstep","completedStepIds":["input"],"nextStepIds":["prepare"]}
+{"ts":"2026-12-23T11:18:41.799Z","seq":9,"kind":"workflow.superstep.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":1}
+{"ts":"2026-12-23T11:18:41.801Z","seq":10,"kind":"workflow.step.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":1,"nodeId":"prepare","nodeKind":"tool"}
+{"ts":"2026-12-23T11:21:23.920Z","seq":11,"kind":"install.unlocked","repo":"sindresorhus/trash-cli","reason":"no package-lock.json, yarn.lock, pnpm-lock.yaml or bun.lock: installed from the registry without a lockfile"}
+{"ts":"2026-12-23T11:21:23.924Z","seq":12,"kind":"prepare.done","repo":"sindresorhus/trash-cli","sha":"aa34e93727b2cc1fec5aa37761fd37f5aea11544","packageManager":"npm","installed":true}
+{"ts":"2026-12-23T11:21:23.939Z","seq":13,"kind":"step.done","repo":"sindresorhus/trash-cli","step":"prepare"}
+{"ts":"2026-12-23T11:21:23.958Z","seq":14,"kind":"workflow.step.finished","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":1,"nodeId":"prepare","nodeKind":"tool","attempt":1}
+{"ts":"2026-12-23T11:21:23.968Z","seq":15,"kind":"workflow.checkpointed","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":1,"phase":"after_superstep","completedStepIds":["input","prepare"],"nextStepIds":["intake"]}
+{"ts":"2026-12-23T11:21:23.970Z","seq":16,"kind":"workflow.superstep.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":2}
+{"ts":"2026-12-23T11:21:23.971Z","seq":17,"kind":"workflow.step.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":2,"nodeId":"intake","nodeKind":"tool"}
+{"ts":"2026-12-23T11:21:29.205Z","seq":18,"kind":"intake.byproducts_excluded","repo":"sindresorhus/trash-cli","count":3}
+{"ts":"2026-12-23T11:21:29.206Z","seq":19,"kind":"intake.done","repo":"sindresorhus/trash-cli","status":"completed","total":5,"passed":0,"failed":5,"skipped":0}
+{"ts":"2026-12-23T11:21:29.216Z","seq":20,"kind":"step.done","repo":"sindresorhus/trash-cli","step":"intake"}
+{"ts":"2026-12-23T11:21:29.230Z","seq":21,"kind":"workflow.step.finished","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":2,"nodeId":"intake","nodeKind":"tool","attempt":1}
+{"ts":"2026-12-23T11:21:29.237Z","seq":22,"kind":"workflow.checkpointed","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":2,"phase":"after_superstep","completedStepIds":["input","prepare","intake"],"nextStepIds":["flaky"]}
+{"ts":"2026-12-23T11:21:29.238Z","seq":23,"kind":"workflow.superstep.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":3}
+{"ts":"2026-12-23T11:21:29.240Z","seq":24,"kind":"workflow.step.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":3,"nodeId":"flaky","nodeKind":"tool"}
+{"ts":"2026-12-23T11:21:38.869Z","seq":25,"kind":"flaky.done","repo":"sindresorhus/trash-cli","failures":5,"deterministic":5,"flaky":0,"flakyTests":[]}
+{"ts":"2026-12-23T11:21:38.875Z","seq":26,"kind":"step.done","repo":"sindresorhus/trash-cli","step":"flaky"}
+{"ts":"2026-12-23T11:21:38.886Z","seq":27,"kind":"workflow.step.finished","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":3,"nodeId":"flaky","nodeKind":"tool","attempt":1}
+{"ts":"2026-12-23T11:21:38.893Z","seq":28,"kind":"workflow.checkpointed","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":3,"phase":"after_superstep","completedStepIds":["input","prepare","intake","flaky"],"nextStepIds":["clusters"]}
+{"ts":"2026-12-23T11:21:38.894Z","seq":29,"kind":"workflow.superstep.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":4}
+{"ts":"2026-12-23T11:21:38.895Z","seq":30,"kind":"workflow.step.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":4,"nodeId":"clusters","nodeKind":"tool"}
+{"ts":"2026-12-23T11:21:38.913Z","seq":31,"kind":"clusters.found","repo":"sindresorhus/trash-cli","count":1,"clusters":["c-e8a59203d3ee OTHER AssertionError: t.false() (5 tests)"]}
+{"ts":"2026-12-23T11:21:38.919Z","seq":32,"kind":"step.done","repo":"sindresorhus/trash-cli","step":"clusters"}
+{"ts":"2026-12-23T11:21:38.931Z","seq":33,"kind":"workflow.step.finished","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":4,"nodeId":"clusters","nodeKind":"tool","attempt":1}
+{"ts":"2026-12-23T11:21:38.937Z","seq":34,"kind":"workflow.checkpointed","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":4,"phase":"after_superstep","completedStepIds":["input","prepare","intake","flaky","clusters"],"nextStepIds":["witness"]}
+{"ts":"2026-12-23T11:21:38.938Z","seq":35,"kind":"workflow.superstep.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":5}
+{"ts":"2026-12-23T11:21:38.940Z","seq":36,"kind":"workflow.step.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":5,"nodeId":"witness","nodeKind":"tool"}
+{"ts":"2026-12-23T11:23:02.961Z","seq":37,"kind":"witness.done","repo":"sindresorhus/trash-cli","runId":51319748180,"conclusion":"success","branch":"winshift/witness/aa34e93","linuxStatus":"completed","windowsOnly":5,"failsEverywhere":0,"notRunOnLinux":0}
+{"ts":"2026-12-23T11:23:02.968Z","seq":38,"kind":"step.done","repo":"sindresorhus/trash-cli","step":"witness"}
+{"ts":"2026-12-23T11:23:02.982Z","seq":39,"kind":"workflow.step.finished","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":5,"nodeId":"witness","nodeKind":"tool","attempt":1}
+{"ts":"2026-12-23T11:23:02.989Z","seq":40,"kind":"workflow.checkpointed","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":5,"phase":"after_superstep","completedStepIds":["input","prepare","intake","flaky","clusters","witness"],"nextStepIds":["repair"]}
+{"ts":"2026-12-23T11:23:02.991Z","seq":41,"kind":"workflow.superstep.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":6}
+{"ts":"2026-12-23T11:23:02.992Z","seq":42,"kind":"workflow.step.started","workflowId":"winshift-patient","workflowRunId":"workflow_run_a214c372-12d9-44d4-a141-c9d20808042f","superstep":6,"nodeId":"repair","nodeKind":"tool"}
+{"ts":"2026-12-23T11:23:41.586Z","seq":43,"kind":"heartbeat","phase":"cluster c-e8a59203d3ee","uptimeSeconds":300}
+{"ts":"2026-12-23T11:25:38.779Z","seq":44,"kind":"repair.fix","clusterId":"c-e8a59203d3ee","round":0,"status":"patched"}
+{"ts":"2026-12-23T11:28:41.598Z","seq":45,"kind":"heartbeat","phase":"cluster c-e8a59203d3ee","uptimeSeconds":600}

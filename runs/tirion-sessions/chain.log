@@ -171,3 +171,9 @@
 2026-12-23 12:40:24 062 try 1 exit 0
 2026-12-23 12:40:24 062 committed
 2026-12-23 12:40:24 chain 046 finished
+2026-12-23 13:11:14 chain 047 starting
+2026-12-23 13:17:36 063 try 1 exit 1
+2026-12-23 13:17:36 063 rate limited; backing off 3 min
+2026-12-23 13:25:16 063 try 2 exit 0
+2026-12-23 13:25:16 063 committed
+2026-12-23 13:25:16 chain 047 finished

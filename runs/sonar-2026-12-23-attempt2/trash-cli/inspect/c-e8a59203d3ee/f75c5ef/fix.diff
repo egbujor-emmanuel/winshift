@@ -1,0 +1,14 @@
+diff --git a/cli.js b/cli.js
+index 72ecc01..1c7214e 100755
+--- a/cli.js
++++ b/cli.js
+@@ -1,0 +2 @@
++import path from 'node:path';
+@@ -55 +56,6 @@ if (cli.input.length === 0) {
+-const files = await globby(cli.input, {expandDirectories: false, onlyFiles: false, dot: cli.flags.dot});
++// Glob patterns need forward slashes; on Windows a backslash would be treated as an escape character.
++const isWindows = process.platform === 'win32';
++const patterns = isWindows ? cli.input.map(pattern => pattern.replaceAll('\\', '/')) : cli.input;
++
++const globbed = await globby(patterns, {expandDirectories: false, onlyFiles: false, dot: cli.flags.dot});
++const files = isWindows ? globbed.map(file => path.normalize(file)) : globbed;

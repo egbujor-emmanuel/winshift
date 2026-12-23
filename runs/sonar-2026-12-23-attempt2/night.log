@@ -1,0 +1,92 @@
+2026-12-23T11:44:37.018Z night.start date=2026-12-23 hours=0.75 stopAt=2026-12-23T12:29:36.999Z patients=[sindresorhus/trash-cli]
+2026-12-23T11:44:37.315Z patient.start repo=sindresorhus/trash-cli resumed=false
+2026-12-23T11:44:37.346Z shift.start workflowRunId=night-2026-12-23-trash-cli workflowId=winshift-patient
+2026-12-23T11:44:37.363Z workflow.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff
+2026-12-23T11:44:37.365Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=0
+2026-12-23T11:44:37.369Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=0 nodeId=input nodeKind=input
+2026-12-23T11:44:37.380Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=0 nodeId=input nodeKind=input attempt=1
+2026-12-23T11:44:37.394Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=0 phase=after_superstep completedStepIds=[input] nextStepIds=[prepare]
+2026-12-23T11:44:37.396Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=1
+2026-12-23T11:44:37.397Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=1 nodeId=prepare nodeKind=tool
+2026-12-23T11:46:33.821Z install.unlocked repo=sindresorhus/trash-cli reason=no package-lock.json, yarn.lock, pnpm-lock.yaml or bun.lock: installed from the registry without a lockfile
+2026-12-23T11:46:33.822Z prepare.done repo=sindresorhus/trash-cli sha=aa34e93727b2cc1fec5aa37761fd37f5aea11544 packageManager=npm installed=true
+2026-12-23T11:46:33.832Z step.done repo=sindresorhus/trash-cli step=prepare
+2026-12-23T11:46:33.843Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=1 nodeId=prepare nodeKind=tool attempt=1
+2026-12-23T11:46:33.851Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=1 phase=after_superstep completedStepIds=[input,prepare] nextStepIds=[intake]
+2026-12-23T11:46:33.853Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=2
+2026-12-23T11:46:33.854Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=2 nodeId=intake nodeKind=tool
+2026-12-23T11:46:38.241Z intake.byproducts_excluded repo=sindresorhus/trash-cli count=3
+2026-12-23T11:46:38.242Z intake.done repo=sindresorhus/trash-cli status=completed total=5 passed=0 failed=5 skipped=0
+2026-12-23T11:46:38.249Z step.done repo=sindresorhus/trash-cli step=intake
+2026-12-23T11:46:38.260Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=2 nodeId=intake nodeKind=tool attempt=1
+2026-12-23T11:46:38.267Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=2 phase=after_superstep completedStepIds=[input,prepare,intake] nextStepIds=[flaky]
+2026-12-23T11:46:38.268Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=3
+2026-12-23T11:46:38.269Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=3 nodeId=flaky nodeKind=tool
+2026-12-23T11:46:46.713Z flaky.done repo=sindresorhus/trash-cli failures=5 deterministic=5 flaky=0 flakyTests=[]
+2026-12-23T11:46:46.720Z step.done repo=sindresorhus/trash-cli step=flaky
+2026-12-23T11:46:46.731Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=3 nodeId=flaky nodeKind=tool attempt=1
+2026-12-23T11:46:46.738Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=3 phase=after_superstep completedStepIds=[input,prepare,intake,flaky] nextStepIds=[clusters]
+2026-12-23T11:46:46.739Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=4
+2026-12-23T11:46:46.740Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=4 nodeId=clusters nodeKind=tool
+2026-12-23T11:46:46.758Z clusters.found repo=sindresorhus/trash-cli count=1 clusters=[c-e8a59203d3ee OTHER AssertionError: t.false() (5 tests)]
+2026-12-23T11:46:46.765Z step.done repo=sindresorhus/trash-cli step=clusters
+2026-12-23T11:46:46.780Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=4 nodeId=clusters nodeKind=tool attempt=1
+2026-12-23T11:46:46.789Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=4 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters] nextStepIds=[wit...
+2026-12-23T11:46:46.790Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=5
+2026-12-23T11:46:46.791Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=5 nodeId=witness nodeKind=tool
+2026-12-23T11:47:56.923Z witness.done repo=sindresorhus/trash-cli runId=51324451992 conclusion=success branch=winshift/witness/aa34e93 linuxStatus=completed windowsOnly=5 failsEverywhere=0 notRunOnLinux=0
+2026-12-23T11:47:56.929Z step.done repo=sindresorhus/trash-cli step=witness
+2026-12-23T11:47:56.940Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=5 nodeId=witness nodeKind=tool attempt=1
+2026-12-23T11:47:56.948Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=5 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters,witness] nextStep...
+2026-12-23T11:47:56.949Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=6
+2026-12-23T11:47:56.950Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=6 nodeId=repair nodeKind=tool
+2026-12-23T11:49:37.038Z heartbeat phase=cluster c-e8a59203d3ee uptimeSeconds=300
+2026-12-23T11:50:29.735Z repair.fix clusterId=c-e8a59203d3ee round=0 status=patched
+2026-12-23T11:52:48.765Z sonar.gate repo=sindresorhus/trash-cli clusterId=c-e8a59203d3ee revision=130920df1ed598f6930099235fb2a077ca0f377e status=NONE newIssues=3
+2026-12-23T11:52:48.769Z repair.inspect clusterId=c-e8a59203d3ee round=0 accepted=false failed=[sonar]
+2026-12-23T11:53:48.477Z repair.fix clusterId=c-e8a59203d3ee round=1 status=patched
+2026-12-23T11:54:37.037Z heartbeat phase=cluster c-e8a59203d3ee uptimeSeconds=600
+2026-12-23T11:56:17.898Z sonar.gate repo=sindresorhus/trash-cli clusterId=c-e8a59203d3ee revision=090c567759e78cc9ac08e0efd494abd7a854b028 status=NONE newIssues=2
+2026-12-23T11:56:17.899Z repair.inspect clusterId=c-e8a59203d3ee round=1 accepted=false failed=[sonar]
+2026-12-23T11:59:37.071Z heartbeat phase=cluster c-e8a59203d3ee uptimeSeconds=900
+2026-12-23T12:04:37.078Z heartbeat phase=cluster c-e8a59203d3ee uptimeSeconds=1200
+2026-12-23T12:09:37.093Z heartbeat phase=cluster c-e8a59203d3ee uptimeSeconds=1500
+2026-12-23T12:10:09.625Z repair.fix clusterId=c-e8a59203d3ee round=2 status=patched
+2026-12-23T12:12:42.636Z sonar.gate repo=sindresorhus/trash-cli clusterId=c-e8a59203d3ee revision=c2da3971b41d05d3422fa69028ee4f9ae6523369 status=NONE newIssues=0
+2026-12-23T12:12:42.637Z repair.inspect clusterId=c-e8a59203d3ee round=2 accepted=false failed=[sonar]
+2026-12-23T12:12:42.639Z repair.end clusterId=c-e8a59203d3ee status=needs-human rounds=3 detail=still rejected after 2 rounds of feedback
+2026-12-23T12:12:42.650Z cluster.result repo=sindresorhus/trash-cli clusterId=c-e8a59203d3ee cls=OTHER evidence=AssertionError: t.false() tests=[test.js :: dot flag matches dotfiles,test.js :: dotfiles are not matched without dot flag,te...
+2026-12-23T12:12:42.657Z step.done repo=sindresorhus/trash-cli step=repair
+2026-12-23T12:12:42.675Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=6 nodeId=repair nodeKind=tool attempt=1
+2026-12-23T12:12:42.686Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=6 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters,witness,repair] n...
+2026-12-23T12:12:42.687Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=7
+2026-12-23T12:12:42.689Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=7 nodeId=report nodeKind=tool
+2026-12-23T12:12:42.715Z patient.done repo=sindresorhus/trash-cli prsOpened=0 prsFailed=0
+2026-12-23T12:12:42.722Z step.done repo=sindresorhus/trash-cli step=report
+2026-12-23T12:12:42.734Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=7 nodeId=report nodeKind=tool attempt=1
+2026-12-23T12:12:42.742Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=7 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters,witness,repair,re...
+2026-12-23T12:12:42.744Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=8
+2026-12-23T12:12:42.745Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=8 nodeId=output nodeKind=output
+2026-12-23T12:12:42.748Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=8 nodeId=output nodeKind=output attempt=1
+2026-12-23T12:12:42.762Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=8 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters,witness,repair,re...
+2026-12-23T12:12:42.782Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff superstep=8 phase=finished completedStepIds=[input,prepare,intake,flaky,clusters,witness,repair,report,ou...
+2026-12-23T12:12:42.786Z workflow.finished workflowId=winshift-patient workflowRunId=workflow_run_72b474ed-bdae-4052-b2c1-4ae86b2564ff
+2026-12-23T12:12:42.790Z watch.round round=1 startedAt=2026-12-23T12:12:42.789Z nextAt=2026-12-23T12:42:42.789Z
+2026-12-23T12:14:37.103Z heartbeat phase=cluster c-e8a59203d3ee uptimeSeconds=1800
+2026-12-23T12:15:07.610Z repair.fix clusterId=c-e8a59203d3ee round=0 status=patched
+2026-12-23T12:15:31.859Z sonar.gate repo=sindresorhus/trash-cli clusterId=c-e8a59203d3ee revision=c2da3971b41d05d3422fa69028ee4f9ae6523369 status=NONE newIssues=0
+2026-12-23T12:15:31.860Z repair.inspect clusterId=c-e8a59203d3ee round=0 accepted=false failed=[sonar]
+2026-12-23T12:16:14.791Z repair.fix clusterId=c-e8a59203d3ee round=1 status=patched
+2026-12-23T12:17:58.198Z sonar.gate repo=sindresorhus/trash-cli clusterId=c-e8a59203d3ee revision=f75c5ef5173e29208b543c7f444a05a74fca24cb status=NONE newIssues=3
+2026-12-23T12:17:58.199Z repair.inspect clusterId=c-e8a59203d3ee round=1 accepted=false failed=[sonar]
+2026-12-23T12:18:36.438Z repair.fix clusterId=c-e8a59203d3ee round=2 status=patched
+2026-12-23T12:19:37.117Z heartbeat phase=cluster c-e8a59203d3ee uptimeSeconds=2100
+2026-12-23T12:20:56.778Z sonar.gate repo=sindresorhus/trash-cli clusterId=c-e8a59203d3ee revision=ea80af4bf53b7eedc85bdc4a0279af57ac9890b1 status=NONE newIssues=0
+2026-12-23T12:20:56.779Z repair.inspect clusterId=c-e8a59203d3ee round=2 accepted=false failed=[sonar]
+2026-12-23T12:20:56.780Z repair.end clusterId=c-e8a59203d3ee status=needs-human rounds=3 detail=still rejected after 2 rounds of feedback
+2026-12-23T12:20:56.789Z cluster.result repo=sindresorhus/trash-cli clusterId=c-e8a59203d3ee cls=OTHER evidence=AssertionError: t.false() tests=[test.js :: dot flag matches dotfiles,test.js :: dotfiles are not matched without dot flag,te...
+2026-12-23T12:20:56.790Z watch.retry repo=sindresorhus/trash-cli round=1 clusterId=c-e8a59203d3ee status=needs-human
+2026-12-23T12:20:58.747Z watch.round_done round=1 recovered=0 retried=1 accepted=0 opened=0 newFailures=0 fixedUpstream=0 rechecked=0
+2026-12-23T12:24:37.131Z heartbeat phase=watch sleep until 2026-12-23T12:42:42.789Z uptimeSeconds=2400
+2026-12-23T12:29:37.041Z night.end date=2026-12-23 patients=1
+2026-12-23T12:29:37.154Z heartbeat phase=report uptimeSeconds=2700

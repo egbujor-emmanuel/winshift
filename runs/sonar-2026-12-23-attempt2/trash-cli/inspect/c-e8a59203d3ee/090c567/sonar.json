@@ -1,0 +1,32 @@
+{
+  "analysis": {
+    "key": "10e5acfa-a6f1-4548-a076-2974546ab833",
+    "date": "2026-12-23T11:55:12+0000",
+    "revision": "090c567759e78cc9ac08e0efd494abd7a854b028",
+    "projectVersion": "090c567759e78cc9ac08e0efd494abd7a854b028"
+  },
+  "gate": {
+    "status": "NONE",
+    "conditions": []
+  },
+  "issues": {
+    "total": 2,
+    "issues": [
+      {
+        "rule": "text:S8564",
+        "severity": "MAJOR",
+        "type": "VULNERABILITY",
+        "path": "package.json",
+        "message": "Dependency versions are not predictable if the lock file (package-lock.json, npm-shrinkwrap.json, bun.lock, bun.lockb, pnpm-lock.yaml or yarn.lock) is missing."
+      },
+      {
+        "rule": "githubactions:S8543",
+        "severity": "MAJOR",
+        "type": "VULNERABILITY",
+        "path": ".github/workflows/main.yml",
+        "message": "Using dependencies without locking resolved versions is security-sensitive.",
+        "line": 20
+      }
+    ]
+  }
+}

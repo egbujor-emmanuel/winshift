@@ -103,7 +103,7 @@ The night's own report and board list 6 fixes, because they replay the night's l
 
 The Reporter checks the fork before it acts. Draft PRs json-schema #1–#4 and trash-cli #1 had first been opened by an earlier, stopped attempt the same day, so this night found them (`pr.opened … created=false` in the log), pushed its own fix commits to their branches and rewrote their descriptions; every commit on them is from this night (20:09–20:56 UTC). PR #5 was created this night.
 
-Tirion's cost for the night was $3.14 across the Fixer sessions; every session id is in the report. The SonarQube check was configured off for both patients this night: SonarQube Cloud's free organisation plan does not serve branch results through the API ("Organization is not allowed to access data from non main branches"), and the check reads those.
+Tirion's cost for the night was $3.14 across the Fixer sessions; every session id is in the report. The SonarQube check was configured off for both patients this night: SonarQube Cloud's free organisation plan does not serve branch results through the API ("Organization is not allowed to access data from non main branches"), and the check reads those. The check now reads the main branch instead; three short nights with it on are described under [Tirion and SonarQube](#tirion-and-sonarqube).
 
 **Why the night is quiet after 21:00.** All seven clusters were settled by 20:59. Each later watch round (every 30 minutes) checks the upstream repositories for new commits and retries only clusters that were cut short (rate limit, quota, low disk, an incomplete Tirion session): that is how Short path was retried and accepted in round 1. Drive letter is not retried on purpose: Tirion had two full tries and made no change in answer to the Inspector's findings, so the night leaves it for a person instead of spending more on it. Upstream did not move during the night, so rounds 2 to 10 found nothing to do; the heartbeats show the process stayed up.
 
@@ -165,8 +165,8 @@ Handoffs are Omega workflow steps with typed payloads ([src/night/patient-flow.t
 
 ## Tirion and SonarQube
 
-**Tirion built WinShift.** The project went from the initial commit on 21 Dec 2026 to 84 commits in three days:
-- every feature started as a prompt in [prompts/](prompts/) (48 of them);
+**Tirion built WinShift.** The project went from the initial commit on 21 Dec 2026 to 87 commits in three days:
+- every feature started as a prompt in [prompts/](prompts/) (49 of them);
 - each prompt was run through headless Tirion sessions; every session's record (session id, outcome, tool calls, tokens, estimated cost) and the chain log that started them are in [runs/tirion-sessions/](runs/tirion-sessions/INDEX.md), redacted, with the SHA-256 of each original;
 - a second reviewer then ran the full suite, reviewed the security-sensitive parts and pushed.
 
@@ -191,6 +191,19 @@ The repository is also bound to a second SonarQube Cloud project, `egbujor-emman
 5. A failed gate goes back to Tirion as findings (`<rule> <severity> <file>:<line> <message>`).
 
 It is turned on per patient with a `sonar` entry in `patients.json`, and `winshift doctor` checks that the project and the fork's `SONAR_TOKEN` secret exist.
+
+**Three short nights with the SonarQube check on (23 Dec 2026, trash-cli, 45 minutes each).** Each one is exported under `runs/`:
+- [Attempt 1](runs/sonar-2026-12-23-attempt1/EXPORT.md): Tirion patched the cluster, but no analysis ever reached the main branch. The scanner took the branch name from CI and filed both analyses under the witness branch. The night was stopped, and prompt 046 made the job pass the main branch's name.
+- [Attempt 2](runs/sonar-2026-12-23-attempt2/EXPORT.md): every analysis landed on main, and SonarQube's findings went back to Tirion three times:
+
+  | Round | Fix head | Tirion changed | SonarQube said | Inspector |
+  |---|---|---|---|---|
+  | 0 | `130920d` | `cli.js`: Windows glob patterns get forward slashes | gate `NONE`, 3 issues: S8564 (no lockfile), S6505 and S8543 in `.github/workflows/main.yml:20` | rejected |
+  | 1 | `090c567` | added `--ignore-scripts` to the workflow | gate `NONE`, 2 issues (S6505 gone) | rejected |
+  | 2 | `c2da397` | added a `package-lock.json` and `npm ci --ignore-scripts` | gate `NONE`, 0 issues | rejected: no gate |
+
+  The loop worked, but the round 0 rejection was wrong. Round 0 touched only `cli.js`. The three issues were already in trash-cli: SonarQube dates them 2021-01-01 and 2026-02-02 by blame. `/api/qualitygates/project_status` answered `{"status":"NONE","conditions":[],"periods":[]}`: the fork project had no new-code period, so `inNewCodePeriod=true` filtered nothing. Chasing those issues led Tirion to add an 8,000-line lockfile that the maintainer never asked for. Prompt 047 (`36b64cc`) made the check count only issues dated after the patient commit when SonarQube computes no gate. It is step 4 above.
+- Attempt 3: the same patient with 047 in place. Its result is below.
 
 ## Safety
 

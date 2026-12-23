@@ -1,0 +1,12 @@
+TAP version 13
+ok 1 - dot flag matches dotfiles
+ok 2 - dotfiles are not matched without dot flag
+ok 3 - trash file
+ok 4 - verbose mode
+ok 5 - ignore rm flags
+
+1..5
+# tests 5
+# pass 5
+# fail 0
+
