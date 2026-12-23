@@ -9,6 +9,8 @@
 
 It is built with [Tirion](https://tirioncode.com), and its agents run on [Omega](https://github.com/future-agi/omega) (`@future-agi/omega-core` 1.9.0). The quality gate is [SonarQube Cloud](https://sonarcloud.io/project/overview?id=egbujor-emmanuel_winshift).
 
+**Demo video (2:39):** https://youtu.be/3Hkdk2sDjvg
+
 ---
 
 ## Try it (Windows, about 5 minutes, no keys needed)
