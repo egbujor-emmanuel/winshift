@@ -38,11 +38,11 @@ function fakeClock(start = 1_000_000) {
 const analyses = (...revisions: string[]) => ({ status: 200, body: { analyses: revisions.map((revision, index) => ({ key: `k${index}`, date: '2026-12-22T01:00:00+0000', projectVersion: revision, revision })) } });
 
 describe('analysisFor', () => {
-  test('finds an analysis that appears on the third poll, asking anonymously for the branch', async () => {
+  test('finds an analysis that appears on the third poll, asking anonymously, with no branch', async () => {
     const clock = fakeClock();
     const http = stub([analyses(OTHER), analyses(OTHER), analyses(SHA, OTHER)]);
     const client = createSonarClient({ fetch: http.fetch, now: clock.now, sleep: clock.sleep });
-    const found = await client.analysisFor(KEY, 'winshift/c-1', SHA, { stopAt: clock.start + 3_600_000 });
+    const found = await client.analysisFor(KEY, SHA, { stopAt: clock.start + 3_600_000 });
     assert.ok(found.ok);
     assert.deepEqual(found.value, { key: 'k0', date: '2026-12-22T01:00:00+0000', revision: SHA, projectVersion: SHA });
     assert.equal(http.urls.length, 3);
@@ -51,7 +51,7 @@ describe('analysisFor', () => {
     assert.equal(first?.origin, SONAR_BASE_URL);
     assert.equal(first?.pathname, '/api/project_analyses/search');
     assert.equal(first?.searchParams.get('project'), KEY);
-    assert.equal(first?.searchParams.get('branch'), 'winshift/c-1');
+    assert.equal(first?.searchParams.has('branch'), false);
     assert.equal(first?.searchParams.get('ps'), '20');
     for (const headers of http.headers) assert.ok(!Object.keys(headers).some((name) => /authorization|token/i.test(name)));
   });
@@ -59,17 +59,26 @@ describe('analysisFor', () => {
   test('an analysis that never appears is a timeout at the deadline, and no sleep goes past it', async () => {
     const clock = fakeClock();
     const client = createSonarClient({ fetch: stub([analyses(OTHER)]).fetch, now: clock.now, sleep: clock.sleep });
-    const result = await client.analysisFor(KEY, 'b', SHA, { stopAt: clock.start + 3_600_000, deadlineMs: 40_000 });
+    const result = await client.analysisFor(KEY, SHA, { stopAt: clock.start + 3_600_000, deadlineMs: 40_000 });
     assert.ok(!result.ok && result.kind === 'timeout');
-    assert.match(result.detail, /no analysis of aaaaaaa on branch b of egbujor-emmanuel_json-schema appeared before the deadline/);
+    assert.match(result.detail, /no analysis of aaaaaaa on the main branch of egbujor-emmanuel_json-schema appeared before the deadline/);
     assert.deepEqual(clock.slept, [15_000, 15_000, 10_000]);
     assert.equal(clock.now(), clock.start + 40_000);
+  });
+
+  test('a newer analysis than the fix head at the top of the list means the main branch moved on', async () => {
+    const clock = fakeClock();
+    const http = stub([analyses(OTHER, SHA)]);
+    const result = await createSonarClient({ fetch: http.fetch, now: clock.now, sleep: clock.sleep }).analysisFor(KEY, SHA, { stopAt: clock.start + 600_000 });
+    assert.deepEqual(result, { ok: false, kind: 'http', detail: 'the main branch moved on past aaaaaaa: its gate no longer describes this fix' });
+    assert.deepEqual(clock.slept, []);
+    assert.equal(http.urls.length, 1);
   });
 
   test('the night stop time ends the wait before the deadline', async () => {
     const clock = fakeClock();
     const client = createSonarClient({ fetch: stub([analyses()]).fetch, now: clock.now, sleep: clock.sleep });
-    const result = await client.analysisFor(KEY, 'b', SHA, { stopAt: clock.start + 20_000, intervalMs: 8000 });
+    const result = await client.analysisFor(KEY, SHA, { stopAt: clock.start + 20_000, intervalMs: 8000 });
     assert.ok(!result.ok && result.kind === 'timeout');
     assert.equal(clock.slept.reduce((sum, ms) => sum + ms, 0), 20_000);
   });
@@ -78,18 +87,18 @@ describe('analysisFor', () => {
     const clock = fakeClock();
     const http = stub([{ status: 404 }, { status: 503 }, analyses(SHA)]);
     const client = createSonarClient({ fetch: http.fetch, now: clock.now, sleep: clock.sleep });
-    assert.ok((await client.analysisFor(KEY, 'b', SHA, { stopAt: clock.start + 600_000 })).ok);
+    assert.ok((await client.analysisFor(KEY, SHA, { stopAt: clock.start + 600_000 })).ok);
     const never = createSonarClient({ fetch: stub([{ status: 404 }]).fetch, now: clock.now, sleep: clock.sleep });
-    const timeout = await never.analysisFor(KEY, 'b', SHA, { stopAt: clock.now() + 60_000 });
+    const timeout = await never.analysisFor(KEY, SHA, { stopAt: clock.now() + 60_000 });
     assert.ok(!timeout.ok && timeout.kind === 'timeout');
     assert.match(timeout.detail, /the last answer was HTTP 404/);
   });
 
   test('other HTTP errors and unreadable answers end the wait at once', async () => {
     const clock = fakeClock();
-    const denied = await createSonarClient({ fetch: stub([{ status: 403 }]).fetch, now: clock.now, sleep: clock.sleep }).analysisFor(KEY, 'b', SHA, { stopAt: clock.start + 600_000 });
+    const denied = await createSonarClient({ fetch: stub([{ status: 403 }]).fetch, now: clock.now, sleep: clock.sleep }).analysisFor(KEY, SHA, { stopAt: clock.start + 600_000 });
     assert.deepEqual(denied, { ok: false, kind: 'http', status: 403, detail: 'HTTP 403' });
-    const torn = await createSonarClient({ fetch: stub([{ raw: '{not json' }]).fetch, now: clock.now, sleep: clock.sleep }).analysisFor(KEY, 'b', SHA, { stopAt: clock.start + 600_000 });
+    const torn = await createSonarClient({ fetch: stub([{ raw: '{not json' }]).fetch, now: clock.now, sleep: clock.sleep }).analysisFor(KEY, SHA, { stopAt: clock.start + 600_000 });
     assert.ok(!torn.ok && torn.kind === 'invalid-response');
     assert.deepEqual(clock.slept, []);
   });
@@ -98,12 +107,12 @@ describe('analysisFor', () => {
     const clock = fakeClock();
     const down = new TypeError('fetch failed');
     const recovering = stub([down, down, down, analyses(SHA)]);
-    const ok = await createSonarClient({ fetch: recovering.fetch, now: clock.now, sleep: clock.sleep }).analysisFor(KEY, 'b', SHA, { stopAt: clock.start + 3_600_000 });
+    const ok = await createSonarClient({ fetch: recovering.fetch, now: clock.now, sleep: clock.sleep }).analysisFor(KEY, SHA, { stopAt: clock.start + 3_600_000 });
     assert.ok(ok.ok);
     assert.deepEqual(clock.slept, [30_000, 60_000, 120_000]);
     const dead = fakeClock();
     const stillDown = stub([down]);
-    const failed = await createSonarClient({ fetch: stillDown.fetch, now: dead.now, sleep: dead.sleep }).analysisFor(KEY, 'b', SHA, { stopAt: dead.start + 3_600_000 });
+    const failed = await createSonarClient({ fetch: stillDown.fetch, now: dead.now, sleep: dead.sleep }).analysisFor(KEY, SHA, { stopAt: dead.start + 3_600_000 });
     assert.ok(!failed.ok && failed.kind === 'network');
     assert.equal(failed.detail, 'fetch failed');
     assert.equal(stillDown.urls.length, 4);
@@ -115,7 +124,7 @@ describe('gate, issues and project', () => {
   test('gate returns the status and each failed condition with its metric, value and limit', async () => {
     const body = { projectStatus: { status: 'ERROR', conditions: [{ status: 'ERROR', metricKey: 'new_reliability_rating', comparator: 'GT', errorThreshold: '1', actualValue: '3' }, { status: 'OK', metricKey: 'new_coverage', comparator: 'LT', errorThreshold: '80', actualValue: '91.2' }, { nonsense: true }] } };
     const http = stub([{ body }]);
-    const gate = await createSonarClient({ fetch: http.fetch }).gate(KEY, 'winshift/c-1');
+    const gate = await createSonarClient({ fetch: http.fetch }).gate(KEY);
     assert.ok(gate.ok);
     assert.equal(gate.value.status, 'ERROR');
     assert.deepEqual(gate.value.conditions, [
@@ -124,15 +133,15 @@ describe('gate, issues and project', () => {
     ]);
     assert.equal(http.urls[0]?.pathname, '/api/qualitygates/project_status');
     assert.equal(http.urls[0]?.searchParams.get('projectKey'), KEY);
-    assert.equal(http.urls[0]?.searchParams.get('branch'), 'winshift/c-1');
+    assert.equal(http.urls[0]?.searchParams.has('branch'), false);
   });
 
   test('HTTP 404 is a typed error, never a throw; an answer with no status is invalid', async () => {
-    const missing = await createSonarClient({ fetch: stub([{ status: 404, body: { errors: [{ msg: 'nope' }] } }]).fetch }).gate(KEY, 'b');
+    const missing = await createSonarClient({ fetch: stub([{ status: 404, body: { errors: [{ msg: 'nope' }] } }]).fetch }).gate(KEY);
     assert.deepEqual(missing, { ok: false, kind: 'not-found', status: 404, detail: 'HTTP 404' });
-    const odd = await createSonarClient({ fetch: stub([{ body: { projectStatus: {} } }]).fetch }).gate(KEY, 'b');
+    const odd = await createSonarClient({ fetch: stub([{ body: { projectStatus: {} } }]).fetch }).gate(KEY);
     assert.ok(!odd.ok && odd.kind === 'invalid-response');
-    const server = await createSonarClient({ fetch: stub([{ status: 500 }]).fetch }).newIssues(KEY, 'b');
+    const server = await createSonarClient({ fetch: stub([{ status: 500 }]).fetch }).newIssues(KEY);
     assert.ok(!server.ok && server.kind === 'http' && server.status === 500);
   });
 
@@ -143,7 +152,7 @@ describe('gate, issues and project', () => {
       { severity: 'MINOR' },
     ] };
     const http = stub([{ body }]);
-    const found = await createSonarClient({ fetch: http.fetch }).newIssues(KEY, 'winshift/c-1');
+    const found = await createSonarClient({ fetch: http.fetch }).newIssues(KEY);
     assert.ok(found.ok);
     assert.equal(found.value.total, 3);
     assert.deepEqual(found.value.issues, [
@@ -152,10 +161,11 @@ describe('gate, issues and project', () => {
     ]);
     const query = http.urls[0]?.searchParams;
     assert.equal(http.urls[0]?.pathname, '/api/issues/search');
-    assert.deepEqual([query?.get('componentKeys'), query?.get('branch'), query?.get('inNewCodePeriod'), query?.get('resolved'), query?.get('ps')], [KEY, 'winshift/c-1', 'true', 'false', '100']);
-    const none = await createSonarClient({ fetch: stub([{ body: { issues: [] } }]).fetch }).newIssues(KEY, 'b');
+    assert.deepEqual([query?.get('componentKeys'), query?.get('inNewCodePeriod'), query?.get('resolved'), query?.get('ps')], [KEY, 'true', 'false', '100']);
+    assert.equal(query?.has('branch'), false);
+    const none = await createSonarClient({ fetch: stub([{ body: { issues: [] } }]).fetch }).newIssues(KEY);
     assert.ok(none.ok && none.value.total === 0);
-    const bad = await createSonarClient({ fetch: stub([{ body: [] }]).fetch }).newIssues(KEY, 'b');
+    const bad = await createSonarClient({ fetch: stub([{ body: [] }]).fetch }).newIssues(KEY);
     assert.ok(!bad.ok && bad.kind === 'invalid-response');
   });
 
@@ -173,16 +183,16 @@ describe('gate, issues and project', () => {
     const clock = fakeClock();
     const http = stub([new DOMException('timed out', 'TimeoutError')]);
     const client = createSonarClient({ fetch: http.fetch, now: clock.now, sleep: clock.sleep });
-    const result = await client.gate(KEY, 'b', clock.start + 10_000);
+    const result = await client.gate(KEY, clock.start + 10_000);
     assert.ok(!result.ok && result.kind === 'network');
     assert.deepEqual(clock.slept, []);
     const none = createSonarClient({ fetch: http.fetch, retryWaitsSeconds: [] });
     assert.equal(((await none.project(KEY)) as { kind: string }).kind, 'network');
   });
 
-  test('projectUrl encodes the key and the branch and never builds a file path', () => {
+  test('projectUrl encodes the key, has no branch and never builds a file path', () => {
     const client = createSonarClient();
-    assert.equal(client.projectUrl(KEY, 'winshift/c-1'), `https://sonarcloud.io/dashboard?id=${KEY}&branch=winshift%2Fc-1`);
+    assert.equal(client.projectUrl(KEY), `https://sonarcloud.io/dashboard?id=${KEY}`);
     assert.equal(client.projectUrl('a b:c'), 'https://sonarcloud.io/dashboard?id=a+b%3Ac');
   });
 });

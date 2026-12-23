@@ -39,7 +39,9 @@ test('what SonarQube found goes to Tirion in the next round: the failed conditio
   const passed = (name: CheckResult['name']): CheckResult => ({ name, status: 'passed', detail: 'ok', problems: [], evidence: [] });
   const sonar = { repo: 'acme/widgets', project: { organization: 'o', projectKey: 'o_k' }, client: fakeSonar({ gate: { ok: true, value: ERROR_GATE }, issues: { ok: true, value: ISSUES } }), stopAt: Date.now() + 60_000 };
   let rounds = 0;
+  let scanned = '';
   const inspect = async (headSha: string): Promise<Inspection> => {
+    if (rounds === 0) scanned = headSha;
     const accepted = rounds++ > 0;
     const gate = accepted ? undefined : await sonarStep({ sonar, clusterId: CLUSTER.id, headSha, runDir: join(scratch, 'inspect'), linuxPassed: true });
     const checks = [passed('cluster-tests'), passed('linux-witness'), gate?.check ?? passed('sonar')];
@@ -53,7 +55,7 @@ test('what SonarQube found goes to Tirion in the next round: the failed conditio
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[1]?.argv.slice(0, 2), ['--resume', 's-7']);
   const prompt = calls[1]?.argv.join('\n') ?? '';
-  for (const wanted of ['sonar: quality gate ERROR on winshift/c-0123456789ab, 2 new issues', 'new_reliability_rating 3 > 1', 'typescript:S1 BLOCKER src/lib.ts:7 Fix this bug', 'typescript:S2 MINOR src/util.ts Remove this smell']) {
+  for (const wanted of [`sonar: quality gate ERROR on main at ${scanned.slice(0, 7)}, 2 new issues`, 'new_reliability_rating 3 > 1', 'typescript:S1 BLOCKER src/lib.ts:7 Fix this bug', 'typescript:S2 MINOR src/util.ts Remove this smell']) {
     assert.ok(prompt.includes(wanted), wanted);
   }
 });

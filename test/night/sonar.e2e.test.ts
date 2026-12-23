@@ -32,8 +32,13 @@ function sonarFetch(w: World, seen: URL[], gate: 'OK' | 'ERROR'): typeof fetch {
     seen.push(url);
     if (url.pathname === '/api/project_analyses/search') {
       const heads = (await git(['for-each-ref', '--format=%(objectname)', 'refs/heads/winshift/witness'], { cwd: w.fork })).split('\n').filter(Boolean);
-      const revisions: string[] = [];
-      for (const head of heads) revisions.push(await git(['rev-parse', `${head}^`], { cwd: w.fork }));
+      const scanned: Array<{ revision: string; depth: number }> = [];
+      for (const head of heads) {
+        const revision = await git(['rev-parse', `${head}^`], { cwd: w.fork });
+        scanned.push({ revision, depth: Number(await git(['rev-list', '--count', revision], { cwd: w.fork })) });
+      }
+      // The main branch lists the newest analysis first: the deepest commit is the latest fix head.
+      const revisions = scanned.sort((a, b) => b.depth - a.depth).map((item) => item.revision);
       return answer({ analyses: revisions.map((revision, index) => ({ key: `AX${index}`, date: '2026-12-22T01:00:00+0000', projectVersion: revision, revision })) });
     }
     if (url.pathname === '/api/qualitygates/project_status') {
@@ -67,18 +72,21 @@ test('a fix whose SonarQube gate is OK is accepted, and only the witness of the 
   }
   assert.equal(withJob.length, 1, 'the witness push of the patient commit has no sonar job');
   assert.match(withJob[0] as string, /-Dsonar\.projectKey=egbujor-emmanuel_widgets/);
-  assert.match(withJob[0] as string, /-Dsonar\.branch\.name=winshift\/c-[0-9a-f]+/);
+  assert.ok(!(withJob[0] as string).includes('sonar.branch.name'), 'the scans run on the main branch');
+  assert.match(withJob[0] as string, /concurrency:\n {6}group: winshift-sonar-egbujor-emmanuel_widgets\n {6}cancel-in-progress: false/);
 
   const [result] = kinds('cluster.result');
   assert.equal(result?.status, 'accepted', JSON.stringify(result));
   assert.ok((result?.checks as string[]).includes('sonar:passed'));
   assert.equal((result?.sonar as { status: string }).status, 'passed');
   const [gate] = kinds('sonar.gate');
-  assert.deepEqual({ ...gate, ts: undefined, seq: undefined }, { kind: 'sonar.gate', repo: 'upstream-owner/widgets', clusterId: result?.clusterId, branch: `winshift/${String(result?.clusterId)}`, status: 'OK', newIssues: 0, ts: undefined, seq: undefined });
+  assert.deepEqual({ ...gate, ts: undefined, seq: undefined }, { kind: 'sonar.gate', repo: 'upstream-owner/widgets', clusterId: result?.clusterId, revision: gate?.revision, status: 'OK', newIssues: 0, ts: undefined, seq: undefined });
+  assert.match(String(gate?.revision), /^[0-9a-f]{40}$/);
   assert.ok(seen.some((url) => url.pathname === '/api/project_analyses/search' && url.searchParams.get('project') === SONAR.projectKey));
+  assert.ok(seen.every((url) => !url.searchParams.has('branch')), 'no request carries a branch');
 
   assert.equal(w.fake.state.pulls.length, 1);
-  assert.match(String(w.fake.state.pulls[0]?.body), /- sonar: \*\*passed\*\* - quality gate OK on winshift\/c-[0-9a-f]+, 0 new issues - https:\/\/sonarcloud\.io\/dashboard\?id=egbujor-emmanuel_widgets&branch=winshift%2Fc-/);
+  assert.match(String(w.fake.state.pulls[0]?.body), /- sonar: \*\*passed\*\* - quality gate OK on main at [0-9a-f]{7}, 0 new issues - https:\/\/sonarcloud\.io\/dashboard\?id=egbujor-emmanuel_widgets\)?(\s|$)/m);
   assert.match(readFileSync(summary.reportFile, 'utf8'), /SonarQube gate: passed - quality gate OK/);
   assert.match(readFileSync(join(summary.runDir, 'report.html'), 'utf8'), /SonarQube gate: passed/);
   const report = JSON.parse(readFileSync(join(summary.runDir, 'report.json'), 'utf8')) as { patients: Array<{ clusters: Array<{ sonar?: { status: string } }> }> };
@@ -94,5 +102,5 @@ test('a fix the gate rejects goes back to Tirion until the rounds run out, and "
   assert.ok((await w.tirion.calls())[1]?.argv.join('\n').includes('new_reliability_rating 3 > 1'), 'the failed condition is in the next prompt');
   assert.equal(w.fake.state.pulls.length, 0, 'no draft PR for a fix SonarQube refused');
   const md = readFileSync(summary.reportFile, 'utf8');
-  assert.match(md, /### Needs you\n\n- upstream-owner\/widgets .*\[rejected only by SonarQube: quality gate ERROR on winshift\/c-/);
+  assert.match(md, /### Needs you\n\n- upstream-owner\/widgets .*\[rejected only by SonarQube: quality gate ERROR on main at [0-9a-f]{7}/);
 });

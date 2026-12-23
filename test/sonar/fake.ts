@@ -21,24 +21,24 @@ export function fakeSonar(parts: FakeSonarParts = {}): FakeSonar {
   return {
     baseUrl: 'https://sonarcloud.io',
     calls,
-    async analysisFor(projectKey, branch, revision) {
-      calls.push(`analysis ${projectKey} ${branch} ${revision}`);
+    async analysisFor(projectKey, revision) {
+      calls.push(`analysis ${projectKey} ${revision}`);
       const wanted = parts.analysis ?? analysisOf(revision);
       return typeof wanted === 'function' ? wanted() : wanted;
     },
-    async gate(projectKey, branch) {
-      calls.push(`gate ${projectKey} ${branch}`);
+    async gate(projectKey) {
+      calls.push(`gate ${projectKey}`);
       return parts.gate ?? { ok: true, value: { status: 'OK', conditions: [] } };
     },
-    async newIssues(projectKey, branch) {
-      calls.push(`issues ${projectKey} ${branch}`);
+    async newIssues(projectKey) {
+      calls.push(`issues ${projectKey}`);
       return parts.issues ?? { ok: true, value: { total: 0, issues: [] } };
     },
     async project(projectKey) {
       calls.push(`project ${projectKey}`);
       return { ok: true, value: { key: projectKey } };
     },
-    projectUrl: (projectKey, branch) => `https://sonarcloud.io/dashboard?id=${projectKey}${branch === undefined ? '' : `&branch=${encodeURIComponent(branch)}`}`,
+    projectUrl: (projectKey) => `https://sonarcloud.io/dashboard?id=${projectKey}`,
   };
 }
 

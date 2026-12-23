@@ -6,7 +6,6 @@ import type { CommandOptions } from '../intake/command.ts';
 import { runIntake } from '../intake/run.ts';
 import type { IntakeResult } from '../intake/run.ts';
 import type { FixTarget } from '../inspect/inspector.ts';
-import { fixBranchName } from '../fix/worktree.ts';
 import type { RunLog } from '../log/events.ts';
 import type { SonarClientOptions } from '../sonar/client.ts';
 import { testKey } from '../witness/compare.ts';
@@ -131,7 +130,7 @@ export async function clustersStep(ctx: PatientCtx): Promise<{ clusters: Cluster
 export function sonarJobFor(ctx: PatientCtx, headSha: string, fix: FixTarget | undefined): SonarJobInput | undefined {
   const { sonar } = ctx.patient;
   if (sonar === undefined || fix === undefined) return undefined;
-  return { organization: sonar.organization, projectKey: sonar.projectKey, branch: fixBranchName(fix.clusterId), baseRevision: fix.baseSha, revision: headSha };
+  return { organization: sonar.organization, projectKey: sonar.projectKey, baseRevision: fix.baseSha, revision: headSha };
 }
 
 function witnessInput(ctx: PatientCtx, prepared: Prepared, windows: IntakeResult, sonar?: SonarJobInput) {

@@ -10,7 +10,8 @@ import { ERROR_GATE, ISSUES, analysisOf, fakeSonar } from '../sonar/fake.ts';
 import type { FakeSonar, FakeSonarParts } from '../sonar/fake.ts';
 
 const HEAD = 'c'.repeat(40);
-const BRANCH = 'winshift/c-0123456789ab';
+const AT = `main at ${HEAD.slice(0, 7)}`;
+const PROJECT = 'egbujor-emmanuel_json-schema';
 const dirs: string[] = [];
 after(async () => {
   for (const dir of dirs) await rm(dir, { recursive: true, force: true });
@@ -38,25 +39,25 @@ describe('sonarStep', () => {
     const { check, summary } = await sonarStep(request);
     assert.equal(check.name, 'sonar');
     assert.equal(check.status, 'passed');
-    assert.equal(check.detail, `quality gate OK on ${BRANCH}, 0 new issues`);
+    assert.equal(check.detail, `quality gate OK on ${AT}, 0 new issues`);
     assert.deepEqual(check.problems, []);
-    assert.deepEqual(summary, { status: 'passed', url: `https://sonarcloud.io/dashboard?id=egbujor-emmanuel_json-schema&branch=${encodeURIComponent(BRANCH)}` });
-    assert.deepEqual(client.calls, [`analysis egbujor-emmanuel_json-schema ${BRANCH} ${HEAD}`, `gate egbujor-emmanuel_json-schema ${BRANCH}`, `issues egbujor-emmanuel_json-schema ${BRANCH}`]);
+    assert.deepEqual(summary, { status: 'passed', url: `https://sonarcloud.io/dashboard?id=${PROJECT}` });
+    assert.deepEqual(client.calls, [`analysis ${PROJECT} ${HEAD}`, `gate ${PROJECT}`, `issues ${PROJECT}`]);
     assert.deepEqual(check.evidence, [join(request.runDir, 'sonar.json')]);
     const saved = JSON.parse(await readFile(check.evidence[0] as string, 'utf8')) as Record<string, unknown>;
     assert.deepEqual(Object.keys(saved), ['analysis', 'gate', 'issues']);
-    assert.deepEqual(events, [{ kind: 'sonar.gate', data: { repo: 'acme/widgets', clusterId: 'c-0123456789ab', branch: BRANCH, status: 'OK', newIssues: 0 } }]);
+    assert.deepEqual(events, [{ kind: 'sonar.gate', data: { repo: 'acme/widgets', clusterId: 'c-0123456789ab', revision: HEAD, status: 'OK', newIssues: 0 } }]);
   });
 
   test('gate ERROR fails; the problems are the failed conditions and one line per new issue', async () => {
     const { request, events } = await setup({ gate: { ok: true, value: ERROR_GATE }, issues: { ok: true, value: ISSUES } });
     const { check, summary } = await sonarStep(request);
     assert.equal(check.status, 'failed');
-    assert.equal(check.detail, `quality gate ERROR on ${BRANCH}, 2 new issues`);
+    assert.equal(check.detail, `quality gate ERROR on ${AT}, 2 new issues`);
     assert.deepEqual(check.problems, ['new_reliability_rating 3 > 1', 'typescript:S1 BLOCKER src/lib.ts:7 Fix this bug', 'typescript:S2 MINOR src/util.ts Remove this smell']);
     assert.equal(summary.status, 'failed');
-    assert.ok(summary.url?.includes('branch=winshift%2Fc-0123456789ab'));
-    assert.deepEqual(events[0]?.data, { repo: 'acme/widgets', clusterId: 'c-0123456789ab', branch: BRANCH, status: 'ERROR', newIssues: 2 });
+    assert.equal(summary.url, `https://sonarcloud.io/dashboard?id=${PROJECT}`);
+    assert.deepEqual(events[0]?.data, { repo: 'acme/widgets', clusterId: 'c-0123456789ab', revision: HEAD, status: 'ERROR', newIssues: 2 });
     assert.equal(check.evidence.length, 1);
   });
 
@@ -67,24 +68,24 @@ describe('sonarStep', () => {
     assert.equal(failed.check.problems.at(-1), '...and 30 more new issues on SonarQube');
     const none = await sonarStep((await setup({ gate: { ok: true, value: { status: 'NONE', conditions: [] } } })).request);
     assert.equal(none.check.status, 'failed');
-    assert.equal(none.check.detail, `quality gate NONE on ${BRANCH}, 0 new issues`);
+    assert.equal(none.check.detail, `quality gate NONE on ${AT}, 0 new issues`);
     assert.deepEqual(none.check.problems, []);
   });
 
   test('one new issue is singular, and unreadable issues leave the gate verdict as it is', async () => {
     const one = await sonarStep((await setup({ issues: { ok: true, value: { total: 1, issues: [] } } })).request);
-    assert.equal(one.check.detail, `quality gate OK on ${BRANCH}, 1 new issue`);
+    assert.equal(one.check.detail, `quality gate OK on ${AT}, 1 new issue`);
     const unread = await sonarStep((await setup({ issues: { ok: false, kind: 'http', status: 500, detail: 'HTTP 500' } })).request);
     assert.equal(unread.check.status, 'passed');
-    assert.equal(unread.check.detail, `quality gate OK on ${BRANCH}, new issues unknown`);
+    assert.equal(unread.check.detail, `quality gate OK on ${AT}, new issues unknown`);
     assert.match(await readFile(unread.check.evidence[0] as string, 'utf8'), /http: HTTP 500/);
   });
 
   test('no analysis before the deadline fails with a clear detail that names the missing SONAR_TOKEN', async () => {
-    const { request, client } = await setup({ analysis: { ok: false, kind: 'timeout', detail: `no analysis of ccccccc on branch ${BRANCH} of egbujor-emmanuel_json-schema appeared before the deadline (the last answer was HTTP 404)` } });
+    const { request, client } = await setup({ analysis: { ok: false, kind: 'timeout', detail: `no analysis of ccccccc on the main branch of egbujor-emmanuel_json-schema appeared before the deadline (the last answer was HTTP 404)` } });
     const { check, summary } = await sonarStep(request);
     assert.equal(check.status, 'failed');
-    assert.match(check.detail, /no analysis of ccccccc on branch winshift\/c-0123456789ab .* before the deadline/);
+    assert.match(check.detail, /no analysis of ccccccc on the main branch of .* before the deadline/);
     assert.match(check.detail, /SONAR_TOKEN/);
     assert.equal(summary.status, 'failed');
     assert.equal(client.calls.length, 1, 'the gate is not read without an analysis');
@@ -93,9 +94,12 @@ describe('sonarStep', () => {
 
   test('a client or gate error is a failed check naming the kind', async () => {
     const denied = await sonarStep((await setup({ analysis: { ok: false, kind: 'http', status: 403, detail: 'HTTP 403' } })).request);
-    assert.match(denied.check.detail, /could not read the SonarQube analysis of ccccccc on winshift\/c-0123456789ab: http: HTTP 403/);
+    assert.match(denied.check.detail, /could not read the SonarQube analysis of ccccccc on main: http: HTTP 403/);
+    const moved = await sonarStep((await setup({ analysis: { ok: false, kind: 'http', detail: 'the main branch moved on past ccccccc: its gate no longer describes this fix' } })).request);
+    assert.equal(moved.check.status, 'failed');
+    assert.match(moved.check.detail, /could not read the SonarQube analysis of ccccccc on main: http: the main branch moved on past ccccccc/);
     const noGate = await sonarStep((await setup({ gate: { ok: false, kind: 'not-found', status: 404, detail: 'HTTP 404' } })).request);
-    assert.match(noGate.check.detail, /could not read the quality gate of winshift\/c-0123456789ab: not-found: HTTP 404/);
+    assert.match(noGate.check.detail, /could not read the quality gate on main at ccccccc: not-found: HTTP 404/);
     assert.equal(noGate.summary.status, 'failed');
   });
 

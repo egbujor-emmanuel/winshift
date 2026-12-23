@@ -6,7 +6,7 @@ import { unlockedInstallArgs } from '../intake/npm-unlocked.ts';
 import { packageDirProblem } from '../intake/package-dir.ts';
 import type { PackageManager } from '../intake/types.ts';
 import { berryArguments } from '../intake/yarnrc.ts';
-import { SONAR_BRANCH, SONAR_NAME } from '../sonar/project.ts';
+import { SONAR_NAME } from '../sonar/project.ts';
 
 export const WITNESS_WORKFLOW_PATH = '.github/workflows/winshift-witness.yml';
 export const WITNESS_ARTIFACT_NAME = 'winshift-witness';
@@ -35,8 +35,9 @@ export interface WorkflowInput {
   /** The patient has no lockfile: install with `npm install --no-package-lock` instead of `npm ci` (npm only). */
   unlocked?: boolean;
   /**
-   * Also render the `sonar` job: it analyses `baseRevision` and then `revision` on the same SonarQube branch, so the
-   * second analysis's new code is exactly the diff of the fix. It never installs or runs the patient's code.
+   * Also render the `sonar` job: it analyses `baseRevision` and then `revision` on the main branch of the patient's SonarQube
+   * project (`sonar.projectVersion` is each commit), so the second analysis's new code is exactly the diff of the fix. The
+   * pair never interleaves with another run's pair on the project. It never installs or runs the patient's code.
    */
   sonar?: SonarJobInput;
 }
@@ -44,8 +45,6 @@ export interface WorkflowInput {
 export interface SonarJobInput {
   organization: string;
   projectKey: string;
-  /** The SonarQube branch: the fix branch, `winshift/<cluster-id>`. */
-  branch: string;
   /** The patient commit (a full SHA). */
   baseRevision: string;
   /** The fix head (a full SHA). */
@@ -155,7 +154,6 @@ function refuseUnless(value: string, pattern: RegExp, what: string): void {
 function assertSonar(sonar: SonarJobInput): void {
   refuseUnless(sonar.organization, SONAR_NAME, 'sonar.organization');
   refuseUnless(sonar.projectKey, SONAR_NAME, 'sonar.projectKey');
-  refuseUnless(sonar.branch, SONAR_BRANCH, 'sonar.branch');
   refuseUnless(sonar.baseRevision, FULL_SHA, 'sonar.baseRevision');
   refuseUnless(sonar.revision, FULL_SHA, 'sonar.revision');
 }
@@ -172,7 +170,7 @@ function assertInput(input: WorkflowInput): void {
 
 /** The scan of one revision; the args override any `sonar-project.properties` of the patient. */
 function scanStep(sonar: SonarJobInput, revision: string): Step {
-  const args = [`-Dsonar.organization=${sonar.organization}`, `-Dsonar.projectKey=${sonar.projectKey}`, `-Dsonar.branch.name=${sonar.branch}`, `-Dsonar.projectVersion=${revision}`, `-Dsonar.scm.revision=${revision}`, '-Dsonar.qualitygate.wait=false'];
+  const args = [`-Dsonar.organization=${sonar.organization}`, `-Dsonar.projectKey=${sonar.projectKey}`, `-Dsonar.projectVersion=${revision}`, `-Dsonar.scm.revision=${revision}`, '-Dsonar.qualitygate.wait=false'];
   return { uses: { action: 'SonarSource/sonarqube-scan-action', pin: SONAR_SCAN }, env: { SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}' }, with: { args: args.join(' ') } };
 }
 
@@ -188,7 +186,8 @@ function sonarSteps(sonar: SonarJobInput): Step[] {
 }
 
 function sonarJob(sonar: SonarJobInput): string[] {
-  return ['', '  sonar:', '    runs-on: ubuntu-latest', '    timeout-minutes: 40', '    permissions:', '      contents: read', '    steps:', ...sonarSteps(sonar).flatMap(renderStep)];
+  const group = scalar(`winshift-sonar-${sonar.projectKey}`);
+  return ['', '  sonar:', '    runs-on: ubuntu-latest', '    timeout-minutes: 40', '    concurrency:', `      group: ${group}`, '      cancel-in-progress: false', '    permissions:', '      contents: read', '    steps:', ...sonarSteps(sonar).flatMap(renderStep)];
 }
 
 /** The workflow file's text. Throws a TypeError for an unsupported package manager, a ref that is not a full SHA or an unsafe SonarQube value. */

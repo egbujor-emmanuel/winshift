@@ -5,7 +5,6 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fixBranchName } from '../fix/worktree.ts';
 import type { RunLog } from '../log/events.ts';
 import type { SonarClient } from '../sonar/client.ts';
 import type { GateCondition, SonarIssue } from '../sonar/parse.ts';
@@ -81,26 +80,26 @@ function plural(count: number): string {
 
 async function runCheck(request: SonarRequest, sonar: SonarInspect): Promise<SonarOutcome> {
   const { projectKey } = sonar.project;
-  const branch = fixBranchName(request.clusterId);
-  const url = sonar.client.projectUrl(projectKey, branch);
+  const at = `main at ${request.headSha.slice(0, 7)}`;
+  const url = sonar.client.projectUrl(projectKey);
   const failed = (detail: string) => outcome(url, 'failed', detail);
   const wait = { stopAt: sonar.stopAt, ...(sonar.deadlineMs === undefined ? {} : { deadlineMs: sonar.deadlineMs }), ...(sonar.intervalMs === undefined ? {} : { intervalMs: sonar.intervalMs }) };
-  const analysis = await sonar.client.analysisFor(projectKey, branch, request.headSha, wait);
+  const analysis = await sonar.client.analysisFor(projectKey, request.headSha, wait);
   if (!analysis.ok) {
     if (analysis.kind === 'timeout') return failed(`${analysis.detail}; the fork may have no SONAR_TOKEN secret, or the scan failed`);
-    return failed(`could not read the SonarQube analysis of ${request.headSha.slice(0, 7)} on ${branch}: ${analysis.kind}: ${analysis.detail}`);
+    return failed(`could not read the SonarQube analysis of ${request.headSha.slice(0, 7)} on main: ${analysis.kind}: ${analysis.detail}`);
   }
-  const gate = await sonar.client.gate(projectKey, branch, sonar.stopAt);
-  if (!gate.ok) return failed(`could not read the quality gate of ${branch}: ${gate.kind}: ${gate.detail}`);
-  const found = await sonar.client.newIssues(projectKey, branch, sonar.stopAt);
+  const gate = await sonar.client.gate(projectKey, sonar.stopAt);
+  if (!gate.ok) return failed(`could not read the quality gate on ${at}: ${gate.kind}: ${gate.detail}`);
+  const found = await sonar.client.newIssues(projectKey, sonar.stopAt);
   const issues = found.ok ? found.value : { total: 0, issues: [] };
   await mkdir(request.runDir, { recursive: true });
   const file = join(request.runDir, 'sonar.json');
   await writeFile(file, JSON.stringify({ analysis: analysis.value, gate: gate.value, issues: found.ok ? found.value : { error: `${found.kind}: ${found.detail}` } }, null, 2));
-  sonar.log?.event('sonar.gate', { repo: sonar.repo, clusterId: request.clusterId, branch, status: gate.value.status, ...(found.ok ? { newIssues: found.value.total } : {}) });
+  sonar.log?.event('sonar.gate', { repo: sonar.repo, clusterId: request.clusterId, revision: request.headSha, status: gate.value.status, ...(found.ok ? { newIssues: found.value.total } : {}) });
   const count = found.ok ? plural(issues.total) : 'new issues unknown';
-  if (gate.value.status === 'OK') return outcome(url, 'passed', `quality gate OK on ${branch}, ${count}`, [], [file]);
-  return outcome(url, 'failed', `quality gate ${gate.value.status} on ${branch}, ${count}`, problemsOf(gate.value.conditions, issues.issues, issues.total), [file]);
+  if (gate.value.status === 'OK') return outcome(url, 'passed', `quality gate OK on ${at}, ${count}`, [], [file]);
+  return outcome(url, 'failed', `quality gate ${gate.value.status} on ${at}, ${count}`, problemsOf(gate.value.conditions, issues.issues, issues.total), [file]);
 }
 
 /** The `sonar` check and the gate summary. Never throws: a crash is a failed check. */
