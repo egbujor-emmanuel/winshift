@@ -42,7 +42,7 @@ Replay the real night in your browser: <https://egbujor-emmanuel.github.io/winsh
 node --test test/night/night.e2e.test.ts
 ```
 
-To watch it happen, run `npm run demo:plug -- --hold-before-kill 5 --hold-before-resume 4` and, in a second terminal, the `winshift view --run ...` command it prints.
+To watch it happen, run `npm run demo:plug -- --hold-before-kill 5 --hold-before-resume 4` and, in a second terminal, the `winshift view --run ...` command it prints. Add `--wait-for-kill` to pull the plug yourself: the script prints the `Stop-Process` (or `kill -9`) command for the night's pid and waits up to 10 minutes for you to run it from another terminal (`--hold-before-kill` is ignored then).
 
 The test does what a judge would do by hand:
 1. It starts a real `winshift night` process against a local patient repository, a local bare "fork", a fake GitHub API and a fake Tirion.

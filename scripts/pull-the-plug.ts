@@ -1,4 +1,4 @@
-// The pull-the-plug demo: `npm run demo:plug -- [--hold-before-kill <s>] [--hold-before-resume <s>] [--root <dir>]`.
+// The pull-the-plug demo: `npm run demo:plug -- [--hold-before-kill <s>] [--hold-before-resume <s>] [--wait-for-kill] [--root <dir>]`.
 // This script builds a tiny world (a local patient repository, a local bare "fork", the fake GitHub server and the fake
 // Tirion from the tests), starts a real `night` child process, kills it with SIGKILL while Tirion works, starts a real
 // `resume` child process and counts what happened. It narrates what the script itself does; it never pretends to be a shell.
@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
+import { LOCK_GRACE_MS } from '../src/night/lock.ts';
 import { localDate } from '../src/night/paths.ts';
 import { redactProfile } from '../src/util/redact.ts';
 import { git } from '../src/witness/git.ts';
@@ -25,10 +26,12 @@ const TEST_FILE = "import assert from 'node:assert/strict';\nimport test from 'n
 const SHOW = /night\.start|patient\.start|step\.done|intake\.done|clusters\.found|witness\.done|tirion|repair\.|cluster\.result|pr\.opened|resume\.night|resume\.from_checkpoint|lock\.takeover|patient\.done|watch\.round |step\.skipped|already|night\.end|workflow\.resumed|replay/;
 const MAX_HOLD_SECONDS = 60;
 const TIRION_START_TIMEOUT_MS = 120_000;
+const WAIT_FOR_KILL_MS = 10 * 60_000;
 
 interface Options {
   holdBeforeKill: number;
   holdBeforeResume: number;
+  waitForKill: boolean;
   root: string;
 }
 
@@ -64,6 +67,7 @@ function parseOptions(argv: string[]): Options {
     options: {
       'hold-before-kill': { type: 'string' },
       'hold-before-resume': { type: 'string' },
+      'wait-for-kill': { type: 'boolean' },
       root: { type: 'string' },
     },
   });
@@ -71,6 +75,7 @@ function parseOptions(argv: string[]): Options {
   return {
     holdBeforeKill: seconds('--hold-before-kill', values['hold-before-kill'], 0),
     holdBeforeResume: seconds('--hold-before-resume', values['hold-before-resume'], 1.5),
+    waitForKill: values['wait-for-kill'] === true,
     root: resolve(values.root ?? join(tmpdir(), `winshift-plug-${Date.now()}`)),
   };
 }
@@ -204,17 +209,41 @@ function differences(counts: Counts, resumed: Exit): string[] {
   return found;
 }
 
+/** Waits until the night process has exited by any outside means; fails after WAIT_FOR_KILL_MS. */
+async function waitForOutsideKill(first: { child: ChildProcess; exited: Promise<Exit> }): Promise<void> {
+  const stop = new AbortController();
+  const timeout = delay(WAIT_FOR_KILL_MS, 'timeout', { signal: stop.signal }).catch(() => 'cancelled');
+  const winner = await Promise.race([first.exited.then(() => 'exited'), timeout]);
+  stop.abort();
+  if (winner === 'timeout') throw new Error(`nobody pulled the plug within ${WAIT_FOR_KILL_MS / 60_000} minutes (pid ${first.child.pid} is still running)`);
+}
+
+function killCommand(pid: number | undefined): string {
+  return process.platform === 'win32' ? `Stop-Process -Id ${pid} -Force` : `kill -9 ${pid}`;
+}
+
+async function killTheNight(w: World, options: Options, first: { child: ChildProcess; exited: Promise<Exit> }, tail: () => void): Promise<void> {
+  if (options.waitForKill) {
+    say(`Tirion is fixing the cluster. Pull the plug yourself, from another terminal:\n  ${killCommand(first.child.pid)}`);
+    await waitForOutsideKill(first);
+  } else {
+    await hold(options.holdBeforeKill, tail);
+    say(`Tirion is fixing the cluster. Pulling the plug: SIGKILL pid ${first.child.pid}.`);
+    first.child.kill('SIGKILL');
+  }
+  await first.exited;
+  await waitUntilGone(first.child);
+  tail();
+  const reported = existsSync(join(w.runDir, 'report.json'));
+  say(reported ? 'The night process is dead, but it had already written a report. Restarting it with resume.' : 'The night process is dead before writing its report. Restarting it with resume.');
+  print(`resume waits for the dead night's lock to go stale (about ${LOCK_GRACE_MS / 1000} s), then takes it over.`);
+}
+
 async function pullThePlug(w: World, options: Options, tail: () => void): Promise<number> {
   say('Starting a night on one tiny patient (local fake GitHub, fake Tirion).');
   const first = startChild('night', w);
   await waitForTirion(w, first, tail);
-  await hold(options.holdBeforeKill, tail);
-  say(`Tirion is fixing the cluster. Pulling the plug: SIGKILL pid ${first.child.pid}.`);
-  first.child.kill('SIGKILL');
-  await first.exited;
-  await waitUntilGone(first.child);
-  tail();
-  say(`The night process is dead (it left no report.json: ${!existsSync(join(w.runDir, 'report.json'))}). Restarting it with resume.`);
+  await killTheNight(w, options, first, tail);
   await hold(options.holdBeforeResume, tail);
   const resumed = await waitForExit(startChild('resume', w), tail);
   const counts = await count(w);
