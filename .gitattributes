@@ -18,3 +18,4 @@
 
 # Exported night logs are evidence: stored byte for byte so the SHA-256 list in EXPORT.md matches a clone
 runs/night-*/** -text
+runs/sonar-*/** -text

@@ -202,6 +202,8 @@ It is turned on per patient with a `sonar` entry in `patients.json`, and `winshi
   | 1 | `090c567` | added `--ignore-scripts` to the workflow | gate `NONE`, 2 issues (S6505 gone) | rejected |
   | 2 | `c2da397` | added a `package-lock.json` and `npm ci --ignore-scripts` | gate `NONE`, 0 issues | rejected: no gate |
 
+  A second pass at the same cluster in the same night (12:13 to 12:21 UTC) ended the same way: `cli.js` alone (`f75c5ef`) got the same 3 issues, and the lockfile version (`ea80af4`) got 0 issues but still no gate. The cluster went to a person.
+
   The loop worked, but the round 0 rejection was wrong. Round 0 touched only `cli.js`. The three issues were already in trash-cli: SonarQube dates them 2021-01-01 and 2026-02-02 by blame. `/api/qualitygates/project_status` answered `{"status":"NONE","conditions":[],"periods":[]}`: the fork project had no new-code period, so `inNewCodePeriod=true` filtered nothing. Chasing those issues led Tirion to add an 8,000-line lockfile that the maintainer never asked for. Prompt 047 (`36b64cc`) made the check count only issues dated after the patient commit when SonarQube computes no gate. It is step 4 above.
 - Attempt 3: the same patient with 047 in place. Its result is below.
 
