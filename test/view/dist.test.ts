@@ -46,6 +46,13 @@ test('the scene wrapper clips its contents so hidden labels cannot widen the pag
   assert.match(readFileSync(join(WEB_SRC, 'night', 'Projector.tsx'), 'utf8'), /style\.display\s*=\s*shown\s*\?\s*''\s*:\s*'none'/);
 });
 
+test('a horizontal scroller is the containing block of what it holds, so screen-reader text cannot widen the page', () => {
+  const chart = readFileSync(join(WEB_SRC, 'patients', 'PatientChart.tsx'), 'utf8');
+  const scroller = /className="([^"]*\boverflow-x-auto\b[^"]*)"/.exec(chart)?.[1]?.split(/\s+/) ?? [];
+  assert.ok(scroller.includes('overflow-x-auto'), 'the cluster table has a horizontal scroller');
+  assert.ok(scroller.includes('relative'), 'the scroller is positioned, so the absolute sr-only labels inside it are clipped by it');
+});
+
 test('no component sets inner HTML from event text', () => {
   const files = sourceFiles(WEB_SRC);
   assert.ok(files.length > 0, 'web/src has source files');

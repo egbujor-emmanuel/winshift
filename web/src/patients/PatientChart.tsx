@@ -52,7 +52,7 @@ export function PatientChart({ patient }: { patient: Patient }) {
         )}
       </p>
       {patient.clusters.length > 0 && (
-        <div role="region" tabIndex={0} aria-label={`Failure clusters of ${patient.repo}`} className="mt-4 max-w-full overflow-x-auto rounded-[2px]">
+        <div role="region" tabIndex={0} aria-label={`Failure clusters of ${patient.repo}`} className="relative mt-4 max-w-full overflow-x-auto rounded-[2px]">
           <table className="w-full min-w-[56rem] border-collapse text-left text-[15px]">
             <caption className="sr-only">Failure clusters of {patient.repo}</caption>
             <thead>
