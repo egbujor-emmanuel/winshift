@@ -81,7 +81,9 @@ A real night needs Tirion installed and signed in. WinShift forks each patient i
 | json-schema `c-1b0c18325fa1` | SHORT_PATH | 7 | the first Fixer session ended incomplete at 20:03 (needs a person); **watch round 1 retried it and it was accepted at 20:59** | [#1](https://github.com/egbujor-emmanuel/json-schema/pull/1) |
 | trash-cli `c-e8a59203d3ee` | OTHER (`AssertionError: t.false()`) | 5 | accepted after 1 round | [#1](https://github.com/egbujor-emmanuel/trash-cli/pull/1) |
 | json-schema `c-fc606f283872` | DRIVE_LETTER (`File URL path must be absolute`) | 10 | **needs a person**: Tirion made no change in answer to the findings | — |
-| json-schema `c-98caf2ce4673` | OTHER (`Test timed out in 5000ms`) | 1 | accepted, but **we do not count it**: the change raises Vitest's `testTimeout`, which hides a slow test instead of fixing it. The anti-cheat has since been extended to reject a raised timeout and new test-runner config. | [#5](https://github.com/egbujor-emmanuel/json-schema/pull/5) |
+| json-schema `c-98caf2ce4673` | OTHER (`Test timed out in 5000ms`) | 1 | accepted, but **we do not count it**: the change raises Vitest's `testTimeout`, which hides a slow test instead of fixing it. Prompt [032](prompts/032-anti-cheat-raised-timeouts.md) extends the anti-cheat to reject a raised timeout and test-runner config changes. | [#5](https://github.com/egbujor-emmanuel/json-schema/pull/5) |
+
+The Reporter checks the fork before it acts. Draft PRs json-schema #1–#4 and trash-cli #1 had first been opened by an earlier, stopped attempt the same day, so this night found them (`pr.opened … created=false` in the log), pushed its own fix commits to their branches and rewrote their descriptions; every commit on them is from this night (20:09–20:56 UTC). PR #5 was created this night.
 
 Tirion's cost for the night was $3.14 across the Fixer sessions; every session id is in the report. The SonarQube check was configured off for both patients this night: SonarQube Cloud's free organisation plan does not serve branch results through the API ("Organization is not allowed to access data from non main branches"), and the check reads those.
 
