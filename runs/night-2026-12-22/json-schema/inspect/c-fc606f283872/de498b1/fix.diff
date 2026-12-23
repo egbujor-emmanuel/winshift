@@ -1,0 +1,100 @@
+diff --git a/src/lint/find-schema.test.js b/src/lint/find-schema.test.js
+index d2d9d42b..61cc4f94 100644
+--- a/src/lint/find-schema.test.js
++++ b/src/lint/find-schema.test.js
+@@ -1 +1 @@
+-import { relative } from "node:path";
++import { relative, sep } from "node:path";
+@@ -2,0 +3 @@ import { cwd } from "node:process";
++import { fileURLToPath, pathToFileURL } from "node:url";
+@@ -17,0 +19,4 @@ import { fetcher, nodeTransport, Hyperjump } from "@hyperjump/browser";
++// An absolute file URL has a drive letter on Windows
++const nothingHereUri = pathToFileURL("/nothing-here/").href;
++const schemaFileUri = `${nothingHereUri}a.schema.json`;
++
+@@ -25 +30 @@ describe("findSchema", () => {
+-      allowRetrieval: ["test:/", "file:///nothing-here/"],
++      allowRetrieval: ["test:/", nothingHereUri],
+@@ -62 +67 @@ describe("findSchema", () => {
+-      const result = await findSchema(session, iri("file:///nothing-here/a.schema.json"));
++      const result = await findSchema(session, iri(schemaFileUri));
+@@ -64 +69,3 @@ describe("findSchema", () => {
+-      expect(result).toMatchObject({ status: "missing", reason: { message: `'${relative(cwd(), "/nothing-here/a.schema.json")}' doesn't exist` } });
++      // The path is written with "/", whatever the platform's separator is
++      const written = relative(cwd(), fileURLToPath(schemaFileUri)).replaceAll(sep, "/");
++      expect(result).toMatchObject({ status: "missing", reason: { message: `'${written}' doesn't exist` } });
+@@ -153,2 +160,2 @@ describe("findSchema", () => {
+-        "file:///nothing-here/a.schema.json#/$defs/foo",
+-        "file:///nothing-here/a.schema.json#/$defs/bar"
++        `${schemaFileUri}#/$defs/foo`,
++        `${schemaFileUri}#/$defs/bar`
+@@ -166 +173 @@ describe("findSchema", () => {
+-          const result = await findSchema(session, iri("file:///nothing-here/a.schema.json#/$defs/foo"));
++          const result = await findSchema(session, iri(`${schemaFileUri}#/$defs/foo`));
+diff --git a/src/lint/lower.test.js b/src/lint/lower.test.js
+index db962745..38e8a7a9 100644
+--- a/src/lint/lower.test.js
++++ b/src/lint/lower.test.js
+@@ -0,0 +1 @@
++import { pathToFileURL } from "node:url";
+@@ -26,0 +28,4 @@ const draft2020 = "https://json-schema.org/draft/2020-12/schema";
++// The file's URL has a drive letter on Windows
++const filePath = "/schemas/a.schema.json";
++const fileUri = pathToFileURL(filePath).href;
++
+@@ -35,2 +40,2 @@ describe("LintDocument.schemas", () => {
+-    expect(expressions(at(""))).to.eql([["not", { op: "not", of: { op: "apply", schema: "file:///schemas/a.schema.json#/not" } }]]);
+-    expect(expressions(at("/not"))).to.eql([["$ref", { op: "apply", schema: "file:///schemas/a.schema.json#/$defs/a" }]]);
++    expect(expressions(at(""))).to.eql([["not", { op: "not", of: { op: "apply", schema: `${fileUri}#/not` } }]]);
++    expect(expressions(at("/not"))).to.eql([["$ref", { op: "apply", schema: `${fileUri}#/$defs/a` }]]);
+@@ -41 +46 @@ describe("LintDocument.schemas", () => {
+-    expect(expressions(at(""))).to.eql([["not", { op: "not", of: { op: "apply", schema: "file:///schemas/a.schema.json#/definitions/a" } }]]);
++    expect(expressions(at(""))).to.eql([["not", { op: "not", of: { op: "apply", schema: `${fileUri}#/definitions/a` } }]]);
+@@ -46 +51 @@ describe("LintDocument.schemas", () => {
+-    expect(expressions(at(""))).to.eql([["not", { op: "not", of: { op: "apply", schema: "file:///schemas/a.schema.json#/definitions/a" } }]]);
++    expect(expressions(at(""))).to.eql([["not", { op: "not", of: { op: "apply", schema: `${fileUri}#/definitions/a` } }]]);
+@@ -59,2 +64,2 @@ describe("LintDocument.schemas", () => {
+-    expect(expressions(at("/properties/foo"))).to.eql([["$dynamicRef", { op: "dynamicApply", anchor: "a", fallback: "file:///schemas/a.schema.json#a" }]]);
+-    expect(expressions(at("/properties/bar"))).to.eql([["$dynamicRef", { op: "apply", schema: "file:///schemas/a.schema.json#/$defs/b" }]]);
++    expect(expressions(at("/properties/foo"))).to.eql([["$dynamicRef", { op: "dynamicApply", anchor: "a", fallback: `${fileUri}#a` }]]);
++    expect(expressions(at("/properties/bar"))).to.eql([["$dynamicRef", { op: "apply", schema: `${fileUri}#/$defs/b` }]]);
+@@ -84 +89 @@ describe("LintDocument.schemas", () => {
+-    expect(expressions(at("/properties/foo"))).to.eql([["$recursiveRef", { op: "dynamicApply", anchor: "", fallback: "file:///schemas/a.schema.json#" }]]);
++    expect(expressions(at("/properties/foo"))).to.eql([["$recursiveRef", { op: "dynamicApply", anchor: "", fallback: `${fileUri}#` }]]);
+@@ -130 +135 @@ describe("LintDocument.schemas", () => {
+-    expect(maximum.group.sources).to.eql(["file:///schemas/a.schema.json#/exclusiveMaximum"]);
++    expect(maximum.group.sources).to.eql([`${fileUri}#/exclusiveMaximum`]);
+@@ -282 +287 @@ const lower = async (json) => {
+-  const file = new VFile({ path: "/schemas/a.schema.json", value: json });
++  const file = new VFile({ path: filePath, value: json });
+diff --git a/src/lint/schema-group.test.js b/src/lint/schema-group.test.js
+index 39f591e0..b4babbe5 100644
+--- a/src/lint/schema-group.test.js
++++ b/src/lint/schema-group.test.js
+@@ -0,0 +1 @@
++import { pathToFileURL } from "node:url";
+@@ -25,0 +27,4 @@ const opaqueDialect = "https://example.com/opaque-dialect";
++// The file's URL has a drive letter on Windows
++const filePath = "/schemas/a.schema.json";
++const fileUri = pathToFileURL(filePath).href;
++
+@@ -75 +80 @@ describe("schemaGroup", () => {
+-      "file:///schemas/a.schema.json#/properties/foo",
++      `${fileUri}#/properties/foo`,
+@@ -285 +290 @@ const resolve = async (schema) => {
+-  const file = new VFile({ path: "/schemas/a.schema.json", value: JSON.stringify(schema) });
++  const file = new VFile({ path: filePath, value: JSON.stringify(schema) });
+diff --git a/src/schema/resolve.test.js b/src/schema/resolve.test.js
+index 7f679c6a..58d2de6b 100644
+--- a/src/schema/resolve.test.js
++++ b/src/schema/resolve.test.js
+@@ -525 +525 @@ describe("jsonSchemaResolve", () => {
+-      expect(document.uri).to.equal("file:///path/to/my%20schema.json");
++      expect(document.uri).to.equal(pathToFileURL("/path/to/my schema.json").href);
+diff --git a/src/validate/validate.test.js b/src/validate/validate.test.js
+index f65c1fb4..76d27cd1 100644
+--- a/src/validate/validate.test.js
++++ b/src/validate/validate.test.js
+@@ -69 +69 @@ describe("jsonSchemaValidate", () => {
+-    expect(file.messages[0].ancestors).toMatchObject([{ jsonType: "number", value: -1, location: "file:///data/person.json#/age" }]);
++    expect(file.messages[0].ancestors).toMatchObject([{ jsonType: "number", value: -1, location: `${pathToFileURL("/data/person.json").href}#/age` }]);

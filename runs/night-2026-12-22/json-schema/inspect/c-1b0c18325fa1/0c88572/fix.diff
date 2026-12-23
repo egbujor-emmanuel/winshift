@@ -1,0 +1,38 @@
+diff --git a/src/kernel/validator.test.js b/src/kernel/validator.test.js
+index 80bcdd20..376ed015 100644
+--- a/src/kernel/validator.test.js
++++ b/src/kernel/validator.test.js
+@@ -0,0 +1 @@
++import { realpathSync } from "node:fs";
+@@ -3 +4 @@ import { tmpdir } from "node:os";
+-import { join, relative } from "node:path";
++import { join, relative, sep } from "node:path";
+@@ -379 +380 @@ describe("Validator", () => {
+-    directory = await mkdtemp(join(tmpdir(), "json-schema-"));
++    directory = await mkdtemp(join(realpathSync.native(tmpdir()), "json-schema-"));
+@@ -751,2 +752,2 @@ describe("Validator", () => {
+-      const mainPath = relative(cwd(), fileURLToPath(main));
+-      const otherPath = relative(cwd(), fileURLToPath(other));
++      const mainPath = relative(cwd(), fileURLToPath(main)).replaceAll(sep, "/");
++      const otherPath = relative(cwd(), fileURLToPath(other)).replaceAll(sep, "/");
+@@ -788 +789 @@ describe("Validator", () => {
+-        `${relative(cwd(), fileURLToPath(main))}#/properties/bar/type`
++        `${relative(cwd(), fileURLToPath(main)).replaceAll(sep, "/")}#/properties/bar/type`
+diff --git a/src/lint/lint.test.js b/src/lint/lint.test.js
+index f4890cfa..8717bcb5 100644
+--- a/src/lint/lint.test.js
++++ b/src/lint/lint.test.js
+@@ -0,0 +1 @@
++import { realpathSync } from "node:fs";
+@@ -299 +300 @@ describe("lint", () => {
+-      directory = await mkdtemp(join(tmpdir(), "json-schema-"));
++      directory = await mkdtemp(join(realpathSync.native(tmpdir()), "json-schema-"));
+diff --git a/src/schema/resolve.test.js b/src/schema/resolve.test.js
+index 7f679c6a..e1900836 100644
+--- a/src/schema/resolve.test.js
++++ b/src/schema/resolve.test.js
+@@ -1,0 +2 @@ import { toId } from "../identifiers.js";
++import { realpathSync } from "node:fs";
+@@ -1233 +1234 @@ describe("jsonSchemaResolve", () => {
+-      directory = await mkdtemp(join(tmpdir(), "json-schema-"));
++      directory = await mkdtemp(join(realpathSync.native(tmpdir()), "json-schema-"));

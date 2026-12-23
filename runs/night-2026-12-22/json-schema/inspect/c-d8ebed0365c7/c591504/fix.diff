@@ -1,0 +1,29 @@
+diff --git a/src/lint/document.test.js b/src/lint/document.test.js
+index 8d62de24..7be0e689 100644
+--- a/src/lint/document.test.js
++++ b/src/lint/document.test.js
+@@ -0,0 +1,2 @@
++import { resolve as resolvePath } from "node:path";
++import { pathToFileURL } from "node:url";
+@@ -20,0 +23,3 @@ const other = "https://example.com/other";
++const schemaPath = "/schemas/a.schema.json";
++// The URL a file's path becomes, which has a drive letter on Windows
++const schemaUri = pathToFileURL(resolvePath(schemaPath)).href;
+@@ -44 +49 @@ describe("documentForLint", () => {
+-    expect(document.found.get("file:///schemas/a.schema.json#/$defs/nope")?.status).to.equal("missing");
++    expect(document.found.get(`${schemaUri}#/$defs/nope`)?.status).to.equal("missing");
+@@ -71 +76 @@ describe("documentForLint", () => {
+-      expect(document.found.get("file:///schemas/a.schema.json#/x-things/a")).toMatchObject({
++      expect(document.found.get(`${schemaUri}#/x-things/a`)).toMatchObject({
+@@ -73 +78 @@ describe("documentForLint", () => {
+-        node: { type: "json", jsonType: "object", location: "file:///schemas/a.schema.json#/x-things/a" }
++        node: { type: "json", jsonType: "object", location: `${schemaUri}#/x-things/a` }
+@@ -75 +80 @@ describe("documentForLint", () => {
+-      expect(schemaAt(document, "file:///schemas/a.schema.json#/x-things/a")).to.equal(undefined);
++      expect(schemaAt(document, `${schemaUri}#/x-things/a`)).to.equal(undefined);
+@@ -93 +98 @@ describe("documentForLint", () => {
+-      expect(document.found.get("file:///schemas/a.schema.json#/x-things/nope")?.status).to.equal("missing");
++      expect(document.found.get(`${schemaUri}#/x-things/nope`)?.status).to.equal("missing");
+@@ -108 +113 @@ const resolveFile = async (schema) => {
+-  const file = new VFile({ path: "/schemas/a.schema.json", value: JSON.stringify(schema) });
++  const file = new VFile({ path: schemaPath, value: JSON.stringify(schema) });

@@ -1,0 +1,1 @@
+JSON report written to <HOME>/hackathons/nightshift/winshift/runs/2026-12-22/json-schema/inspect/c-7d393fa7fe6e/469d1a6/cluster/reporter.json

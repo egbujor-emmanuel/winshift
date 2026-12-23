@@ -1,0 +1,46 @@
+{
+  "version": "7.2.0",
+  "name": "trash-cli",
+  "dependencies": {
+    "ava": {
+      "version": "6.4.1",
+      "resolved": "https://registry.npmjs.org/ava/-/ava-6.4.1.tgz",
+      "overridden": false
+    },
+    "execa": {
+      "version": "9.6.1",
+      "resolved": "https://registry.npmjs.org/execa/-/execa-9.6.1.tgz",
+      "overridden": false
+    },
+    "globby": {
+      "version": "14.1.0",
+      "resolved": "https://registry.npmjs.org/globby/-/globby-14.1.0.tgz",
+      "overridden": false
+    },
+    "meow": {
+      "version": "14.1.0",
+      "resolved": "https://registry.npmjs.org/meow/-/meow-14.1.0.tgz",
+      "overridden": false
+    },
+    "path-exists": {
+      "version": "5.0.0",
+      "resolved": "https://registry.npmjs.org/path-exists/-/path-exists-5.0.0.tgz",
+      "overridden": false
+    },
+    "temp-write": {
+      "version": "6.0.1",
+      "resolved": "https://registry.npmjs.org/temp-write/-/temp-write-6.0.1.tgz",
+      "overridden": false
+    },
+    "trash": {
+      "version": "10.1.1",
+      "resolved": "https://registry.npmjs.org/trash/-/trash-10.1.1.tgz",
+      "overridden": false
+    },
+    "xo": {
+      "version": "1.2.3",
+      "resolved": "https://registry.npmjs.org/xo/-/xo-1.2.3.tgz",
+      "overridden": false
+    }
+  }
+}

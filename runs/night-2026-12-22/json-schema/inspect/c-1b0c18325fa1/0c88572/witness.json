@@ -1,0 +1,388 @@
+{
+  "status": "compared",
+  "branch": "winshift/witness/0c88572",
+  "headSha": "991ebe4a7646172d894d7b3cbcc394328e3aa84f",
+  "runId": 51168143005,
+  "conclusion": "success",
+  "comparison": {
+    "status": "compared",
+    "linuxStatus": "completed",
+    "failures": [
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/schema/resolve.test.js",
+          "title": "jsonSchemaResolve > schema resources > the document's URI comes from the file's path",
+          "message": "AssertionError: expected 'file:///C:/path/to/my%20schema.json' to equal 'file:///path/to/my%20schema.json'",
+          "stack": "AssertionError: expected 'file:///C:/path/to/my%20schema.json' to equal 'file:///path/to/my%20schema.json'\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/schema/resolve.test.js:526:31\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "file:///path/to/my%20schema.json",
+          "actual": "file:///C:/path/to/my%20schema.json",
+          "diff": "Expected: \"file:///path/to/my%20schema.json\"\nReceived: \"file:///C:/path/to/my%20schema.json\"",
+          "classification": {
+            "cls": "DRIVE_LETTER",
+            "rule": "drive-letter-file-url",
+            "evidence": "C:/"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/schema/resolve.test.js",
+          "title": "jsonSchemaResolve > anchors > a duplicate anchor in a file is said relative to the working directory",
+          "message": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]",
+          "stack": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/schema/resolve.test.js:716:65\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  \"The 'foo' anchor is already defined in '..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\folder\\\\root.json'\",\n]",
+          "actual": "[\n  \"The 'foo' anchor is already defined in '../../../../../../../../../folder/root.json'\",\n]",
+          "diff": "- Expected\n+ Received\n\n  [\n-   \"The 'foo' anchor is already defined in '..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\folder\\\\root.json'\",\n+   \"The 'foo' anchor is already defined in '../../../../../../../../../folder/root.json'\",\n  ]",
+          "classification": {
+            "cls": "PATH_SEPARATOR",
+            "rule": "path-separator-diff",
+            "evidence": "..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\folder\\\\root.json"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/kernel/validator.test.js",
+          "title": "Validator > serialize > it's restored wherever its files are now",
+          "message": "AssertionError: expected [ 'moved/110.schema.json#/type' ] to deeply equal [ 'moved\\110.schema.json#/type' ]",
+          "stack": "AssertionError: expected [ 'moved/110.schema.json#/type' ] to deeply equal [ 'moved\\110.schema.json#/type' ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/kernel/validator.test.js:1701:109\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  \"moved\\\\110.schema.json#/type\",\n]",
+          "actual": "[\n  \"moved/110.schema.json#/type\",\n]",
+          "diff": "- Expected\n+ Received\n\n  [\n-   \"moved\\\\110.schema.json#/type\",\n+   \"moved/110.schema.json#/type\",\n  ]",
+          "classification": {
+            "cls": "PATH_SEPARATOR",
+            "rule": "path-separator-diff",
+            "evidence": "moved\\\\110.schema.json#/type"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/rules/reference-without-target.test.js",
+          "title": "reference-without-target > a JSON Pointer into the same document that finds nothing",
+          "message": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]",
+          "stack": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/rules/reference-without-target.test.js:47:30\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  \"The reference doesn't find a schema. Property 'bar' doesn't exist at .reference-without-target-test-OleoKj\\\\a.schema.json#/$defs/bar\",\n]",
+          "actual": "[\n  \"The reference doesn't find a schema. Property 'bar' doesn't exist at .reference-without-target-test-OleoKj/a.schema.json#/$defs/bar\",\n]",
+          "diff": "- Expected\n+ Received\n\n  [\n-   \"The reference doesn't find a schema. Property 'bar' doesn't exist at .reference-without-target-test-OleoKj\\\\a.schema.json#/$defs/bar\",\n+   \"The reference doesn't find a schema. Property 'bar' doesn't exist at .reference-without-target-test-OleoKj/a.schema.json#/$defs/bar\",\n  ]",
+          "classification": {
+            "cls": "PATH_SEPARATOR",
+            "rule": "path-separator-diff",
+            "evidence": ".reference-without-target-test-OleoKj\\\\a.schema.json#/$defs/bar"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/rules/reference-without-target.test.js",
+          "title": "reference-without-target > an anchor that isn't in the document",
+          "message": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]",
+          "stack": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/rules/reference-without-target.test.js:64:30\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  \"The reference doesn't find a schema. There's no 'foo' anchor in '.reference-without-target-test-OleoKj\\\\a.schema.json'\",\n]",
+          "actual": "[\n  \"The reference doesn't find a schema. There's no 'foo' anchor in '.reference-without-target-test-OleoKj/a.schema.json'\",\n]",
+          "diff": "- Expected\n+ Received\n\n  [\n-   \"The reference doesn't find a schema. There's no 'foo' anchor in '.reference-without-target-test-OleoKj\\\\a.schema.json'\",\n+   \"The reference doesn't find a schema. There's no 'foo' anchor in '.reference-without-target-test-OleoKj/a.schema.json'\",\n  ]",
+          "classification": {
+            "cls": "PATH_SEPARATOR",
+            "rule": "path-separator-diff",
+            "evidence": ".reference-without-target-test-OleoKj\\\\a.schema.json"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/rules/reference-without-target.test.js",
+          "title": "reference-without-target > a file that doesn't exist",
+          "message": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]",
+          "stack": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/rules/reference-without-target.test.js:114:30\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  \"The reference doesn't find a schema. '.reference-without-target-test-OleoKj\\\\missing.schema.json' doesn't exist\",\n]",
+          "actual": "[\n  \"The reference doesn't find a schema. '.reference-without-target-test-OleoKj/missing.schema.json' doesn't exist\",\n]",
+          "diff": "- Expected\n+ Received\n\n  [\n-   \"The reference doesn't find a schema. '.reference-without-target-test-OleoKj\\\\missing.schema.json' doesn't exist\",\n+   \"The reference doesn't find a schema. '.reference-without-target-test-OleoKj/missing.schema.json' doesn't exist\",\n  ]",
+          "classification": {
+            "cls": "PATH_SEPARATOR",
+            "rule": "path-separator-diff",
+            "evidence": ".reference-without-target-test-OleoKj\\\\missing.schema.json"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/lower.test.js",
+          "title": "LintDocument.schemas > a subschema is apply of its location, and a reference of what it resolves to",
+          "message": "AssertionError: expected [ [ 'not', …(1) ] ] to deeply equal [ [ 'not', …(1) ] ]",
+          "stack": "AssertionError: expected [ [ 'not', …(1) ] ] to deeply equal [ [ 'not', …(1) ] ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/lower.test.js:35:36\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  [\n    \"not\",\n    {\n      \"of\": {\n        \"op\": \"apply\",\n        \"schema\": \"file:///schemas/a.schema.json#/not\",\n      },\n      \"op\": \"not\",\n    },\n  ],\n]",
+          "actual": "[\n  [\n    \"not\",\n    {\n      \"of\": {\n        \"op\": \"apply\",\n        \"schema\": \"file:///C:/schemas/a.schema.json#/not\",\n      },\n      \"op\": \"not\",\n    },\n  ],\n]",
+          "diff": "- Expected\n+ Received\n\n@@ -2,11 +2,11 @@\n    [\n      \"not\",\n      {\n        \"of\": {\n          \"op\": \"apply\",\n-         \"schema\": \"file:///schemas/a.schema.json#/not\",\n+         \"schema\": \"file:///C:/schemas/a.schema.json#/not\",\n        },\n        \"op\": \"not\",\n      },\n    ],\n  ]",
+          "classification": {
+            "cls": "DRIVE_LETTER",
+            "rule": "drive-letter-file-url",
+            "evidence": "C:/"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/lower.test.js",
+          "title": "LintDocument.schemas > a schema that's a reference is apply of what it resolves to",
+          "message": "AssertionError: expected [ [ 'not', …(1) ] ] to deeply equal [ [ 'not', …(1) ] ]",
+          "stack": "AssertionError: expected [ [ 'not', …(1) ] ] to deeply equal [ [ 'not', …(1) ] ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/lower.test.js:41:36\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  [\n    \"not\",\n    {\n      \"of\": {\n        \"op\": \"apply\",\n        \"schema\": \"file:///schemas/a.schema.json#/definitions/a\",\n      },\n      \"op\": \"not\",\n    },\n  ],\n]",
+          "actual": "[\n  [\n    \"not\",\n    {\n      \"of\": {\n        \"op\": \"apply\",\n        \"schema\": \"file:///C:/schemas/a.schema.json#/definitions/a\",\n      },\n      \"op\": \"not\",\n    },\n  ],\n]",
+          "diff": "- Expected\n+ Received\n\n@@ -2,11 +2,11 @@\n    [\n      \"not\",\n      {\n        \"of\": {\n          \"op\": \"apply\",\n-         \"schema\": \"file:///schemas/a.schema.json#/definitions/a\",\n+         \"schema\": \"file:///C:/schemas/a.schema.json#/definitions/a\",\n        },\n        \"op\": \"not\",\n      },\n    ],\n  ]",
+          "classification": {
+            "cls": "DRIVE_LETTER",
+            "rule": "drive-letter-file-url",
+            "evidence": "C:/"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/lower.test.js",
+          "title": "LintDocument.schemas > a schema that's a reference that isn't normalized is apply of its target's location",
+          "message": "AssertionError: expected [ [ 'not', …(1) ] ] to deeply equal [ [ 'not', …(1) ] ]",
+          "stack": "AssertionError: expected [ [ 'not', …(1) ] ] to deeply equal [ [ 'not', …(1) ] ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/lower.test.js:46:36\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  [\n    \"not\",\n    {\n      \"of\": {\n        \"op\": \"apply\",\n        \"schema\": \"file:///schemas/a.schema.json#/definitions/a\",\n      },\n      \"op\": \"not\",\n    },\n  ],\n]",
+          "actual": "[\n  [\n    \"not\",\n    {\n      \"of\": {\n        \"op\": \"apply\",\n        \"schema\": \"file:///C:/schemas/a.schema.json#/definitions/a\",\n      },\n      \"op\": \"not\",\n    },\n  ],\n]",
+          "diff": "- Expected\n+ Received\n\n@@ -2,11 +2,11 @@\n    [\n      \"not\",\n      {\n        \"of\": {\n          \"op\": \"apply\",\n-         \"schema\": \"file:///schemas/a.schema.json#/definitions/a\",\n+         \"schema\": \"file:///C:/schemas/a.schema.json#/definitions/a\",\n        },\n        \"op\": \"not\",\n      },\n    ],\n  ]",
+          "classification": {
+            "cls": "DRIVE_LETTER",
+            "rule": "drive-letter-file-url",
+            "evidence": "C:/"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/lower.test.js",
+          "title": "LintDocument.schemas > a dynamic reference into a resource in the document",
+          "message": "AssertionError: expected [ [ '$dynamicRef', …(1) ] ] to deeply equal [ [ '$dynamicRef', …(1) ] ]",
+          "stack": "AssertionError: expected [ [ '$dynamicRef', …(1) ] ] to deeply equal [ [ '$dynamicRef', …(1) ] ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/lower.test.js:59:51\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  [\n    \"$dynamicRef\",\n    {\n      \"anchor\": \"a\",\n      \"fallback\": \"file:///schemas/a.schema.json#a\",\n      \"op\": \"dynamicApply\",\n    },\n  ],\n]",
+          "actual": "[\n  [\n    \"$dynamicRef\",\n    {\n      \"anchor\": \"a\",\n      \"fallback\": \"file:///C:/schemas/a.schema.json#a\",\n      \"op\": \"dynamicApply\",\n    },\n  ],\n]",
+          "diff": "- Expected\n+ Received\n\n  [\n    [\n      \"$dynamicRef\",\n      {\n        \"anchor\": \"a\",\n-       \"fallback\": \"file:///schemas/a.schema.json#a\",\n+       \"fallback\": \"file:///C:/schemas/a.schema.json#a\",\n        \"op\": \"dynamicApply\",\n      },\n    ],\n  ]",
+          "classification": {
+            "cls": "DRIVE_LETTER",
+            "rule": "drive-letter-file-url",
+            "evidence": "C:/"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/lower.test.js",
+          "title": "LintDocument.schemas > a recursive reference",
+          "message": "AssertionError: expected [ [ '$recursiveRef', …(1) ] ] to deeply equal [ [ '$recursiveRef', …(1) ] ]",
+          "stack": "AssertionError: expected [ [ '$recursiveRef', …(1) ] ] to deeply equal [ [ '$recursiveRef', …(1) ] ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/lower.test.js:84:51\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  [\n    \"$recursiveRef\",\n    {\n      \"anchor\": \"\",\n      \"fallback\": \"file:///schemas/a.schema.json#\",\n      \"op\": \"dynamicApply\",\n    },\n  ],\n]",
+          "actual": "[\n  [\n    \"$recursiveRef\",\n    {\n      \"anchor\": \"\",\n      \"fallback\": \"file:///C:/schemas/a.schema.json#\",\n      \"op\": \"dynamicApply\",\n    },\n  ],\n]",
+          "diff": "- Expected\n+ Received\n\n  [\n    [\n      \"$recursiveRef\",\n      {\n        \"anchor\": \"\",\n-       \"fallback\": \"file:///schemas/a.schema.json#\",\n+       \"fallback\": \"file:///C:/schemas/a.schema.json#\",\n        \"op\": \"dynamicApply\",\n      },\n    ],\n  ]",
+          "classification": {
+            "cls": "DRIVE_LETTER",
+            "rule": "drive-letter-file-url",
+            "evidence": "C:/"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/lower.test.js",
+          "title": "LintDocument.schemas > the siblings a keyword read",
+          "message": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]",
+          "stack": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/lower.test.js:130:38\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  \"file:///schemas/a.schema.json#/exclusiveMaximum\",\n]",
+          "actual": "[\n  \"file:///C:/schemas/a.schema.json#/exclusiveMaximum\",\n]",
+          "diff": "- Expected\n+ Received\n\n  [\n-   \"file:///schemas/a.schema.json#/exclusiveMaximum\",\n+   \"file:///C:/schemas/a.schema.json#/exclusiveMaximum\",\n  ]",
+          "classification": {
+            "cls": "DRIVE_LETTER",
+            "rule": "drive-letter-file-url",
+            "evidence": "C:/"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/schema-group.test.js",
+          "title": "schemaGroup > a reference to another document",
+          "message": "AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]",
+          "stack": "AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/schema-group.test.js:74:71\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  \"file:///schemas/a.schema.json#/properties/foo\",\n  \"https://example.com/other#\",\n  \"https://example.com/other#/allOf/0\",\n]",
+          "actual": "[\n  \"file:///C:/schemas/a.schema.json#/properties/foo\",\n  \"https://example.com/other#\",\n  \"https://example.com/other#/allOf/0\",\n]",
+          "diff": "- Expected\n+ Received\n\n  [\n-   \"file:///schemas/a.schema.json#/properties/foo\",\n+   \"file:///C:/schemas/a.schema.json#/properties/foo\",\n    \"https://example.com/other#\",\n    \"https://example.com/other#/allOf/0\",\n  ]",
+          "classification": {
+            "cls": "DRIVE_LETTER",
+            "rule": "drive-letter-file-url",
+            "evidence": "C:/"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/bundle/bundle.test.js",
+          "title": "bundle > files > a relative path is resolved against the working directory",
+          "message": "InvalidIriError: Invalid IRI-reference: ./src\\bundle\\file-schemas\\main.schema.json — \"\\\\\" isn't allowed in a path, at 5",
+          "stack": "InvalidIriError: Invalid IRI-reference: ./src\\bundle\\file-schemas\\main.schema.json — \"\\\\\" isn't allowed in a path, at 5\n    at invalidIri (file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/@hyperjump/uri/src/index.js:448:46)\n    at file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/@hyperjump/uri/src/index.js:716:13\n    at resolveId (<HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/identifiers.js:48:3)\n    at bundle (<HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/bundle/bundle.js:54:50)\n    at bundle (<HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/operations/bundle.js:11:10)\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/bundle/bundle.test.js:444:20\n    at file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35\n    at file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26\n    at file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3402:20\n    at new Promise (<anonymous>)",
+          "classification": {
+            "cls": "PATH_SEPARATOR",
+            "rule": "path-separator-url",
+            "evidence": "./src\\bundle\\file-schemas\\main.schema.json"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/bundle/bundle.test.js",
+          "title": "bundle > files > a relative path in externalSchemas is resolved against the working directory",
+          "message": "InvalidIriError: Invalid IRI-reference: ./src\\bundle\\file-schemas\\string.schema.json — \"\\\\\" isn't allowed in a path, at 5",
+          "stack": "InvalidIriError: Invalid IRI-reference: ./src\\bundle\\file-schemas\\string.schema.json — \"\\\\\" isn't allowed in a path, at 5\n    at invalidIri (file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/@hyperjump/uri/src/index.js:448:46)\n    at file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/@hyperjump/uri/src/index.js:716:13\n    at resolveId (<HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/identifiers.js:48:3)\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/bundle/bundle.js:52:73\n    at Array.map (<anonymous>)\n    at bundle (<HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/bundle/bundle.js:52:60)\n    at bundle (<HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/operations/bundle.js:11:10)\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/bundle/bundle.test.js:449:64\n    at file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35\n    at file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26",
+          "classification": {
+            "cls": "PATH_SEPARATOR",
+            "rule": "path-separator-url",
+            "evidence": "./src\\bundle\\file-schemas\\string.schema.json"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/validate/validate.test.js",
+          "title": "jsonSchemaValidate > a validation error's ancestor is the failing value",
+          "message": "AssertionError: expected [ { type: 'json', …(4) } ] to match object [ { jsonType: 'number', …(2) } ]\n(4 matching properties omitted from actual)",
+          "stack": "AssertionError: expected [ { type: 'json', …(4) } ] to match object [ { jsonType: 'number', …(2) } ]\n(4 matching properties omitted from actual)\n    at Proxy.<anonymous> (file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1767:10)\n    at Proxy.<anonymous> (file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1659:14)\n    at Proxy.methodWrapper (file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/chai/index.js:1737:25)\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/validate/validate.test.js:69:40\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  {\n    \"jsonType\": \"number\",\n    \"location\": \"file:///data/person.json#/age\",\n    \"value\": -1,\n  },\n]",
+          "actual": "[\n  {\n    \"jsonType\": \"number\",\n    \"location\": \"file:///C:/data/person.json#/age\",\n    \"value\": -1,\n  },\n]",
+          "diff": "- Expected\n+ Received\n\n  [\n    {\n      \"jsonType\": \"number\",\n-     \"location\": \"file:///data/person.json#/age\",\n+     \"location\": \"file:///C:/data/person.json#/age\",\n      \"value\": -1,\n    },\n  ]",
+          "classification": {
+            "cls": "DRIVE_LETTER",
+            "rule": "drive-letter-file-url",
+            "evidence": "C:/"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/validate/validate.test.js",
+          "title": "jsonSchemaValidate > a schema in a file > is said relative to the working directory",
+          "message": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]",
+          "stack": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/validate/validate.test.js:168:65\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+          "expected": "[\n  \"Fails the constraint at '.validate-test-oCG80t\\\\person.schema.json#/properties/age/minimum'\",\n]",
+          "actual": "[\n  \"Fails the constraint at '.validate-test-oCG80t/person.schema.json#/properties/age/minimum'\",\n]",
+          "diff": "- Expected\n+ Received\n\n  [\n-   \"Fails the constraint at '.validate-test-oCG80t\\\\person.schema.json#/properties/age/minimum'\",\n+   \"Fails the constraint at '.validate-test-oCG80t/person.schema.json#/properties/age/minimum'\",\n  ]",
+          "classification": {
+            "cls": "PATH_SEPARATOR",
+            "rule": "path-separator-diff",
+            "evidence": ".validate-test-oCG80t\\\\person.schema.json#/properties/age/minimum"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/find-schema.test.js",
+          "title": "findSchema > missing > a file that doesn't exist",
+          "message": "AssertionError: expected { status: 'unknown', …(1) } to match object { status: 'missing', …(1) }\n(1 matching property omitted from actual)",
+          "stack": "AssertionError: expected { status: 'unknown', …(1) } to match object { status: 'missing', …(1) }\n(1 matching property omitted from actual)\n    at Proxy.<anonymous> (file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1767:10)\n    at Proxy.<anonymous> (file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1659:14)\n    at Proxy.methodWrapper (file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/chai/index.js:1737:25)\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/find-schema.test.js:64:22\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "{\n  \"reason\": {\n    \"message\": \"'..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\nothing-here\\\\a.schema.json' doesn't exist\",\n  },\n  \"status\": \"missing\",\n}",
+          "actual": "{\n  \"reason\": TypeError {\n    \"message\": \"'../../../../../../../../../../nothing-here/a.schema.json' isn't a file URL: File URL path must be absolute\",\n    \"cause\": TypeError {\n      \"message\": \"File URL path must be absolute\",\n      \"code\": \"ERR_INVALID_FILE_URL_PATH\",\n      \"input\": \"file:///nothing-here/a.schema.json\",\n    },\n    \"url\": \"file:///nothing-here/a.schema.json\",\n  },\n  \"status\": \"unknown\",\n}",
+          "diff": "- Expected\n+ Received\n\n  {\n-   \"reason\": {\n-     \"message\": \"'..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\..\\\\nothing-here\\\\a.schema.json' doesn't exist\",\n+   \"reason\": TypeError {\n+     \"message\": \"'../../../../../../../../../../nothing-here/a.schema.json' isn't a file URL: File URL path must be absolute\",\n+     \"cause\": TypeError {\n+       \"message\": \"File URL path must be absolute\",\n+       \"code\": \"ERR_INVALID_FILE_URL_PATH\",\n+       \"input\": \"file:///nothing-here/a.schema.json\",\n      },\n-   \"status\": \"missing\",\n+     \"url\": \"file:///nothing-here/a.schema.json\",\n+   },\n+   \"status\": \"unknown\",\n  }",
+          "classification": {
+            "cls": "DRIVE_LETTER",
+            "rule": "drive-letter-file-url-error",
+            "evidence": "File URL path must be absolute"
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/find-schema.test.js",
+          "title": "findSchema > the document being linted > a JSON Pointer into it",
+          "message": "AssertionError: expected [ 'unknown', 'unknown' ] to deeply equal [ 'found', 'missing' ]",
+          "stack": "AssertionError: expected [ 'unknown', 'unknown' ] to deeply equal [ 'found', 'missing' ]\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/find-schema.test.js:156:27\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "[\n  \"found\",\n  \"missing\",\n]",
+          "actual": "[\n  \"unknown\",\n  \"unknown\",\n]",
+          "diff": "- Expected\n+ Received\n\n  [\n-   \"found\",\n-   \"missing\",\n+   \"unknown\",\n+   \"unknown\",\n  ]",
+          "classification": {
+            "cls": "OTHER",
+            "rule": "none",
+            "evidence": ""
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/document.test.js",
+          "title": "documentForLint > a reference that finds nothing",
+          "message": "AssertionError: expected undefined to equal 'missing'",
+          "stack": "AssertionError: expected undefined to equal 'missing'\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/document.test.js:44:88\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "\"missing\"",
+          "actual": "undefined",
+          "diff": "- Expected:\n\"missing\"\n\n+ Received:\nundefined",
+          "classification": {
+            "cls": "OTHER",
+            "rule": "none",
+            "evidence": ""
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/document.test.js",
+          "title": "documentForLint > a reference that isn't to a schema > what it finds is found, and isn't a schema",
+          "message": "AssertionError: expected undefined to match object { status: 'not-a-schema', …(1) }",
+          "stack": "AssertionError: expected undefined to match object { status: 'not-a-schema', …(1) }\n    at Proxy.<anonymous> (file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1767:10)\n    at Proxy.<anonymous> (file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:1659:14)\n    at Proxy.methodWrapper (file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/chai/index.js:1737:25)\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/document.test.js:71:79\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "{\n  \"node\": {\n    \"jsonType\": \"object\",\n    \"location\": \"file:///schemas/a.schema.json#/x-things/a\",\n    \"type\": \"json\",\n  },\n  \"status\": \"not-a-schema\",\n}",
+          "actual": "undefined",
+          "diff": "- Expected:\n{\n  \"node\": {\n    \"jsonType\": \"object\",\n    \"location\": \"file:///schemas/a.schema.json#/x-things/a\",\n    \"type\": \"json\",\n  },\n  \"status\": \"not-a-schema\",\n}\n\n+ Received:\nundefined",
+          "classification": {
+            "cls": "OTHER",
+            "rule": "none",
+            "evidence": ""
+          }
+        }
+      },
+      {
+        "label": "windows-only",
+        "failure": {
+          "file": "src/lint/document.test.js",
+          "title": "documentForLint > a reference that isn't to a schema > one that finds nothing",
+          "message": "AssertionError: expected undefined to equal 'missing'",
+          "stack": "AssertionError: expected undefined to equal 'missing'\n    at <HOME>/hackathons/nightshift/winshift/.winshift/worktrees/json-schema/c-1b0c18325fa1/src/lint/document.test.js:93:93\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///<HOME>/hackathons/nightshift/winshift/.winshift/patients/json-schema/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20",
+          "expected": "\"missing\"",
+          "actual": "undefined",
+          "diff": "- Expected:\n\"missing\"\n\n+ Received:\nundefined",
+          "classification": {
+            "cls": "OTHER",
+            "rule": "none",
+            "evidence": ""
+          }
+        }
+      }
+    ],
+    "linuxOnly": [],
+    "contamination": [],
+    "counts": {
+      "windows-only": 22,
+      "fails-everywhere": 0,
+      "not-run-on-linux": 0
+    }
+  }
+}

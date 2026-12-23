@@ -1,0 +1,53 @@
+diff --git a/src/bundle/bundle.test.js b/src/bundle/bundle.test.js
+index 977f8109..8194432c 100644
+--- a/src/bundle/bundle.test.js
++++ b/src/bundle/bundle.test.js
+@@ -2 +2 @@ import { readdirSync, readFileSync } from "node:fs";
+-import { join, relative } from "node:path";
++import { join, relative, sep } from "node:path";
+@@ -442 +442 @@ describe("bundle", () => {
+-      const path = `./${relative(cwd(), join(import.meta.dirname, "file-schemas", "main.schema.json"))}`;
++      const path = `./${relative(cwd(), join(import.meta.dirname, "file-schemas", "main.schema.json")).replaceAll(sep, "/")}`;
+@@ -448 +448 @@ describe("bundle", () => {
+-      const path = `./${relative(cwd(), join(import.meta.dirname, "file-schemas", "string.schema.json"))}`;
++      const path = `./${relative(cwd(), join(import.meta.dirname, "file-schemas", "string.schema.json")).replaceAll(sep, "/")}`;
+diff --git a/src/kernel/validator.test.js b/src/kernel/validator.test.js
+index 80bcdd20..90c4763d 100644
+--- a/src/kernel/validator.test.js
++++ b/src/kernel/validator.test.js
+@@ -3 +3 @@ import { tmpdir } from "node:os";
+-import { join, relative } from "node:path";
++import { join, relative, sep } from "node:path";
+@@ -1700 +1700 @@ describe("Validator", () => {
+-      expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`${join("moved", otherName)}#/type`]);
++      expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`${join("moved", otherName).replaceAll(sep, "/")}#/type`]);
+diff --git a/src/lint/rules/reference-without-target.test.js b/src/lint/rules/reference-without-target.test.js
+index 773a106f..d34fff65 100644
+--- a/src/lint/rules/reference-without-target.test.js
++++ b/src/lint/rules/reference-without-target.test.js
+@@ -2 +2 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
+-import { join, relative } from "node:path";
++import { join, relative, sep } from "node:path";
+@@ -29 +29 @@ describe("reference-without-target", () => {
+-  const fromWorkingDirectory = (name) => relative(cwd(), join(directory, name));
++  const fromWorkingDirectory = (name) => relative(cwd(), join(directory, name)).replaceAll(sep, "/");
+diff --git a/src/schema/resolve.test.js b/src/schema/resolve.test.js
+index 7f679c6a..2197fc69 100644
+--- a/src/schema/resolve.test.js
++++ b/src/schema/resolve.test.js
+@@ -4 +4 @@ import { tmpdir } from "node:os";
+-import { join, relative } from "node:path";
++import { join, relative, sep } from "node:path";
+@@ -715 +715 @@ describe("jsonSchemaResolve", () => {
+-      expect(file.messages.map((message) => message.reason)).to.eql([`The 'foo' anchor is already defined in '${relative(cwd(), "/folder/root.json")}'`]);
++      expect(file.messages.map((message) => message.reason)).to.eql([`The 'foo' anchor is already defined in '${relative(cwd(), "/folder/root.json").replaceAll(sep, "/")}'`]);
+diff --git a/src/validate/validate.test.js b/src/validate/validate.test.js
+index f65c1fb4..effb47a4 100644
+--- a/src/validate/validate.test.js
++++ b/src/validate/validate.test.js
+@@ -2 +2 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
+-import { join, relative } from "node:path";
++import { join, relative, sep } from "node:path";
+@@ -167 +167 @@ describe("jsonSchemaValidate", () => {
+-      const schemaPath = relative(cwd(), join(directory, "person.schema.json"));
++      const schemaPath = relative(cwd(), join(directory, "person.schema.json")).replaceAll(sep, "/");

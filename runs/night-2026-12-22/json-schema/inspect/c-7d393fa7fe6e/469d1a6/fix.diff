@@ -1,0 +1,24 @@
+diff --git a/src/lint/document.test.js b/src/lint/document.test.js
+index 8d62de24..427854b2 100644
+--- a/src/lint/document.test.js
++++ b/src/lint/document.test.js
+@@ -1,0 +2,2 @@ import { describe, test, expect } from "vitest";
++import { resolve as resolvePath } from "node:path";
++import { pathToFileURL } from "node:url";
+@@ -20,0 +23 @@ const other = "https://example.com/other";
++const schemaUri = pathToFileURL(resolvePath("/schemas/a.schema.json")).href;
+@@ -44 +47 @@ describe("documentForLint", () => {
+-    expect(document.found.get("file:///schemas/a.schema.json#/$defs/nope")?.status).to.equal("missing");
++    expect(document.found.get(`${schemaUri}#/$defs/nope`)?.status).to.equal("missing");
+@@ -71 +74 @@ describe("documentForLint", () => {
+-      expect(document.found.get("file:///schemas/a.schema.json#/x-things/a")).toMatchObject({
++      expect(document.found.get(`${schemaUri}#/x-things/a`)).toMatchObject({
+@@ -73 +76 @@ describe("documentForLint", () => {
+-        node: { type: "json", jsonType: "object", location: "file:///schemas/a.schema.json#/x-things/a" }
++        node: { type: "json", jsonType: "object", location: `${schemaUri}#/x-things/a` }
+@@ -75 +78 @@ describe("documentForLint", () => {
+-      expect(schemaAt(document, "file:///schemas/a.schema.json#/x-things/a")).to.equal(undefined);
++      expect(schemaAt(document, `${schemaUri}#/x-things/a`)).to.equal(undefined);
+@@ -93 +96 @@ describe("documentForLint", () => {
+-      expect(document.found.get("file:///schemas/a.schema.json#/x-things/nope")?.status).to.equal("missing");
++      expect(document.found.get(`${schemaUri}#/x-things/nope`)?.status).to.equal("missing");

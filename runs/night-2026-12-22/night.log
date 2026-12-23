@@ -1,0 +1,249 @@
+2026-12-22T19:46:28.861Z night.start date=2026-12-22 hours=6 stopAt=2026-12-23T01:46:28.828Z patients=[hyperjump-io/json-schema,sindresorhus/trash-cli]
+2026-12-22T19:46:29.065Z patient.start repo=hyperjump-io/json-schema resumed=false
+2026-12-22T19:46:29.098Z shift.start workflowRunId=night-2026-12-22-json-schema workflowId=winshift-patient
+2026-12-22T19:46:29.115Z workflow.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca
+2026-12-22T19:46:29.117Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=0
+2026-12-22T19:46:29.122Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=0 nodeId=input nodeKind=input
+2026-12-22T19:46:29.133Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=0 nodeId=input nodeKind=input attempt=1
+2026-12-22T19:46:29.154Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=0 phase=after_superstep completedStepIds=[input] nextStepIds=[prepare]
+2026-12-22T19:46:29.156Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=1
+2026-12-22T19:46:29.157Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=1 nodeId=prepare nodeKind=tool
+2026-12-22T19:48:17.163Z prepare.done repo=hyperjump-io/json-schema sha=1df42ee110a3bb449f2b49d8ec962eb28028f7c5 packageManager=npm installed=true
+2026-12-22T19:48:17.174Z step.done repo=hyperjump-io/json-schema step=prepare
+2026-12-22T19:48:17.191Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=1 nodeId=prepare nodeKind=tool attempt=1
+2026-12-22T19:48:17.201Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=1 phase=after_superstep completedStepIds=[input,prepare] nextStepIds=[intake]
+2026-12-22T19:48:17.203Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=2
+2026-12-22T19:48:17.205Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=2 nodeId=intake nodeKind=tool
+2026-12-22T19:51:28.868Z heartbeat phase=hyperjump-io/json-schema intake uptimeSeconds=300
+2026-12-22T19:52:46.833Z intake.done repo=hyperjump-io/json-schema status=completed total=13616 passed=13561 failed=31 skipped=24
+2026-12-22T19:52:46.842Z step.done repo=hyperjump-io/json-schema step=intake
+2026-12-22T19:52:46.856Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=2 nodeId=intake nodeKind=tool attempt=1
+2026-12-22T19:52:46.865Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=2 phase=after_superstep completedStepIds=[input,prepare,intake] nextStepIds=[flaky]
+2026-12-22T19:52:46.866Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=3
+2026-12-22T19:52:46.867Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=3 nodeId=flaky nodeKind=tool
+2026-12-22T19:54:10.142Z flaky.done repo=hyperjump-io/json-schema failures=31 deterministic=31 flaky=0 flakyTests=[]
+2026-12-22T19:54:10.150Z step.done repo=hyperjump-io/json-schema step=flaky
+2026-12-22T19:54:10.162Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=3 nodeId=flaky nodeKind=tool attempt=1
+2026-12-22T19:54:10.170Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=3 phase=after_superstep completedStepIds=[input,prepare,intake,flaky] nextStepIds=[clusters]
+2026-12-22T19:54:10.171Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=4
+2026-12-22T19:54:10.172Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=4 nodeId=clusters nodeKind=tool
+2026-12-22T19:54:10.198Z clusters.found repo=hyperjump-io/json-schema count=6 clusters=[c-1b0c18325fa1 SHORT_PATH <HOME> (7 tests),c-a3d8751ae444 PATH_SEPARATOR ./src\bundle\file-schemas\string.schema.json (8 tests),c-fc606f283872 DRIVE_...
+2026-12-22T19:54:10.349Z step.done repo=hyperjump-io/json-schema step=clusters
+2026-12-22T19:54:10.478Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=4 nodeId=clusters nodeKind=tool attempt=1
+2026-12-22T19:54:10.509Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=4 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters] nextStepIds=[wit...
+2026-12-22T19:54:10.510Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=5
+2026-12-22T19:54:10.511Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=5 nodeId=witness nodeKind=tool
+2026-12-22T19:55:53.745Z witness.done repo=hyperjump-io/json-schema runId=51154736873 conclusion=success branch=winshift/witness/1df42ee linuxStatus=completed windowsOnly=31 failsEverywhere=0 notRunOnLinux=0
+2026-12-22T19:55:53.753Z step.done repo=hyperjump-io/json-schema step=witness
+2026-12-22T19:55:53.765Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=5 nodeId=witness nodeKind=tool attempt=1
+2026-12-22T19:55:53.773Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=5 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters,witness] nextStep...
+2026-12-22T19:55:53.774Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=6
+2026-12-22T19:55:53.776Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=6 nodeId=repair nodeKind=tool
+2026-12-22T19:56:28.890Z heartbeat phase=cluster c-1b0c18325fa1 uptimeSeconds=600
+2026-12-22T20:01:28.908Z heartbeat phase=cluster c-1b0c18325fa1 uptimeSeconds=900
+2026-12-22T20:03:56.191Z repair.fix clusterId=c-1b0c18325fa1 round=0 status=failed
+2026-12-22T20:03:56.192Z repair.end clusterId=c-1b0c18325fa1 status=needs-human rounds=1 detail=the Fixer failed at fix-retry-1: exit 1, classification incomplete, outcome incomplete; stderr: iles, claude-sonnet-5-5, 495,623 input an...
+2026-12-22T20:03:56.200Z cluster.result repo=hyperjump-io/json-schema clusterId=c-1b0c18325fa1 cls=SHORT_PATH evidence=<HOME> tests=[src/kernel/validator.test.js :: Validator > output formats > a location in a file is relative to the wor...
+2026-12-22T20:06:28.915Z heartbeat phase=cluster c-a3d8751ae444 uptimeSeconds=1200
+2026-12-22T20:09:30.876Z repair.fix clusterId=c-a3d8751ae444 round=0 status=patched
+2026-12-22T20:11:28.920Z heartbeat phase=cluster c-a3d8751ae444 uptimeSeconds=1500
+2026-12-22T20:11:30.317Z repair.inspect clusterId=c-a3d8751ae444 round=0 accepted=false failed=[anti-cheat]
+2026-12-22T20:12:16.345Z repair.fix clusterId=c-a3d8751ae444 round=1 status=patched
+2026-12-22T20:14:50.316Z repair.inspect clusterId=c-a3d8751ae444 round=1 accepted=true failed=[]
+2026-12-22T20:14:50.318Z repair.end clusterId=c-a3d8751ae444 status=accepted rounds=2 detail=accepted after 2 round(s)
+2026-12-22T20:14:50.337Z cluster.result repo=hyperjump-io/json-schema clusterId=c-a3d8751ae444 cls=PATH_SEPARATOR evidence=./src\bundle\file-schemas\string.schema.json tests=[src/bundle/bundle.test.js :: bundle > files > a relative path ...
+2026-12-22T20:16:28.931Z heartbeat phase=cluster c-fc606f283872 uptimeSeconds=1800
+2026-12-22T20:18:30.849Z repair.fix clusterId=c-fc606f283872 round=0 status=patched
+2026-12-22T20:20:09.509Z repair.inspect clusterId=c-fc606f283872 round=0 accepted=false failed=[anti-cheat]
+2026-12-22T20:21:01.300Z repair.fix clusterId=c-fc606f283872 round=1 status=no-change
+2026-12-22T20:21:01.301Z repair.end clusterId=c-fc606f283872 status=needs-human rounds=2 detail=Tirion did not change anything in answer to the findings
+2026-12-22T20:21:01.310Z cluster.result repo=hyperjump-io/json-schema clusterId=c-fc606f283872 cls=DRIVE_LETTER evidence=File URL path must be absolute tests=[src/lint/find-schema.test.js :: findSchema > missing > a file that doesn't exi...
+2026-12-22T20:21:28.933Z heartbeat phase=cluster c-7d393fa7fe6e uptimeSeconds=2100
+2026-12-22T20:24:29.669Z repair.fix clusterId=c-7d393fa7fe6e round=0 status=patched
+2026-12-22T20:26:06.090Z repair.inspect clusterId=c-7d393fa7fe6e round=0 accepted=false failed=[anti-cheat]
+2026-12-22T20:26:28.941Z heartbeat phase=cluster c-7d393fa7fe6e uptimeSeconds=2400
+2026-12-22T20:27:43.181Z repair.fix clusterId=c-7d393fa7fe6e round=1 status=patched
+2026-12-22T20:30:19.861Z repair.inspect clusterId=c-7d393fa7fe6e round=1 accepted=true failed=[]
+2026-12-22T20:30:19.865Z repair.end clusterId=c-7d393fa7fe6e status=accepted rounds=2 detail=accepted after 2 round(s)
+2026-12-22T20:30:19.879Z cluster.result repo=hyperjump-io/json-schema clusterId=c-7d393fa7fe6e cls=OTHER evidence=AssertionError: expected undefined to match object { status: 'not-a-schema', …(1) } tests=[src/lint/document.test.js :: doc...
+2026-12-22T20:31:28.943Z heartbeat phase=cluster c-98caf2ce4673 uptimeSeconds=2700
+2026-12-22T20:32:36.606Z repair.fix clusterId=c-98caf2ce4673 round=0 status=patched
+2026-12-22T20:35:33.646Z repair.inspect clusterId=c-98caf2ce4673 round=0 accepted=true failed=[]
+2026-12-22T20:35:33.649Z repair.end clusterId=c-98caf2ce4673 status=accepted rounds=1 detail=accepted after 1 round(s)
+2026-12-22T20:35:33.664Z cluster.result repo=hyperjump-io/json-schema clusterId=c-98caf2ce4673 cls=OTHER evidence=TestTimeoutError: Test timed out in 5000ms. tests=[src/keywords/utilities.test.js :: codePointLengthIsWithin > agrees with ...
+2026-12-22T20:36:28.951Z heartbeat phase=cluster c-d8ebed0365c7 uptimeSeconds=3000
+2026-12-22T20:37:31.041Z repair.fix clusterId=c-d8ebed0365c7 round=0 status=patched
+2026-12-22T20:39:03.633Z repair.inspect clusterId=c-d8ebed0365c7 round=0 accepted=false failed=[anti-cheat]
+2026-12-22T20:41:28.966Z heartbeat phase=cluster c-d8ebed0365c7 uptimeSeconds=3300
+2026-12-22T20:41:44.999Z repair.fix clusterId=c-d8ebed0365c7 round=1 status=patched
+2026-12-22T20:44:36.070Z repair.inspect clusterId=c-d8ebed0365c7 round=1 accepted=true failed=[]
+2026-12-22T20:44:36.074Z repair.end clusterId=c-d8ebed0365c7 status=accepted rounds=2 detail=accepted after 2 round(s)
+2026-12-22T20:44:36.089Z cluster.result repo=hyperjump-io/json-schema clusterId=c-d8ebed0365c7 cls=OTHER evidence=AssertionError: expected undefined to equal 'missing' tests=[src/lint/document.test.js :: documentForLint > a reference tha...
+2026-12-22T20:44:36.104Z step.done repo=hyperjump-io/json-schema step=repair
+2026-12-22T20:44:36.127Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=6 nodeId=repair nodeKind=tool attempt=1
+2026-12-22T20:44:36.137Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=6 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters,witness,repair] n...
+2026-12-22T20:44:36.138Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=7
+2026-12-22T20:44:36.140Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=7 nodeId=report nodeKind=tool
+2026-12-22T20:44:44.601Z pr.opened repo=hyperjump-io/json-schema clusterId=c-a3d8751ae444 url=https://github.com/egbujor-emmanuel/json-schema/pull/2 number=2 fork=egbujor-emmanuel/json-schema branch=winshift/c-a3d8751ae444 draft=tru...
+2026-12-22T20:44:52.300Z pr.opened repo=hyperjump-io/json-schema clusterId=c-7d393fa7fe6e url=https://github.com/egbujor-emmanuel/json-schema/pull/3 number=3 fork=egbujor-emmanuel/json-schema branch=winshift/c-7d393fa7fe6e draft=tru...
+2026-12-22T20:45:00.599Z pr.opened repo=hyperjump-io/json-schema clusterId=c-98caf2ce4673 url=https://github.com/egbujor-emmanuel/json-schema/pull/5 number=5 fork=egbujor-emmanuel/json-schema branch=winshift/c-98caf2ce4673 draft=tru...
+2026-12-22T20:45:08.482Z pr.opened repo=hyperjump-io/json-schema clusterId=c-d8ebed0365c7 url=https://github.com/egbujor-emmanuel/json-schema/pull/4 number=4 fork=egbujor-emmanuel/json-schema branch=winshift/c-d8ebed0365c7 draft=tru...
+2026-12-22T20:45:08.490Z patient.done repo=hyperjump-io/json-schema prsOpened=4 prsFailed=0
+2026-12-22T20:45:08.498Z step.done repo=hyperjump-io/json-schema step=report
+2026-12-22T20:45:08.511Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=7 nodeId=report nodeKind=tool attempt=1
+2026-12-22T20:45:08.519Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=7 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters,witness,repair,re...
+2026-12-22T20:45:08.520Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=8
+2026-12-22T20:45:08.521Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=8 nodeId=output nodeKind=output
+2026-12-22T20:45:08.524Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=8 nodeId=output nodeKind=output attempt=1
+2026-12-22T20:45:08.533Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=8 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters,witness,repair,re...
+2026-12-22T20:45:08.543Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca superstep=8 phase=finished completedStepIds=[input,prepare,intake,flaky,clusters,witness,repair,report,ou...
+2026-12-22T20:45:08.550Z workflow.finished workflowId=winshift-patient workflowRunId=workflow_run_79b0a7bf-3133-4f1b-8a35-d06ab8cee2ca
+2026-12-22T20:45:08.554Z patient.start repo=sindresorhus/trash-cli resumed=false
+2026-12-22T20:45:08.564Z shift.start workflowRunId=night-2026-12-22-trash-cli workflowId=winshift-patient
+2026-12-22T20:45:08.566Z workflow.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9
+2026-12-22T20:45:08.567Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=0
+2026-12-22T20:45:08.568Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=0 nodeId=input nodeKind=input
+2026-12-22T20:45:08.569Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=0 nodeId=input nodeKind=input attempt=1
+2026-12-22T20:45:08.576Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=0 phase=after_superstep completedStepIds=[input] nextStepIds=[prepare]
+2026-12-22T20:45:08.577Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=1
+2026-12-22T20:45:08.578Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=1 nodeId=prepare nodeKind=tool
+2026-12-22T20:46:28.982Z heartbeat phase=sindresorhus/trash-cli prepare uptimeSeconds=3600
+2026-12-22T20:47:25.019Z install.unlocked repo=sindresorhus/trash-cli reason=no package-lock.json, yarn.lock, pnpm-lock.yaml or bun.lock: installed from the registry without a lockfile
+2026-12-22T20:47:25.020Z prepare.done repo=sindresorhus/trash-cli sha=aa34e93727b2cc1fec5aa37761fd37f5aea11544 packageManager=npm installed=true
+2026-12-22T20:47:25.028Z step.done repo=sindresorhus/trash-cli step=prepare
+2026-12-22T20:47:25.038Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=1 nodeId=prepare nodeKind=tool attempt=1
+2026-12-22T20:47:25.045Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=1 phase=after_superstep completedStepIds=[input,prepare] nextStepIds=[intake]
+2026-12-22T20:47:25.046Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=2
+2026-12-22T20:47:25.047Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=2 nodeId=intake nodeKind=tool
+2026-12-22T20:47:29.638Z intake.byproducts_excluded repo=sindresorhus/trash-cli count=3
+2026-12-22T20:47:29.638Z intake.done repo=sindresorhus/trash-cli status=completed total=5 passed=0 failed=5 skipped=0
+2026-12-22T20:47:29.644Z step.done repo=sindresorhus/trash-cli step=intake
+2026-12-22T20:47:29.655Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=2 nodeId=intake nodeKind=tool attempt=1
+2026-12-22T20:47:29.661Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=2 phase=after_superstep completedStepIds=[input,prepare,intake] nextStepIds=[flaky]
+2026-12-22T20:47:29.663Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=3
+2026-12-22T20:47:29.664Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=3 nodeId=flaky nodeKind=tool
+2026-12-22T20:47:38.608Z flaky.done repo=sindresorhus/trash-cli failures=5 deterministic=5 flaky=0 flakyTests=[]
+2026-12-22T20:47:38.615Z step.done repo=sindresorhus/trash-cli step=flaky
+2026-12-22T20:47:38.630Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=3 nodeId=flaky nodeKind=tool attempt=1
+2026-12-22T20:47:38.638Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=3 phase=after_superstep completedStepIds=[input,prepare,intake,flaky] nextStepIds=[clusters]
+2026-12-22T20:47:38.639Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=4
+2026-12-22T20:47:38.640Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=4 nodeId=clusters nodeKind=tool
+2026-12-22T20:47:38.657Z clusters.found repo=sindresorhus/trash-cli count=1 clusters=[c-e8a59203d3ee OTHER AssertionError: t.false() (5 tests)]
+2026-12-22T20:47:38.664Z step.done repo=sindresorhus/trash-cli step=clusters
+2026-12-22T20:47:38.677Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=4 nodeId=clusters nodeKind=tool attempt=1
+2026-12-22T20:47:38.685Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=4 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters] nextStepIds=[wit...
+2026-12-22T20:47:38.686Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=5
+2026-12-22T20:47:38.687Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=5 nodeId=witness nodeKind=tool
+2026-12-22T20:48:37.278Z witness.done repo=sindresorhus/trash-cli runId=51165993824 conclusion=success branch=winshift/witness/aa34e93 linuxStatus=completed windowsOnly=5 failsEverywhere=0 notRunOnLinux=0
+2026-12-22T20:48:37.284Z step.done repo=sindresorhus/trash-cli step=witness
+2026-12-22T20:48:37.296Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=5 nodeId=witness nodeKind=tool attempt=1
+2026-12-22T20:48:37.303Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=5 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters,witness] nextStep...
+2026-12-22T20:48:37.304Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=6
+2026-12-22T20:48:37.305Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=6 nodeId=repair nodeKind=tool
+2026-12-22T20:51:08.754Z repair.fix clusterId=c-e8a59203d3ee round=0 status=patched
+2026-12-22T20:51:28.989Z heartbeat phase=cluster c-e8a59203d3ee uptimeSeconds=3900
+2026-12-22T20:52:16.590Z repair.inspect clusterId=c-e8a59203d3ee round=0 accepted=true failed=[]
+2026-12-22T20:52:16.593Z repair.end clusterId=c-e8a59203d3ee status=accepted rounds=1 detail=accepted after 1 round(s)
+2026-12-22T20:52:16.611Z cluster.result repo=sindresorhus/trash-cli clusterId=c-e8a59203d3ee cls=OTHER evidence=AssertionError: t.false() tests=[test.js :: dot flag matches dotfiles,test.js :: dotfiles are not matched without dot flag,te...
+2026-12-22T20:52:16.626Z step.done repo=sindresorhus/trash-cli step=repair
+2026-12-22T20:52:16.643Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=6 nodeId=repair nodeKind=tool attempt=1
+2026-12-22T20:52:16.654Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=6 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters,witness,repair] n...
+2026-12-22T20:52:16.655Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=7
+2026-12-22T20:52:16.657Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=7 nodeId=report nodeKind=tool
+2026-12-22T20:52:24.315Z pr.opened repo=sindresorhus/trash-cli clusterId=c-e8a59203d3ee url=https://github.com/egbujor-emmanuel/trash-cli/pull/1 number=1 fork=egbujor-emmanuel/trash-cli branch=winshift/c-e8a59203d3ee draft=true crea...
+2026-12-22T20:52:24.331Z patient.done repo=sindresorhus/trash-cli prsOpened=1 prsFailed=0
+2026-12-22T20:52:24.345Z step.done repo=sindresorhus/trash-cli step=report
+2026-12-22T20:52:24.369Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=7 nodeId=report nodeKind=tool attempt=1
+2026-12-22T20:52:24.377Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=7 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters,witness,repair,re...
+2026-12-22T20:52:24.378Z workflow.superstep.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=8
+2026-12-22T20:52:24.379Z workflow.step.started workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=8 nodeId=output nodeKind=output
+2026-12-22T20:52:24.382Z workflow.step.finished workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=8 nodeId=output nodeKind=output attempt=1
+2026-12-22T20:52:24.391Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=8 phase=after_superstep completedStepIds=[input,prepare,intake,flaky,clusters,witness,repair,re...
+2026-12-22T20:52:24.400Z workflow.checkpointed workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9 superstep=8 phase=finished completedStepIds=[input,prepare,intake,flaky,clusters,witness,repair,report,ou...
+2026-12-22T20:52:24.401Z workflow.finished workflowId=winshift-patient workflowRunId=workflow_run_b5328466-6040-4bbd-87c7-304719409ea9
+2026-12-22T20:52:24.404Z watch.round round=1 startedAt=2026-12-22T20:52:24.404Z nextAt=2026-12-22T21:22:24.404Z
+2026-12-22T20:56:29.004Z heartbeat phase=cluster c-1b0c18325fa1 uptimeSeconds=4200
+2026-12-22T20:56:30.267Z repair.fix clusterId=c-1b0c18325fa1 round=0 status=patched
+2026-12-22T20:59:34.985Z repair.inspect clusterId=c-1b0c18325fa1 round=0 accepted=true failed=[]
+2026-12-22T20:59:34.988Z repair.end clusterId=c-1b0c18325fa1 status=accepted rounds=1 detail=accepted after 1 round(s)
+2026-12-22T20:59:34.996Z cluster.result repo=hyperjump-io/json-schema clusterId=c-1b0c18325fa1 cls=SHORT_PATH evidence=<HOME> tests=[src/kernel/validator.test.js :: Validator > output formats > a location in a file is relative to the wor...
+2026-12-22T20:59:34.996Z watch.retry repo=hyperjump-io/json-schema round=1 clusterId=c-1b0c18325fa1 status=accepted
+2026-12-22T20:59:42.805Z pr.opened repo=hyperjump-io/json-schema clusterId=c-1b0c18325fa1 url=https://github.com/egbujor-emmanuel/json-schema/pull/1 number=1 fork=egbujor-emmanuel/json-schema branch=winshift/c-1b0c18325fa1 draft=tru...
+2026-12-22T20:59:46.762Z watch.round_done round=1 recovered=0 retried=1 accepted=1 opened=1 newFailures=0 fixedUpstream=0 rechecked=0
+2026-12-22T21:01:29.022Z heartbeat phase=watch sleep until 2026-12-22T21:22:24.404Z uptimeSeconds=4500
+2026-12-22T21:06:29.032Z heartbeat phase=watch sleep until 2026-12-22T21:22:24.404Z uptimeSeconds=4800
+2026-12-22T21:11:29.035Z heartbeat phase=watch sleep until 2026-12-22T21:22:24.404Z uptimeSeconds=5100
+2026-12-22T21:16:29.036Z heartbeat phase=watch sleep until 2026-12-22T21:22:24.404Z uptimeSeconds=5400
+2026-12-22T21:21:29.050Z heartbeat phase=watch sleep until 2026-12-22T21:22:24.404Z uptimeSeconds=5700
+2026-12-22T21:22:24.421Z watch.round round=2 startedAt=2026-12-22T21:22:24.421Z nextAt=2026-12-22T21:52:24.421Z
+2026-12-22T21:22:28.349Z watch.round_done round=2 recovered=0 retried=0 accepted=0 opened=0 newFailures=0 fixedUpstream=0 rechecked=0
+2026-12-22T21:26:29.059Z heartbeat phase=watch sleep until 2026-12-22T21:52:24.421Z uptimeSeconds=6000
+2026-12-22T21:31:29.061Z heartbeat phase=watch sleep until 2026-12-22T21:52:24.421Z uptimeSeconds=6300
+2026-12-22T21:36:29.061Z heartbeat phase=watch sleep until 2026-12-22T21:52:24.421Z uptimeSeconds=6600
+2026-12-22T21:41:29.075Z heartbeat phase=watch sleep until 2026-12-22T21:52:24.421Z uptimeSeconds=6900
+2026-12-22T21:46:29.080Z heartbeat phase=watch sleep until 2026-12-22T21:52:24.421Z uptimeSeconds=7200
+2026-12-22T21:51:29.082Z heartbeat phase=watch sleep until 2026-12-22T21:52:24.421Z uptimeSeconds=7500
+2026-12-22T21:52:24.427Z watch.round round=3 startedAt=2026-12-22T21:52:24.426Z nextAt=2026-12-22T22:22:24.426Z
+2026-12-22T21:52:28.477Z watch.round_done round=3 recovered=0 retried=0 accepted=0 opened=0 newFailures=0 fixedUpstream=0 rechecked=0
+2026-12-22T21:56:29.095Z heartbeat phase=watch sleep until 2026-12-22T22:22:24.426Z uptimeSeconds=7800
+2026-12-22T22:01:29.108Z heartbeat phase=watch sleep until 2026-12-22T22:22:24.426Z uptimeSeconds=8100
+2026-12-22T22:06:29.110Z heartbeat phase=watch sleep until 2026-12-22T22:22:24.426Z uptimeSeconds=8400
+2026-12-22T22:11:29.113Z heartbeat phase=watch sleep until 2026-12-22T22:22:24.426Z uptimeSeconds=8700
+2026-12-22T22:16:29.124Z heartbeat phase=watch sleep until 2026-12-22T22:22:24.426Z uptimeSeconds=9000
+2026-12-22T22:21:29.139Z heartbeat phase=watch sleep until 2026-12-22T22:22:24.426Z uptimeSeconds=9300
+2026-12-22T22:22:24.437Z watch.round round=4 startedAt=2026-12-22T22:22:24.437Z nextAt=2026-12-22T22:52:24.437Z
+2026-12-22T22:22:28.433Z watch.round_done round=4 recovered=0 retried=0 accepted=0 opened=0 newFailures=0 fixedUpstream=0 rechecked=0
+2026-12-22T22:26:29.151Z heartbeat phase=watch sleep until 2026-12-22T22:52:24.437Z uptimeSeconds=9600
+2026-12-22T22:31:29.163Z heartbeat phase=watch sleep until 2026-12-22T22:52:24.437Z uptimeSeconds=9900
+2026-12-22T22:36:29.176Z heartbeat phase=watch sleep until 2026-12-22T22:52:24.437Z uptimeSeconds=10200
+2026-12-22T22:41:29.176Z heartbeat phase=watch sleep until 2026-12-22T22:52:24.437Z uptimeSeconds=10500
+2026-12-22T22:46:29.181Z heartbeat phase=watch sleep until 2026-12-22T22:52:24.437Z uptimeSeconds=10800
+2026-12-22T22:51:29.182Z heartbeat phase=watch sleep until 2026-12-22T22:52:24.437Z uptimeSeconds=11100
+2026-12-22T22:52:24.444Z watch.round round=5 startedAt=2026-12-22T22:52:24.444Z nextAt=2026-12-22T23:22:24.444Z
+2026-12-22T22:52:28.353Z watch.round_done round=5 recovered=0 retried=0 accepted=0 opened=0 newFailures=0 fixedUpstream=0 rechecked=0
+2026-12-22T22:56:29.198Z heartbeat phase=watch sleep until 2026-12-22T23:22:24.444Z uptimeSeconds=11400
+2026-12-22T23:01:29.214Z heartbeat phase=watch sleep until 2026-12-22T23:22:24.444Z uptimeSeconds=11700
+2026-12-22T23:06:29.213Z heartbeat phase=watch sleep until 2026-12-22T23:22:24.444Z uptimeSeconds=12000
+2026-12-22T23:11:29.231Z heartbeat phase=watch sleep until 2026-12-22T23:22:24.444Z uptimeSeconds=12300
+2026-12-22T23:16:29.230Z heartbeat phase=watch sleep until 2026-12-22T23:22:24.444Z uptimeSeconds=12600
+2026-12-22T23:21:29.237Z heartbeat phase=watch sleep until 2026-12-22T23:22:24.444Z uptimeSeconds=12900
+2026-12-22T23:22:24.460Z watch.round round=6 startedAt=2026-12-22T23:22:24.460Z nextAt=2026-12-22T23:52:24.460Z
+2026-12-22T23:22:28.022Z watch.round_done round=6 recovered=0 retried=0 accepted=0 opened=0 newFailures=0 fixedUpstream=0 rechecked=0
+2026-12-22T23:26:29.246Z heartbeat phase=watch sleep until 2026-12-22T23:52:24.460Z uptimeSeconds=13200
+2026-12-22T23:31:29.261Z heartbeat phase=watch sleep until 2026-12-22T23:52:24.460Z uptimeSeconds=13500
+2026-12-22T23:36:29.262Z heartbeat phase=watch sleep until 2026-12-22T23:52:24.460Z uptimeSeconds=13800
+2026-12-22T23:41:29.265Z heartbeat phase=watch sleep until 2026-12-22T23:52:24.460Z uptimeSeconds=14100
+2026-12-22T23:46:29.277Z heartbeat phase=watch sleep until 2026-12-22T23:52:24.460Z uptimeSeconds=14400
+2026-12-22T23:51:29.282Z heartbeat phase=watch sleep until 2026-12-22T23:52:24.460Z uptimeSeconds=14700
+2026-12-22T23:52:24.471Z watch.round round=7 startedAt=2026-12-22T23:52:24.471Z nextAt=2026-12-23T00:22:24.471Z
+2026-12-22T23:52:25.878Z net.retry repo=hyperjump-io/json-schema command=ls-remote attempt=1 waitSeconds=30 stderr=git ls-remote failed: fatal: unable to access 'https://github.com/hyperjump-io/json-schema.git/': Empty reply from se...
+2026-12-22T23:52:59.752Z watch.round_done round=7 recovered=0 retried=0 accepted=0 opened=0 newFailures=0 fixedUpstream=0 rechecked=0
+2026-12-22T23:56:29.298Z heartbeat phase=watch sleep until 2026-12-23T00:22:24.471Z uptimeSeconds=15000
+2026-12-23T00:01:29.310Z heartbeat phase=watch sleep until 2026-12-23T00:22:24.471Z uptimeSeconds=15300
+2026-12-23T00:06:29.324Z heartbeat phase=watch sleep until 2026-12-23T00:22:24.471Z uptimeSeconds=15600
+2026-12-23T00:11:29.342Z heartbeat phase=watch sleep until 2026-12-23T00:22:24.471Z uptimeSeconds=15900
+2026-12-23T00:16:29.347Z heartbeat phase=watch sleep until 2026-12-23T00:22:24.471Z uptimeSeconds=16200
+2026-12-23T00:21:29.352Z heartbeat phase=watch sleep until 2026-12-23T00:22:24.471Z uptimeSeconds=16500
+2026-12-23T00:22:24.489Z watch.round round=8 startedAt=2026-12-23T00:22:24.489Z nextAt=2026-12-23T00:52:24.489Z
+2026-12-23T00:22:28.841Z watch.round_done round=8 recovered=0 retried=0 accepted=0 opened=0 newFailures=0 fixedUpstream=0 rechecked=0
+2026-12-23T00:26:29.371Z heartbeat phase=watch sleep until 2026-12-23T00:52:24.489Z uptimeSeconds=16801
+2026-12-23T00:31:29.384Z heartbeat phase=watch sleep until 2026-12-23T00:52:24.489Z uptimeSeconds=17101
+2026-12-23T00:36:29.397Z heartbeat phase=watch sleep until 2026-12-23T00:52:24.489Z uptimeSeconds=17401
+2026-12-23T00:41:29.402Z heartbeat phase=watch sleep until 2026-12-23T00:52:24.489Z uptimeSeconds=17701
+2026-12-23T00:46:29.402Z heartbeat phase=watch sleep until 2026-12-23T00:52:24.489Z uptimeSeconds=18001
+2026-12-23T00:51:29.415Z heartbeat phase=watch sleep until 2026-12-23T00:52:24.489Z uptimeSeconds=18301
+2026-12-23T00:52:24.503Z watch.round round=9 startedAt=2026-12-23T00:52:24.503Z nextAt=2026-12-23T01:22:24.503Z
+2026-12-23T00:52:28.884Z watch.round_done round=9 recovered=0 retried=0 accepted=0 opened=0 newFailures=0 fixedUpstream=0 rechecked=0
+2026-12-23T00:56:29.417Z heartbeat phase=watch sleep until 2026-12-23T01:22:24.503Z uptimeSeconds=18601
+2026-12-23T01:01:29.419Z heartbeat phase=watch sleep until 2026-12-23T01:22:24.503Z uptimeSeconds=18901
+2026-12-23T01:06:29.422Z heartbeat phase=watch sleep until 2026-12-23T01:22:24.503Z uptimeSeconds=19201
+2026-12-23T01:11:29.436Z heartbeat phase=watch sleep until 2026-12-23T01:22:24.503Z uptimeSeconds=19501
+2026-12-23T01:16:29.442Z heartbeat phase=watch sleep until 2026-12-23T01:22:24.503Z uptimeSeconds=19801
+2026-12-23T01:21:29.442Z heartbeat phase=watch sleep until 2026-12-23T01:22:24.503Z uptimeSeconds=20101
+2026-12-23T01:22:24.513Z watch.round round=10 startedAt=2026-12-23T01:22:24.513Z nextAt=2026-12-23T01:52:24.513Z
+2026-12-23T01:22:28.490Z watch.round_done round=10 recovered=0 retried=0 accepted=0 opened=0 newFailures=0 fixedUpstream=0 rechecked=0
+2026-12-23T01:26:29.457Z heartbeat phase=watch sleep until 2026-12-23T01:52:24.513Z uptimeSeconds=20401
+2026-12-23T01:31:29.471Z heartbeat phase=watch sleep until 2026-12-23T01:52:24.513Z uptimeSeconds=20701
+2026-12-23T01:36:29.481Z heartbeat phase=watch sleep until 2026-12-23T01:52:24.513Z uptimeSeconds=21001
+2026-12-23T01:41:29.483Z heartbeat phase=watch sleep until 2026-12-23T01:52:24.513Z uptimeSeconds=21301
+2026-12-23T01:46:28.845Z night.end date=2026-12-22 patients=2
