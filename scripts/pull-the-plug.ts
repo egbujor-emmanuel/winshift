@@ -7,7 +7,7 @@ import type { ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix, win32 } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { LOCK_GRACE_MS } from '../src/night/lock.ts';
@@ -44,6 +44,24 @@ interface Exit {
 /** Print through the profile redaction: no line of this script shows the user's profile or temp path. */
 function print(text: string): void {
   process.stdout.write(`${redactProfile(text)}\n`);
+}
+
+/**
+ * Writes a folder under the temp folder the way the judge's shell spells it (`$env:TEMP\...` in PowerShell, `$TMPDIR/...` or
+ * `/tmp/...` elsewhere), so the printed line pastes as it is and shows no profile path. A folder outside the temp folder is
+ * returned unchanged.
+ */
+export function shellPath(dir: string, tmp: string, platform: NodeJS.Platform, tmpdirVar: string | undefined): string {
+  const windows = platform === 'win32';
+  const flavour = windows ? win32 : posix;
+  const rel = flavour.relative(tmp, dir);
+  if (rel === '..' || rel.startsWith(`..${flavour.sep}`) || flavour.isAbsolute(rel)) return dir;
+  const prefix = windows ? '$env:TEMP' : tmpdirVar === undefined || tmpdirVar === '' ? '/tmp' : '$TMPDIR';
+  return rel === '' ? prefix : `${prefix}${flavour.sep}${rel}`;
+}
+
+function shown(dir: string): string {
+  return shellPath(dir, tmpdir(), process.platform, process.env.TMPDIR);
 }
 
 function say(text: string): void {
@@ -252,20 +270,22 @@ async function main(): Promise<number> {
   const options = parseOptions(process.argv.slice(2));
   const w = await setup();
   try {
-    print(`Watch it: winshift view --run ${w.runDir}`);
+    print(`Watch it, from the repository root: node bin/winshift.ts view --run "${shown(w.runDir)}"`);
     const code = await pullThePlug(w, options, logTailer(w.runDir));
-    print(`The world stays in ${w.root} (events.jsonl and the report are in ${w.runDir}).`);
+    print(`The world stays in "${shown(w.root)}" (events.jsonl and the report are in "${shown(w.runDir)}").`);
     return code;
   } finally {
     await w.stop();
   }
 }
 
-let exitCode = 1;
-try {
-  exitCode = await main();
-} catch (error) {
-  print(`error: ${(error as Error).message}`);
-  exitCode = 2;
+if (import.meta.main) {
+  let exitCode = 1;
+  try {
+    exitCode = await main();
+  } catch (error) {
+    print(`error: ${(error as Error).message}`);
+    exitCode = 2;
+  }
+  process.stdout.write('', () => process.exit(exitCode));
 }
-process.stdout.write('', () => process.exit(exitCode));

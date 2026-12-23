@@ -47,7 +47,8 @@ test('the pull-the-plug script kills a night, resumes it and reports the counts'
   const text = `${run.stdout}\n${run.stderr}`;
   assert.equal(run.code, 0, text);
   assert.match(run.stdout, /forks created: 1 {3}witness pushes: 2 {3}Tirion sessions: 2 \(killed, then redone\) {3}draft PRs: 1/);
-  assert.match(run.stdout, /Watch it: winshift view --run /);
+  assert.match(run.stdout, /Watch it, from the repository root: node bin\/winshift\.ts view --run "/);
+  if (process.platform === 'win32') assert.ok(run.stdout.includes('$env:TEMP\\winshift-plug-'), 'the folder is spelled with $env:TEMP');
   assert.match(run.stdout, /SIGKILL/);
   assert.match(run.stdout, /resume/);
   assert.match(run.stdout, /The night process is dead before writing its report\. Restarting it with resume\./);
