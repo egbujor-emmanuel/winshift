@@ -1,0 +1,46 @@
+tirion : tirion: session sess_4757f18e4c8ccfbe
+At <HOME>\hackathons\nightshift\winshift-chain-048.ps1:19 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_4757f18e4c8ccfbe:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: grep, pullStep|pr\.opened|assertOwnFork
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit ┬╖ choose a Utility model in /config
+tool: read_slice, src/report/reporter.ts
+tool: read_slice, src/night/report-step.ts
+tool: grep, pullStep|created|fakeClient|function |^describe|^test|^ test|^ it
+tool: read_slice, test/report/reporter.test.ts
+tool: grep, export (async )?function|export interface|export type|^ (json|request)|kind:
+tool: grep, PATCH|pulls|422|interface|state|failPatch|seen
+tool: read_slice, test/witness/server.ts
+tool: read_slice, src/witness/github.ts
+tool: apply_patch, src/report/reporter.ts
+tool: apply_patch, test/report/reporter.test.ts
+tool: shell, npx tsc --noEmit -p . ; node --test test/report/reporter.test.ts
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, npx tsc --noEmit -p . ; node --test test/report/reporter.test.ts, failed: exit 1
+tool: apply_patch, src/report/reporter.ts
+tool: shell, npx tsc --noEmit -p .
+permission: shell, allowed once without asking
+tool: shell, node --test test/report/reporter.test.ts
+tool: shell, git add src/report/reporter.ts src/night/report-step.ts test/report/reporter.test.ts; git commit -m "fix: 
+a later night that pushes a new fix to an open draft PR also updates its description"; git status --short
+tirion: completed in 3m 00s, 16 tool calls, 5 files, claude-sonnet-5-5, 331,732 input and 5,505 output tokens, $0.21, 
+session sess_4757f18e4c8ccfbe
