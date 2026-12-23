@@ -135,4 +135,4 @@ Hashes are SHA-256 of each file. A file the redaction did not touch has the same
 | trash-cli/intake/reporter.tap | 3be7bb38fe1e82ca567b6b9dbaf4668189d3d94fcd32d0dcc8a01038a3edfc8a | c18631ab086e2700ab0d15903803a3cf84fe054e4d7625d40aa51cc7abc0986b |
 | trash-cli/intake/stderr.txt | e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 | e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 |
 | trash-cli/intake/stdout.txt | 3be7bb38fe1e82ca567b6b9dbaf4668189d3d94fcd32d0dcc8a01038a3edfc8a | c18631ab086e2700ab0d15903803a3cf84fe054e4d7625d40aa51cc7abc0986b |
-| view.html | 68ca1ccba8cbd6050181826c7adcf0df64902890a3ab614ccf9a8ddcae6c7ad4 | 68ca1ccba8cbd6050181826c7adcf0df64902890a3ab614ccf9a8ddcae6c7ad4 |
+| view.html | 97bec8b66dce533034ecf3cfbc63951f555e27780dc90bcb56b01f9ce4a37192 | 97bec8b66dce533034ecf3cfbc63951f555e27780dc90bcb56b01f9ce4a37192 |

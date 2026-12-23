@@ -29,7 +29,10 @@ test('export writes view.html from the redacted events and lists it in EXPORT.md
     assert.equal(result.files, 2);
     const view = await readFile(join(out, 'view.html'), 'utf8');
     assert.ok(view.includes('id="winshift-events"'));
-    assert.ok(view.includes('<HOME>') && !view.includes('Some Body'), 'built from the redacted copy');
+    const block = /<script type="application\/json" id="winshift-events">([^]*?)<\/script>/.exec(view)?.[1] ?? '';
+    const events = JSON.parse(block) as Array<{ error?: string }>;
+    assert.ok(events.some((event) => event.error?.includes('<HOME>')), 'an embedded event holds <HOME>');
+    assert.ok(!view.includes('Some Body'), 'built from the redacted copy');
     const sha = createHash('sha256').update(view).digest('hex');
     const manifest = await readFile(join(out, 'EXPORT.md'), 'utf8');
     assert.ok(manifest.includes(`| view.html | ${sha} | ${sha} |`));

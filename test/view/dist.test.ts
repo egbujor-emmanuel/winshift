@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { INDEX_FILE } from '../../src/view/page.ts';
+import { githubUrl, runUrl } from '../../web/src/lib/links.ts';
 
 const MAX_BYTES = 2.5 * 1024 * 1024;
 const WEB_SRC = fileURLToPath(new URL('../../web/src/', import.meta.url));
@@ -34,4 +35,35 @@ test('no component sets inner HTML from event text', () => {
   const files = sourceFiles(WEB_SRC);
   assert.ok(files.length > 0, 'web/src has source files');
   for (const file of files) assert.doesNotMatch(readFileSync(file, 'utf8'), /dangerouslySetInnerHTML/, file);
+});
+
+test('no file under web/src assigns innerHTML or writes markup', () => {
+  for (const file of sourceFiles(WEB_SRC)) {
+    const text = readFileSync(file, 'utf8');
+    assert.doesNotMatch(text, /\b(?:innerHTML|outerHTML)\s*\+?=(?!=)/, file);
+    assert.doesNotMatch(text, /insertAdjacentHTML|document\.write\b/, file);
+  }
+});
+
+test('every external link in web/src is built only from githubUrl or runUrl', () => {
+  let links = 0;
+  for (const file of sourceFiles(WEB_SRC).filter((name) => /\.tsx$/.test(name))) {
+    const text = readFileSync(file, 'utf8');
+    assert.doesNotMatch(text, /\bhref\s*=\s*(?:"|'|\{\s*[`"'])/, `${file}: a literal href`);
+    for (const match of text.matchAll(/\bhref=\{\s*([\w.]+)\s*\}/g)) {
+      links += 1;
+      const name = (match[1] ?? '').replaceAll('.', '\\.');
+      assert.match(text, new RegExp(`\\b${name}\\s*=[^;\\n]*\\b(?:githubUrl|runUrl)\\(`), `${file}: href ${match[1]} is not from githubUrl or runUrl`);
+    }
+  }
+  assert.ok(links > 0, 'the board has external links');
+  assert.doesNotMatch(readFileSync(join(WEB_SRC, 'lib', 'links.ts'), 'utf8').replace(/^const GITHUB = 'https:\/\/github\.com\/';$/m, ''), /https?:\/\//);
+});
+
+test('the link helpers accept only https://github.com/ URLs', () => {
+  assert.equal(githubUrl('https://github.com/a/b/pull/1'), 'https://github.com/a/b/pull/1');
+  for (const bad of ['http://github.com/a', 'https://evil.example/https://github.com/', 'javascript:alert(1)', '//github.com/a', 'https://github.com.evil.example/', undefined, null, 7]) assert.equal(githubUrl(bad), undefined, String(bad));
+  assert.equal(runUrl('a/b', 5), 'https://github.com/a/b/actions/runs/5');
+  for (const fork of [undefined, 'a', 'a/b/c', '../x/y', 'a/b?x=1']) assert.equal(runUrl(fork, 5), undefined, String(fork));
+  assert.equal(runUrl('a/b', null), undefined);
 });
