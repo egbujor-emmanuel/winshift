@@ -1,0 +1,17 @@
+diff --git a/cli.js b/cli.js
+index 72ecc01..c76ba11 100755
+--- a/cli.js
++++ b/cli.js
+@@ -1,0 +2 @@
++import path from 'node:path';
+@@ -55 +56,9 @@ if (cli.input.length === 0) {
+-const files = await globby(cli.input, {expandDirectories: false, onlyFiles: false, dot: cli.flags.dot});
++// Globs require forward slashes, so Windows paths must be converted first
++const isWindows = path.sep === '\\';
++const patterns = isWindows ? cli.input.map(pattern => pattern.replaceAll('\\', '/')) : cli.input;
++
++let files = await globby(patterns, {expandDirectories: false, onlyFiles: false, dot: cli.flags.dot});
++if (isWindows) {
++	files = files.map(file => path.normalize(file));
++}
++

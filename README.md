@@ -103,9 +103,9 @@ The night's own report and board list 6 fixes, because they replay the night's l
 
 The Reporter checks the fork before it acts. Draft PRs json-schema #1–#4 and trash-cli #1 had first been opened by an earlier, stopped attempt the same day, so this night found them (`pr.opened … created=false` in the log), and pushed its own fix commits to their branches. It did not rewrite their descriptions: each still names the Tirion session and Linux witness run of that earlier attempt. The night's own session ids and witness runs are in [report.md](runs/night-2026-12-22/report.md). Prompt 048 (`58e344a`) fixed this: a later push to an open draft PR now also rewrites its description. PR #5 was created this night.
 
-trash-cli #1 no longer shows this night's commit. The SonarQube night of 23 Dec (below) repaired the same cluster and pushed `7288bdf` to the same branch at 12:38 UTC. This night's fix is [`b95a642`](https://github.com/egbujor-emmanuel/trash-cli/commit/b95a642) (20:51 UTC, `cli.js`).
+trash-cli #1 no longer shows this night's commit. The SonarQube nights of 23 Dec (below) repaired the same cluster and pushed to the same branch. Its head is now `b3e4e84`, from the fourth night, and its description matches that commit. This night's fix is [`b95a642`](https://github.com/egbujor-emmanuel/trash-cli/commit/b95a642) (20:51 UTC, `cli.js`).
 
-Tirion's cost for the night was $3.14 across the Fixer sessions; every session id is in the report. The SonarQube check was configured off for both patients this night: SonarQube Cloud's free organisation plan does not serve branch results through the API ("Organization is not allowed to access data from non main branches"), and the check reads those. The check now reads the main branch instead; three short nights with it on are described under [Tirion and SonarQube](#tirion-and-sonarqube).
+Tirion's cost for the night was $3.14 across the Fixer sessions; every session id is in the report. The SonarQube check was configured off for both patients this night: SonarQube Cloud's free organisation plan does not serve branch results through the API ("Organization is not allowed to access data from non main branches"), and the check reads those. The check now reads the main branch instead; four short nights with it on are described under [Tirion and SonarQube](#tirion-and-sonarqube).
 
 **Why the night is quiet after 21:00.** All seven clusters were settled by 20:59. Each later watch round (every 30 minutes) checks the upstream repositories for new commits and retries only clusters that were cut short (rate limit, quota, low disk, an incomplete Tirion session): that is how Short path was retried and accepted in round 1. Drive letter is not retried on purpose: Tirion had two full tries and made no change in answer to the Inspector's findings, so the night leaves it for a person instead of spending more on it. Upstream did not move during the night, so rounds 2 to 10 found nothing to do; the heartbeats show the process stayed up.
 
@@ -167,12 +167,12 @@ Handoffs are Omega workflow steps with typed payloads ([src/night/patient-flow.t
 
 ## Tirion and SonarQube
 
-**Tirion built WinShift.** The project went from the initial commit on 21 Dec 2026 to 91 commits in three days:
+**Tirion built WinShift.** The project went from the initial commit on 21 Dec 2026 to 92 commits in three days:
 - every feature started as a prompt in [prompts/](prompts/) (50 files, numbered 001 to 048; 012 and 026 were each used twice);
 - each prompt was run through headless Tirion sessions; every session's record (session id, outcome, tool calls, tokens, estimated cost) and the chain log that started them are in [runs/tirion-sessions/](runs/tirion-sessions/INDEX.md), redacted, with the SHA-256 of each original;
 - a second reviewer then ran the full suite, reviewed the security-sensitive parts and pushed.
 
-**SonarQube Cloud analyses every push to `main`.** CI runs the tests on Ubuntu and Windows, measures coverage with c8, then runs a SonarQube Cloud scan with `sonar.qualitygate.wait=true` ([.github/workflows/ci.yml](.github/workflows/ci.yml)). Each issue SonarQube found became a Tirion prompt and a fix commit you can see:
+**SonarQube Cloud analyses every push to `main`.** CI runs the tests on Ubuntu and Windows, measures coverage with c8, then runs a SonarQube Cloud scan with `sonar.qualitygate.wait=true` ([.github/workflows/ci.yml](.github/workflows/ci.yml)). Since 23 Dec, `main` is protected: nothing merges until the tests on both systems, this scan and SonarQube Cloud's automatic analysis have passed. This applies to admins too, so changes now arrive as pull requests. Each issue SonarQube found became a Tirion prompt and a fix commit you can see:
 
 | Rule | What | Fix |
 |---|---|---|
@@ -194,7 +194,7 @@ The repository is also bound to a second SonarQube Cloud project, `egbujor-emman
 
 It is turned on per patient with a `sonar` entry in `patients.json`, and `winshift doctor` checks that the project and the fork's `SONAR_TOKEN` secret exist.
 
-**Three short nights with the SonarQube check on (23 Dec 2026, trash-cli, 45 minutes each).** Each one is exported under `runs/`:
+**Four short nights with the SonarQube check on (23 Dec 2026, trash-cli, 45 minutes each).** Each one is exported under `runs/`:
 - [Attempt 1](runs/sonar-2026-12-23-attempt1/EXPORT.md): Tirion patched the cluster, but no analysis ever reached the main branch. The scanner took the branch name from CI and filed both analyses under the witness branch. The night was stopped, and prompt 046 made the job pass the main branch's name.
 - [Attempt 2](runs/sonar-2026-12-23-attempt2/EXPORT.md): every analysis landed on main, and SonarQube's findings went back to Tirion three times:
 
@@ -207,7 +207,8 @@ It is turned on per patient with a `sonar` entry in `patients.json`, and `winshi
   A second pass at the same cluster in the same night (12:13 to 12:21 UTC) ended the same way: its round 0 re-inspected `c2da397` (0 issues, no gate), round 1 went back to `cli.js` alone (`f75c5ef`) and got the same 3 issues, and round 2 (`ea80af4`, the lockfile again) got 0 issues but still no gate. The cluster went to a person.
 
   The loop worked, but the round 0 rejection was wrong. Round 0 touched only `cli.js`. The three issues were already in trash-cli: SonarQube dates them 2021-01-01 and 2026-02-02 by blame. `/api/qualitygates/project_status` answered `{"status":"NONE","conditions":[],"periods":[]}`: the fork project had no new-code period, so `inNewCodePeriod=true` filtered nothing. Chasing those issues led Tirion to add an 8,000-line lockfile that the maintainer never asked for. Prompt 047 (`36b64cc`) made the check count only issues dated after the patient commit when SonarQube computes no gate. It is step 4 above.
-- [Attempt 3](runs/sonar-2026-12-23-attempt3/EXPORT.md): the same patient with 047 in place. Tirion's round 0 fix `7288bdf` changes only `cli.js` (7 lines). SonarQube analysed it on main at 12:37:27 UTC (analysis `f319444b`), still with no gate, and the check counted 0 issues dated after the patient commit. The 3 older issues were recorded as not counted (`sonar.json`). All five checks passed, including the Linux witness [run 51333844710](https://github.com/egbujor-emmanuel/trash-cli/actions/runs/51333844710). It was accepted in one round and pushed to draft [trash-cli #1](https://github.com/egbujor-emmanuel/trash-cli/pull/1) at 12:38 UTC. That PR was already open from 22 Dec, and this night ran before prompt 048, so the PR's description is still the older one.
+- [Attempt 3](runs/sonar-2026-12-23-attempt3/EXPORT.md): the same patient with 047 in place. Tirion's round 0 fix `7288bdf` changes only `cli.js` (7 lines). SonarQube analysed it on main at 12:37:27 UTC (analysis `f319444b`), still with no gate, and the check counted 0 issues dated after the patient commit. The 3 older issues were recorded as not counted (`sonar.json`). All five checks passed, including the Linux witness [run 51333844710](https://github.com/egbujor-emmanuel/trash-cli/actions/runs/51333844710). It was accepted in one round and pushed to draft [trash-cli #1](https://github.com/egbujor-emmanuel/trash-cli/pull/1) at 12:38 UTC. That PR was already open from 22 Dec, and this night ran before prompt 048, so it left the PR's description as it was.
+- [Attempt 4](runs/sonar-2026-12-23-attempt4/EXPORT.md): the same patient with 048 in place. Tirion's round 0 fix `b3e4e84` again changes only `cli.js`. SonarQube analysed it on main at 13:36:48 UTC (analysis `269ba6f0`): 0 issues dated after the patient commit, and the same 3 older issues not counted. All five checks passed (Linux witness [run 51345390801](https://github.com/egbujor-emmanuel/trash-cli/actions/runs/51345390801)), and the fix was accepted in one round. The Reporter pushed it to [trash-cli #1](https://github.com/egbujor-emmanuel/trash-cli/pull/1) and rewrote the description for this commit: its Tirion session, its Linux run, and the line `sonar: passed`.
 
 ## Safety
 
@@ -220,7 +221,7 @@ It is turned on per patient with a `sonar` entry in `patients.json`, and `winshi
 
 - **Tirion** (main tool): built WinShift from the prompts in `prompts/`, and is WinShift's Fixer agent at night. It uses Claude through Tirion's Claude Code provider.
 - **Claude Code**: wrote the Tirion prompts, ran the full test suite after each Tirion commit, reviewed security-sensitive code, pushed, and watched the night's log.
-  When Tirion's provider cut a session off mid-task, Claude Code checked Tirion's partial edits and committed them (prompts 033, 041 and 042). It also made a few small changes by hand, each its own commit: the front end's dependencies when Tirion's `npm install` was blocked (3e8c4bd), pinning `three` (ceb7d5d), a test timing fix (fa3c5d0), two phone layout fixes (4ef2e22, 2a3267b), the README screenshot (5990890), the board fixes after the judges' review (2e91b6c) two test expectations Tirion missed after prompt 045 (d4109e5), and the README and exports of the SonarQube nights (567788d, 7b01a13 and the commit that adds attempt 3).
+  When Tirion's provider cut a session off mid-task, Claude Code checked Tirion's partial edits and committed them (prompts 033, 041 and 042). It also made a few small changes by hand, each its own commit: the front end's dependencies when Tirion's `npm install` was blocked (3e8c4bd), pinning `three` (ceb7d5d), a test timing fix (fa3c5d0), two phone layout fixes (4ef2e22, 2a3267b), the README screenshot (5990890), the board fixes after the judges' review (2e91b6c) two test expectations Tirion missed after prompt 045 (d4109e5), and the README and exports of the SonarQube nights (567788d, 7b01a13 and the pull request that adds attempt 4).
 - **Firecrawl** (via MCP): research on the hackathon rules, SonarQube Cloud plans and APIs, and the patients' issues.
 
 ## License
