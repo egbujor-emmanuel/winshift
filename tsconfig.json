@@ -13,6 +13,6 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "bin"],
+  "include": ["src", "test", "bin", "scripts"],
   "exclude": ["test/fixtures/fake-tirion.mjs"]
 }
