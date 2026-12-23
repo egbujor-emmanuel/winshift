@@ -11,6 +11,7 @@ import { useReducedMotion } from './lib/motion';
 import { useSmoothScroll } from './lib/smooth';
 import { Morning } from './morning/Morning';
 import { NightLog } from './morning/NightLog';
+import { PhoneHeadline } from './night/NightOverlay';
 import { NightScene } from './night/NightScene';
 import { Patients } from './patients/Patients';
 import { Transport } from './transport/Transport';
@@ -32,6 +33,7 @@ export function App() {
       <ControlsProvider value={{ playback, openFile, opened }}>
         <header>
           <NightScene />
+          <PhoneHeadline />
         </header>
         <main className="mx-auto flex w-full flex-col gap-10 py-8 max-[899px]:pb-28">
           {source.problem && <p role="alert" className="mx-auto w-full max-w-[1440px] px-4 text-[15px] text-fail-on-dark min-[900px]:px-8">{source.problem}</p>}

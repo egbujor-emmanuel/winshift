@@ -32,7 +32,15 @@ test('the built page loads nothing from the network: no http:// or https:// in a
   const markup = readFileSync(INDEX_FILE, 'utf8').replaceAll(/<script\b[^>]*>[^]*?<\/script>/gi, '<script></script>').replaceAll(/<style\b[^>]*>[^]*?<\/style>/gi, '<style></style>');
   assert.doesNotMatch(markup, /\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?\/\//i);
   assert.doesNotMatch(markup, /<script[^>]*\bsrc=/i);
-  assert.doesNotMatch(markup, /<link[^>]*\bhref=/i);
+  const linked = [...markup.matchAll(/<link\b[^>]*\bhref\s*=\s*["']([^"']*)/gi)].map((found) => found[1] ?? '');
+  for (const href of linked) assert.ok(href.startsWith('data:'), `a <link> loads ${href.slice(0, 40)}: only inline data: icons are allowed`);
+});
+
+test('the page has its own icon, inline, and a description and share card', () => {
+  const markup = readFileSync(INDEX_FILE, 'utf8');
+  assert.match(markup, /<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,/);
+  assert.match(markup, /<meta name="description" content="[^"]+">/);
+  assert.match(markup, /<meta property="og:title" content="[^"]+">/);
 });
 
 test('the scene wrapper clips its contents so hidden labels cannot widen the page', () => {
@@ -46,11 +54,13 @@ test('the scene wrapper clips its contents so hidden labels cannot widen the pag
   assert.match(readFileSync(join(WEB_SRC, 'night', 'Projector.tsx'), 'utf8'), /style\.display\s*=\s*shown\s*\?\s*''\s*:\s*'none'/);
 });
 
-test('a horizontal scroller is the containing block of what it holds, so screen-reader text cannot widen the page', () => {
+test('the cluster table never scrolls sideways: on a phone each row stacks into a card, so nothing can widen the page', () => {
   const chart = readFileSync(join(WEB_SRC, 'patients', 'PatientChart.tsx'), 'utf8');
-  const scroller = /className="([^"]*\boverflow-x-auto\b[^"]*)"/.exec(chart)?.[1]?.split(/\s+/) ?? [];
-  assert.ok(scroller.includes('overflow-x-auto'), 'the cluster table has a horizontal scroller');
-  assert.ok(scroller.includes('relative'), 'the scroller is positioned, so the absolute sr-only labels inside it are clipped by it');
+  assert.doesNotMatch(chart, /overflow-x-auto|min-w-\[\d/, 'no horizontal scroller and no minimum table width');
+  assert.match(chart, /<thead className="max-\[699px\]:sr-only">/);
+  const row = readFileSync(join(WEB_SRC, 'patients', 'ClusterRow.tsx'), 'utf8');
+  for (const label of ['Evidence', 'Tests', 'Tirion', 'Inspector', 'Outcome']) assert.match(row, new RegExp(`data-label="${label}"`));
+  assert.match(row, /before:content-\[attr\(data-label\)\]/);
 });
 
 test('on a phone the crew draws no hand-off curves, so no line crosses an agent name', () => {

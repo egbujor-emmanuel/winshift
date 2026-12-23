@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { useControls } from '../data/controls';
 import { useNight } from '../data/night';
 import { formatClock } from '../data/view';
+import type { State } from '../data/view';
 
 const button = 'inline-flex items-center gap-2 rounded-[4px] border border-edge bg-wall px-3 py-1.5 text-[13px] text-paper hover:bg-edge';
 
@@ -12,9 +13,29 @@ export function nightTitle(start: number, end: number): string {
   return `Night of ${day}, ${formatClock(start)} to ${formatClock(end)} UTC`;
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** What the night did so far, in one line: "31 tests failed only on Windows. 6 draft PRs, 1 cluster left for a person, Tirion $3.14." */
+export function headlineOf(totals: State['totals']): string {
+  if (totals.failed === 0) return '';
+  const failed = `${plural(totals.windowsOnly, 'test', 'tests')} failed only on Windows.`;
+  const parts = [plural(totals.prs, 'draft PR', 'draft PRs')];
+  if (totals.needsPerson > 0) parts.push(`${plural(totals.needsPerson, 'cluster', 'clusters')} left for a person`);
+  if (totals.costMicros !== undefined) parts.push(`Tirion $${(totals.costMicros / 1e6).toFixed(2)}`);
+  return `${failed} ${parts.join(', ')}.`;
+}
+
+/** On a phone the scene has no room for the summary line, so it sits just under the scene instead. */
+export function PhoneHeadline() {
+  const { state } = useNight();
+  const headline = headlineOf(state.totals);
+  return headline ? <p className="px-4 pt-3 text-[15px] text-paper min-[600px]:hidden">{headline}</p> : null;
+}
+
 /** The name and the night top left; top right, "Live" or the replay controls. */
 export function NightOverlay() {
-  const { mode, bounds } = useNight();
+  const { mode, bounds, state } = useNight();
+  const headline = headlineOf(state.totals);
   const { playback, openFile, opened } = useControls();
   const picker = useRef<HTMLInputElement>(null);
 
@@ -23,6 +44,7 @@ export function NightOverlay() {
       <div>
         <h1 className="display text-[24px] font-semibold leading-tight">WinShift</h1>
         {bounds.end > bounds.start && <p className="text-[15px] text-slate">{nightTitle(bounds.start, bounds.end)}</p>}
+        {headline && <p className="mt-1 text-[15px] text-paper max-[599px]:hidden">{headline}</p>}
       </div>
       <div className="pointer-events-auto flex flex-col items-end gap-2">
         {mode === 'live' ? (

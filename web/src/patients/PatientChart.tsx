@@ -20,7 +20,7 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col-reverse justify-end gap-1">
       <dt className="text-[13px] text-muted">{label}</dt>
-      <dd className="display m-0 text-[40px] font-semibold leading-none">{children}</dd>
+      <dd className="display m-0 text-[26px] font-semibold leading-none tabular-nums min-[600px]:text-[40px]">{children}</dd>
     </div>
   );
 }
@@ -37,7 +37,7 @@ export function PatientChart({ patient }: { patient: Patient }) {
         <h3 id={`chart-${name}`} className="text-[24px] font-semibold">{patient.repo}</h3>
         {patient.sha && <p className="text-[15px] text-muted">at <span className="mono text-paper-ink">{patient.sha.slice(0, 7)}</span></p>}
       </header>
-      <dl className="mt-4 grid grid-cols-3 gap-4 max-w-xl">
+      <dl className="mt-4 grid grid-cols-3 gap-3 max-w-xl min-[600px]:gap-4">
         <Figure label="tests run"><CountUp value={patient.tests.total} reduced={reduced} /></Figure>
         <Figure label="failed on Windows"><CountUp value={patient.tests.failed} reduced={reduced} /></Figure>
         <Figure label="failed on Linux"><CountUp value={witnessed ? patient.witness.failsEverywhere : null} reduced={reduced} /></Figure>
@@ -52,10 +52,10 @@ export function PatientChart({ patient }: { patient: Patient }) {
         )}
       </p>
       {patient.clusters.length > 0 && (
-        <div role="region" tabIndex={0} aria-label={`Failure clusters of ${patient.repo}`} className="relative mt-4 max-w-full overflow-x-auto rounded-[2px]">
-          <table className="w-full min-w-[56rem] border-collapse text-left text-[15px]">
+        <div className="relative mt-4 max-w-full rounded-[2px]">
+          <table className="w-full border-collapse text-left text-[15px] max-[699px]:block">
             <caption className="sr-only">Failure clusters of {patient.repo}</caption>
-            <thead>
+            <thead className="max-[699px]:sr-only">
               <tr className="text-[13px] text-muted">
                 <th scope="col" className="px-3 py-1 font-normal">Cause</th>
                 <th scope="col" className="px-3 py-1 font-normal">Evidence</th>
@@ -65,7 +65,7 @@ export function PatientChart({ patient }: { patient: Patient }) {
                 <th scope="col" className="px-3 py-1 font-normal">Outcome</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-[699px]:block">
               {patient.clusters.map((cluster) => (
                 <ClusterRow key={cluster.id} cluster={cluster} />
               ))}

@@ -45,6 +45,7 @@ export function SceneCanvas({ night, lanes, intro, labels, pins, invalidateRef }
     () => markers.flatMap((marker) => (lanes.includes(marker.repo) ? [{ marker, z: laneZ(lanes.indexOf(marker.repo)) }] : [])),
     [markers, lanes],
   );
+  const workEndX = useMemo(() => (standing.length === 0 ? undefined : Math.max(...standing.map(({ marker }) => xOf(bounds, marker.t)))), [standing, bounds]);
   const hours = useMemo(() => hourTicks(bounds).map((tick) => xOf(bounds, tick.t)), [bounds]);
   const dim = gapAt(gaps, playhead) !== undefined;
 
@@ -56,7 +57,7 @@ export function SceneCanvas({ night, lanes, intro, labels, pins, invalidateRef }
         <Heartbeat key={lanes[index]} ecg={ecg} playheadX={playheadX} dim={dim} intro={intro} />
       ))}
       <Columns items={standing} bounds={bounds} playhead={playhead} intro={intro} />
-      <CameraRig playheadX={playheadX} />
+      <CameraRig playheadX={playheadX} workEndX={workEndX} />
       <Projector pins={pins} labels={labels} playheadX={playheadX} />
     </Canvas>
   );

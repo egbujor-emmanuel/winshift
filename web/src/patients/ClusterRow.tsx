@@ -8,6 +8,10 @@ import { Evidence } from './Evidence';
 import { InspectorDots } from './InspectorDots';
 
 const cell = 'border-t border-paper-edge px-3 py-2 align-top';
+/** Below 700 px each row is a card: the cells stack, each under its column's name. */
+const PHONE_CELL = 'max-[699px]:block max-[699px]:border-t-0 max-[699px]:px-0 max-[699px]:py-1 max-[699px]:text-left';
+const LABELLED = 'max-[699px]:before:block max-[699px]:before:text-[13px] max-[699px]:before:text-muted max-[699px]:before:content-[attr(data-label)]';
+const stacked = (...extra: string[]) => cn(cell, PHONE_CELL, LABELLED, ...extra);
 
 function Outcome({ cluster }: { cluster: Cluster }) {
   if (cluster.outcome === 'accepted' && cluster.pr) {
@@ -32,22 +36,22 @@ export function ClusterRow({ cluster }: { cluster: Cluster }) {
   const panel = `tests-${cluster.id}`;
   return (
     <Fragment>
-      <tr>
-        <td className={cell}>
+      <tr className="max-[699px]:grid max-[699px]:grid-cols-2 max-[699px]:gap-x-4 max-[699px]:border-t max-[699px]:border-paper-edge max-[699px]:py-2">
+        <td className={cn(cell, PHONE_CELL, 'max-[699px]:col-span-2')}>
           <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)} className="inline-flex items-center gap-1 rounded-[4px] text-left font-semibold">
             <ChevronRight size={14} aria-hidden="true" className={cn('shrink-0 transition-transform', open && 'rotate-90')} />
             {CAUSE_LABELS[cluster.cls] ?? (cluster.cls || 'Cause not named yet')}
           </button>
         </td>
-        <td className={cn(cell, 'max-w-[28rem]')}>{cluster.evidence === '' ? <span className="text-muted">Not recorded yet</span> : <Evidence text={cluster.evidence} />}</td>
-        <td className={cn(cell, 'text-right')}>{cluster.testCount}</td>
-        <td className={cell}>{tries(cluster.fixes.length)}</td>
-        <td className={cell}><InspectorDots cluster={cluster} /></td>
-        <td className={cell}><Outcome cluster={cluster} /></td>
+        <td data-label="Evidence" className={stacked('max-w-[28rem] [overflow-wrap:anywhere] max-[699px]:col-span-2')}>{cluster.evidence === '' ? <span className="text-muted">Not recorded yet</span> : <Evidence text={cluster.evidence} />}</td>
+        <td data-label="Tests" className={stacked('text-right')}>{cluster.testCount}</td>
+        <td data-label="Tirion" className={stacked()}>{tries(cluster.fixes.length)}</td>
+        <td data-label="Inspector" className={stacked()}><InspectorDots cluster={cluster} /></td>
+        <td data-label="Outcome" className={stacked()}><Outcome cluster={cluster} /></td>
       </tr>
       {open && (
-        <tr id={panel}>
-          <td colSpan={6} className="bg-paper-edge/30 px-3 py-2">
+        <tr id={panel} className="max-[699px]:block">
+          <td colSpan={6} className="bg-paper-edge/30 px-3 py-2 max-[699px]:block">
             {cluster.tests.length === 0 ? (
               <p className="text-[13px] text-muted">The test names are listed once Tirion has settled this cluster.</p>
             ) : (
