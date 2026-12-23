@@ -47,21 +47,21 @@ function print(text: string): void {
 }
 
 /**
- * Writes a folder under the temp folder the way the judge's shell spells it (`$env:TEMP\...` in PowerShell, `$TMPDIR/...` or
- * `/tmp/...` elsewhere), so the printed line pastes as it is and shows no profile path. A folder outside the temp folder is
- * returned unchanged.
+ * Writes a folder under the temp folder the way the judge's shell spells it (`$env:TEMP\...` in PowerShell, `${TMPDIR:-/tmp}/...`
+ * elsewhere, which the shell expands itself), so the printed line pastes as it is and shows no profile path. A folder outside
+ * the temp folder is returned unchanged.
  */
-export function shellPath(dir: string, tmp: string, platform: NodeJS.Platform, tmpdirVar: string | undefined): string {
+export function shellPath(dir: string, tmp: string, platform: NodeJS.Platform): string {
   const windows = platform === 'win32';
   const flavour = windows ? win32 : posix;
   const rel = flavour.relative(tmp, dir);
   if (rel === '..' || rel.startsWith(`..${flavour.sep}`) || flavour.isAbsolute(rel)) return dir;
-  const prefix = windows ? '$env:TEMP' : tmpdirVar === undefined || tmpdirVar === '' ? '/tmp' : '$TMPDIR';
+  const prefix = windows ? '$env:TEMP' : '${TMPDIR:-/tmp}';
   return rel === '' ? prefix : `${prefix}${flavour.sep}${rel}`;
 }
 
 function shown(dir: string): string {
-  return shellPath(dir, tmpdir(), process.platform, process.env.TMPDIR);
+  return shellPath(dir, tmpdir(), process.platform);
 }
 
 function say(text: string): void {
