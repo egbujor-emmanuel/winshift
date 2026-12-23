@@ -179,6 +179,40 @@ export async function waitFor(check: () => Promise<boolean> | boolean, timeoutMs
   throw new Error(`timed out waiting for ${what}`);
 }
 
+export function pidAnswers(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/** On Windows a killed process can answer `process.kill(pid, 0)` for a while: wait until it does not, before `resume`. */
+export async function waitUntilGone(child: ChildProcess): Promise<void> {
+  const pid = child.pid;
+  if (pid === undefined) return;
+  await waitFor(() => !pidAnswers(pid), 10_000, `the killed night (pid ${pid}) to be gone`);
+}
+
+/** Like `waitFor`, but fails at once, with the child's exit code, stdout and stderr, if `running` exits first. */
+export async function waitForOrExit(check: () => Promise<boolean> | boolean, running: { exited: Promise<Exit> }, timeoutMs: number, what: string): Promise<void> {
+  const state: { exit?: Exit } = {};
+  void running.exited.then((exit) => {
+    state.exit = exit;
+  });
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await check()) return;
+    if (state.exit !== undefined) {
+      const { code, signal, stdout, stderr } = state.exit;
+      throw new Error(`the child exited (code ${code}, signal ${signal}) while waiting for ${what}\nstdout:\n${stdout}\nstderr:\n${stderr}`);
+    }
+    await delay(50);
+  }
+  throw new Error(`timed out waiting for ${what}`);
+}
+
 export async function writeStop(runDir: string): Promise<void> {
   await mkdir(runDir, { recursive: true });
   await writeFile(join(runDir, 'STOP'), 'stop\n');

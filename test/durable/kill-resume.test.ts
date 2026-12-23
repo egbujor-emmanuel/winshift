@@ -8,6 +8,7 @@ import { readCheckpoint } from '../../src/durable/checkpoints.ts';
 import { toolJournalPath } from '../../src/durable/journal.ts';
 import { readJsonLines, startShiftChild, waitForEffect } from '../fixtures/child-process.ts';
 import type { ChildExit, EffectLine } from '../fixtures/child-process.ts';
+import { waitUntilGone } from '../night/world.ts';
 
 const RUN_ID = 'cluster-1';
 const START_TIMEOUT_MS = 90_000;
@@ -42,7 +43,9 @@ async function killDuringFix(root: string, env: Record<string, string> = {}): Pr
   }
   // On Windows this is TerminateProcess: no exit handlers, no flush, no cleanup.
   child.kill('SIGKILL');
-  return exited;
+  const result = await exited;
+  await waitUntilGone(child);
+  return result;
 }
 
 function parseOutcome(result: ChildExit): Record<string, unknown> {

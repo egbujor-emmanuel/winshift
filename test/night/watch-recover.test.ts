@@ -12,7 +12,7 @@ import { localDate } from '../../src/night/paths.ts';
 import { okResult } from '../fix/fake.ts';
 import type { FakeStep } from '../fix/fake.ts';
 import { readJsonLines } from '../fixtures/child-process.ts';
-import { createWorld, FIXED_JOIN, PATIENTS, startChild, stubClock, waitFor, writeStop } from './world.ts';
+import { createWorld, FIXED_JOIN, PATIENTS, startChild, stubClock, waitFor, waitForOrExit, waitUntilGone, writeStop } from './world.ts';
 import type { World } from './world.ts';
 
 type Event = Record<string, unknown> & { kind: string };
@@ -85,8 +85,9 @@ test('a night killed in the middle of the recovery pass resumes it without a rep
   await waitFor(async () => (await w.tirion.calls()).length >= 1, 120_000, 'the Fixer working on the recovered cluster');
   first.child.kill('SIGKILL');
   assert.equal((await first.exited).signal, 'SIGKILL');
+  await waitUntilGone(first.child);
   const resumed = startChild('resume', w, env);
-  await waitFor(() => count('cluster.result') >= 1, 200_000, 'the recovered cluster accepted after the resume');
+  await waitForOrExit(() => count('cluster.result') >= 1, resumed, 200_000, 'the recovered cluster accepted after the resume');
   await writeStop(join(w.work, 'runs', localDate(new Date())));
   const done = await resumed.exited;
   assert.equal(done.code, 0, `resume failed:\n${done.stderr}\n${done.stdout}`);

@@ -22,7 +22,7 @@ import { commitFile } from '../witness/repo.ts';
 import { startFakeGithub } from '../witness/server.ts';
 import type { FakeGithub } from '../witness/server.ts';
 import { buildZip } from '../witness/zip-builder.ts';
-import { followWitnessHead } from './world.ts';
+import { followWitnessHead, waitUntilGone } from './world.ts';
 
 const CHILD = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'night-child.ts');
 const LINUX = { status: 'completed', runner: 'node-test', totals: { total: 1, passed: 1, failed: 0, skipped: 0 }, failures: [] };
@@ -97,15 +97,6 @@ async function waitFor(check: () => Promise<boolean>, timeoutMs: number, what: s
   throw new Error(`timed out waiting for ${what}`);
 }
 
-function pidAnswers(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
-  }
-}
-
 type Event = Record<string, unknown> & { kind: string; seq: number };
 
 test('a night killed mid-cluster with SIGKILL resumes and finishes without repeating side effects', { timeout: 280_000 }, async () => {
@@ -123,8 +114,7 @@ test('a night killed mid-cluster with SIGKILL resumes and finishes without repea
   assert.equal(killed.signal, 'SIGKILL');
   assert.equal(existsSync(join(w.runDir, 'report.json')), false, 'a killed night writes no report');
 
-  const pid = first.child.pid;
-  if (pid !== undefined) await waitFor(async () => !pidAnswers(pid), 10_000, `the killed night (pid ${pid}) to be gone`);
+  await waitUntilGone(first.child);
 
   const resumed = await start('resume', w).exited;
   assert.equal(resumed.code, 0, `resume failed:\n${resumed.stderr}\n${resumed.stdout}`);

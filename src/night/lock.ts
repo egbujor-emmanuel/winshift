@@ -8,6 +8,8 @@ export interface LockOptions {
   /** Replaceable in tests: is this pid alive? */
   isAlive?: (pid: number) => boolean;
   now?: () => Date;
+  /** Replaceable in tests: the pause between two checks of a holder that still answers. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export interface Lock {
@@ -18,6 +20,9 @@ export interface Lock {
 }
 
 export const LOCK_FILE = 'night.lock';
+/** A holder that was just killed can answer for a short while (Windows); it gets this long to be gone before it is refused. */
+export const LOCK_GRACE_MS = 10_000;
+export const LOCK_POLL_MS = 250;
 
 export function pidIsAlive(pid: number): boolean {
   try {
@@ -54,10 +59,20 @@ async function create(file: string, pid: number, now: Date): Promise<boolean> {
   }
 }
 
+/** True when the holder still answers after the whole grace period; checks every `LOCK_POLL_MS`. */
+async function staysAlive(holder: number, alive: (pid: number) => boolean, sleep: (ms: number) => Promise<void>): Promise<boolean> {
+  for (let waited = 0; ; waited += LOCK_POLL_MS) {
+    if (!alive(holder)) return false;
+    if (waited >= LOCK_GRACE_MS) return true;
+    await sleep(LOCK_POLL_MS);
+  }
+}
+
 /** Take the lock, or throw a message that names the live holder. */
 export async function acquireLock(stateDir: string, options: LockOptions = {}): Promise<Lock> {
   const pid = options.pid ?? process.pid;
   const alive = options.isAlive ?? pidIsAlive;
+  const sleep = options.sleep ?? ((ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms)));
   const file = join(stateDir, LOCK_FILE);
   await mkdir(stateDir, { recursive: true });
   let tookOverFrom: number | undefined;
@@ -69,7 +84,7 @@ export async function acquireLock(stateDir: string, options: LockOptions = {}): 
       return { file, release, ...(tookOverFrom === undefined ? {} : { tookOverFrom }) };
     }
     const holder = await readHolder(file);
-    if (typeof holder === 'number' && holder !== pid && alive(holder)) {
+    if (typeof holder === 'number' && holder !== pid && (await staysAlive(holder, alive, sleep))) {
       throw new Error(`another night is running (pid ${holder}, lock ${file})`);
     }
     if (typeof holder === 'number') tookOverFrom = holder;

@@ -13,7 +13,7 @@ import { okResult } from '../fix/fake.ts';
 import type { FakeStep } from '../fix/fake.ts';
 import { readJsonLines } from '../fixtures/child-process.ts';
 import { commitFile } from '../witness/repo.ts';
-import { createWorld, FIXED_JOIN, startChild, waitFor, writeStop } from './world.ts';
+import { createWorld, FIXED_JOIN, startChild, waitFor, waitForOrExit, waitUntilGone, writeStop } from './world.ts';
 import type { World } from './world.ts';
 
 type Event = Record<string, unknown> & { kind: string };
@@ -50,8 +50,9 @@ test('a night killed in the middle of a watch round resumes it without a second 
   assert.equal(w.fake.state.comments.length, 1, 'the comment came before the Fixer run');
   first.child.kill('SIGKILL');
   assert.equal((await first.exited).signal, 'SIGKILL');
+  await waitUntilGone(first.child);
   const resumed = startChild('resume', w, env);
-  await waitFor(() => count('cluster.result') >= 2, 300_000, 'the new cluster accepted after the resume');
+  await waitForOrExit(() => count('cluster.result') >= 2, resumed, 300_000, 'the new cluster accepted after the resume');
   await writeStop(join(w.work, 'runs', localDate(new Date())));
   const done = await resumed.exited;
   assert.equal(done.code, 0, `resume failed:\n${done.stderr}\n${done.stdout}`);
