@@ -7,9 +7,12 @@
     "target": "esnext",
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
+    "allowJs": true,
+    "checkJs": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "bin"]
+  "include": ["src", "test", "bin"],
+  "exclude": ["test/fixtures/fake-tirion.mjs"]
 }

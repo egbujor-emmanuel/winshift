@@ -5,10 +5,13 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { assertDate } from '../night/paths.ts';
 import { createLeakDetector, createRedactor } from '../util/redact.ts';
 import type { Redactor, RedactorOptions } from '../util/redact.ts';
+import { writeStaticView } from '../view/static.ts';
 import { copyRedacted, listFiles } from './copy.ts';
 import { MANIFEST_NAME, sha256File, writeManifest } from './manifest.ts';
 import type { ManifestEntry } from './manifest.ts';
 import { verifyClean } from './verify.ts';
+
+const VIEW_FILE = 'view.html';
 
 export interface ExportOptions {
   workDir: string;
@@ -58,12 +61,22 @@ async function copyAll(source: string, out: string, redactor: Redactor): Promise
   return files;
 }
 
+/** A file the export generates (the board page) has no original: its hash is listed on both sides. */
 async function manifestEntries(source: string, out: string, files: readonly string[]): Promise<ManifestEntry[]> {
   const entries: ManifestEntry[] = [];
   for (const file of files) {
-    entries.push({ file, originalSha256: await sha256File(join(source, file)), exportedSha256: await sha256File(join(out, file)) });
+    const exportedSha256 = await sha256File(join(out, file));
+    const originalSha256 = existsSync(join(source, file)) ? await sha256File(join(source, file)) : exportedSha256;
+    entries.push({ file, originalSha256, exportedSha256 });
   }
   return entries;
+}
+
+/** Write `view.html`, the replayable board of the exported events, and add it to the file list when the run has events to show. */
+async function addView(out: string, files: readonly string[]): Promise<string[]> {
+  if (!files.includes('events.jsonl')) return [...files];
+  const count = await writeStaticView(join(out, 'events.jsonl'), join(out, VIEW_FILE));
+  return count === 0 || files.includes(VIEW_FILE) ? [...files] : [...files, VIEW_FILE];
 }
 
 export async function exportRun(options: ExportOptions): Promise<ExportResult> {
@@ -76,7 +89,7 @@ export async function exportRun(options: ExportOptions): Promise<ExportResult> {
   const scanner = { leaks: createLeakDetector(options.redaction), redact: createRedactor(options.redaction) };
   await mkdir(out, { recursive: true });
   try {
-    const files = await copyAll(source, out, redactor);
+    const files = await addView(out, await copyAll(source, out, redactor));
     await verifyClean(out, files, scanner);
     await writeManifest(out, options.date, await manifestEntries(source, out, files));
     return { out, files: files.length };

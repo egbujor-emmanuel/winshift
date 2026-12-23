@@ -1,0 +1,4 @@
+{
+  "exclude": ["test/**", "src/view/dist/**", "web/**", "coverage/**"],
+  "all": false
+}

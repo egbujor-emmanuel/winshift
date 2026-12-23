@@ -24,6 +24,18 @@ npm test                                        # about 660 tests on node:test
 node bin/winshift.ts --help
 ```
 
+### Watch the night
+
+```powershell
+node bin/winshift.ts view                       # while a night runs: the live board at http://127.0.0.1:4646/
+node bin/winshift.ts view --open                # the same, and open the browser (Windows)
+node bin/winshift.ts view --static view.html    # one file that replays a finished night, no server needed
+```
+
+Replay the real night in your browser: <https://egbujor-emmanuel.github.io/winshift/runs/night-2026-12-22/view.html>
+
+![The night ward board](docs/view.png)
+
 ### The pull-the-plug test (about 50 seconds)
 
 ```powershell

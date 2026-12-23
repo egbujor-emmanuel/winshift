@@ -32,13 +32,21 @@ function describe(summary: NightSummary): string {
   return `night ${summary.date} done\n${lines.join('\n')}\nreport: ${summary.reportFile}\n`;
 }
 
+const WATCH_LINE = 'Watch the night: winshift view\n';
+
+function announce(text: string): void {
+  process.stdout.write(text);
+}
+
 function failure(command: string, error: unknown): CliResult {
   return { code: 2, stdout: '', stderr: `winshift ${command}: ${error instanceof Error ? error.message : String(error)}\n` };
 }
 
-export async function nightCommand(args: readonly string[], deps?: Partial<NightDeps>): Promise<CliResult> {
+/** `say` prints the line that points at `winshift view`; it is printed at the start because a night runs for hours. */
+export async function nightCommand(args: readonly string[], deps?: Partial<NightDeps>, say: (text: string) => void = announce): Promise<CliResult> {
   const parsed = parseNightArgs(args);
   if (typeof parsed === 'string') return failure('night', parsed);
+  say(WATCH_LINE);
   try {
     const patients = await loadPatients(resolve(deps?.workDir ?? process.cwd(), parsed.patients));
     const summary = await startNight({ workDir: process.cwd(), ...deps }, parsed.hours, patients);
@@ -48,8 +56,9 @@ export async function nightCommand(args: readonly string[], deps?: Partial<Night
   }
 }
 
-export async function resumeCommand(args: readonly string[], deps?: Partial<NightDeps>): Promise<CliResult> {
+export async function resumeCommand(args: readonly string[], deps?: Partial<NightDeps>, say: (text: string) => void = announce): Promise<CliResult> {
   if (args.length > 0) return failure('resume', `unexpected argument ${JSON.stringify(args[0])}`);
+  say(WATCH_LINE);
   try {
     return { code: 0, stdout: describe(await resumeNight({ workDir: process.cwd(), ...deps })), stderr: '' };
   } catch (error) {

@@ -79,7 +79,8 @@ describe('runFixer', () => {
       { write: { 'partial.txt': 'half\n' }, stderr: 'error: provider stream failed', result: failResult('s-9'), exit: 1 },
       { write: { 'src.txt': 'ok\n' }, result: okResult('s-10') },
     ]);
-    const result = await runFixer(input);
+    const backoff: Backoff = { ...stubClock(0, 6 * 60 * MINUTE).backoff, waitsMs: [1, 1, 1, 1] };
+    const result = await runFixer({ ...input, backoff });
     assert.equal(result.status, 'patched', JSON.stringify(result));
     assert.equal(result.costMicros, 2000);
     const calls = await fake.calls();

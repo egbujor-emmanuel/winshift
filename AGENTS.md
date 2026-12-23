@@ -7,6 +7,7 @@ Read `PRD.md` first. It is the source of truth.
 - Omega packages: `@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`. **Never install anything from the `@omega` npm scope.** The Omega repository's examples import `@omega/core`; when you copy from them, import from `@future-agi/omega-core` instead.
 - Omega reference (local clone): `../vendor/omega`, especially `examples/cookbook/39-crash-safe-workflow`, `41-nightly-scheduled-agent`, `45-triage-handoff-desk`, `46-planner-solver-verifier-team`, `52-supervise-cli-subagents`, and `docs/public-docs/components/runtime-and-context-options.md` (tool journal). Check an API there before you use it.
 - Tests: `node --test`. Coverage: `c8` writing `coverage/lcov.info`.
+- Exception: the `winshift view` front end lives in `web/` and is built with Vite into `src/view/dist/index.html`, which is committed; the CLI itself has no build step.
 
 ## Rules
 - Small modules, one job each, under 300 lines. Functions under 50 lines.
