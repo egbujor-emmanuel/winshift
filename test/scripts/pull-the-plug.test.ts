@@ -1,18 +1,18 @@
 /** Runs the committed demo script once, with no holds, and checks its exit code, counts line and redaction. */
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { readdir, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, test } from 'node:test';
+import { test } from 'node:test';
 import { redactProfile } from '../../src/util/redact.ts';
 
 const SCRIPT = join(import.meta.dirname, '..', '..', 'scripts', 'pull-the-plug.ts');
-const cleanups: Array<() => Promise<void>> = [];
+const WORLD_PREFIX = 'winshift-plug-';
 
-after(async () => {
-  for (const cleanup of cleanups.reverse()) await cleanup();
-});
+async function worlds(): Promise<Set<string>> {
+  return new Set((await readdir(tmpdir())).filter((name) => name.startsWith(WORLD_PREFIX)));
+}
 
 interface Run {
   code: number | null;
@@ -20,7 +20,19 @@ interface Run {
   stderr: string;
 }
 
-function runScript(args: string[], onStdout?: (chunk: string) => void): Promise<Run> {
+/** Runs the script, then removes the world folders it made in the temp folder. */
+async function runScript(args: string[], onStdout?: (chunk: string) => void): Promise<Run> {
+  const before = await worlds();
+  try {
+    return await spawnScript(args, onStdout);
+  } finally {
+    for (const name of await worlds()) {
+      if (!before.has(name)) await rm(join(tmpdir(), name), { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+    }
+  }
+}
+
+function spawnScript(args: string[], onStdout?: (chunk: string) => void): Promise<Run> {
   return new Promise((done) => {
     const child = execFile(process.execPath, [SCRIPT, ...args], { windowsHide: true, maxBuffer: 10 * 1024 * 1024 }, (error, stdout, stderr) => {
       const failure = error as (Error & { code?: number | string }) | null;
@@ -31,10 +43,7 @@ function runScript(args: string[], onStdout?: (chunk: string) => void): Promise<
 }
 
 test('the pull-the-plug script kills a night, resumes it and reports the counts', { timeout: 280_000 }, async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'winshift-plug-test-'));
-  const root = join(parent, 'world');
-  cleanups.push(() => rm(parent, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }));
-  const run = await runScript(['--root', root, '--hold-before-kill', '0', '--hold-before-resume', '0']);
+  const run = await runScript(['--hold-before-kill', '0', '--hold-before-resume', '0']);
   const text = `${run.stdout}\n${run.stderr}`;
   assert.equal(run.code, 0, text);
   assert.match(run.stdout, /forks created: 1 {3}witness pushes: 2 {3}Tirion sessions: 2 \(killed, then redone\) {3}draft PRs: 1/);
@@ -50,11 +59,8 @@ test('the pull-the-plug script kills a night, resumes it and reports the counts'
 });
 
 test('the pull-the-plug script waits for an outside kill with --wait-for-kill', { timeout: 280_000 }, async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'winshift-plug-test-'));
-  const root = join(parent, 'world');
-  cleanups.push(() => rm(parent, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }));
   let killed = false;
-  const run = await runScript(['--root', root, '--hold-before-resume', '0', '--wait-for-kill'], (chunk) => {
+  const run = await runScript(['--hold-before-resume', '0', '--wait-for-kill'], (chunk) => {
     const pid = /(?:Stop-Process -Id|kill -9) (\d+)/.exec(chunk)?.[1];
     if (pid !== undefined && !killed) {
       killed = true;
@@ -74,4 +80,7 @@ test('the pull-the-plug script rejects a hold outside 0 to 60 seconds', { timeou
     assert.equal(run.code, 2, `${args.join(' ')}: ${run.stdout}${run.stderr}`);
     assert.match(run.stdout, /must be a number of seconds from 0 to 60/);
   }
+  const root = await runScript(['--root', 'x']);
+  assert.equal(root.code, 2, `${root.stdout}${root.stderr}`);
+  assert.match(root.stdout, /^error: /m);
 });

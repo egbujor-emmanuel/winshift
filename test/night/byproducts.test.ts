@@ -38,6 +38,15 @@ describe('info/exclude entries', () => {
     for (const path of ['a b/[x].txt', 'w*?\\v', '#note', '!bang', 'end  ', 'plain/file.js']) assert.equal(literalOf(excludeEntry(path)), path);
   });
 
+  test('escape only the trailing spaces, and a long run of spaces is answered at once', () => {
+    const spaces = ' '.repeat(50_000);
+    const started = Date.now();
+    assert.equal(excludeEntry(`${spaces}x`), `/${spaces}x`);
+    assert.equal(excludeEntry(`x${spaces}`), `/x${'\\ '.repeat(50_000)}`);
+    assert.equal(excludeEntry('tab\t '), '/tab\t\\ ');
+    assert.ok(Date.now() - started < 2000, 'no super-linear backtracking');
+  });
+
   test('literalOf skips comments, wildcards, directories and unanchored lines', () => {
     for (const line of ['', '# comment', 'node_modules', '/dir/', '/a*b', '/a?b', '/a[b]', '/', '/trailing\\']) assert.equal(literalOf(line), undefined, JSON.stringify(line));
   });

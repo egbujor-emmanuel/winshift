@@ -1,13 +1,13 @@
-// The pull-the-plug demo: `npm run demo:plug -- [--hold-before-kill <s>] [--hold-before-resume <s>] [--wait-for-kill] [--root <dir>]`.
+// The pull-the-plug demo: `npm run demo:plug -- [--hold-before-kill <s>] [--hold-before-resume <s>] [--wait-for-kill]`.
 // This script builds a tiny world (a local patient repository, a local bare "fork", the fake GitHub server and the fake
 // Tirion from the tests), starts a real `night` child process, kills it with SIGKILL while Tirion works, starts a real
 // `resume` child process and counts what happened. It narrates what the script itself does; it never pretends to be a shell.
 import { execFile } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { LOCK_GRACE_MS } from '../src/night/lock.ts';
@@ -32,7 +32,6 @@ interface Options {
   holdBeforeKill: number;
   holdBeforeResume: number;
   waitForKill: boolean;
-  root: string;
 }
 
 interface Exit {
@@ -68,15 +67,12 @@ function parseOptions(argv: string[]): Options {
       'hold-before-kill': { type: 'string' },
       'hold-before-resume': { type: 'string' },
       'wait-for-kill': { type: 'boolean' },
-      root: { type: 'string' },
     },
   });
-  if (values.root !== undefined && values.root.trim() === '') throw new Error('--root needs a folder');
   return {
     holdBeforeKill: seconds('--hold-before-kill', values['hold-before-kill'], 0),
     holdBeforeResume: seconds('--hold-before-resume', values['hold-before-resume'], 1.5),
     waitForKill: values['wait-for-kill'] === true,
-    root: resolve(values.root ?? join(tmpdir(), `winshift-plug-${Date.now()}`)),
   };
 }
 
@@ -95,9 +91,8 @@ async function patientRepo(root: string): Promise<{ upstream: string; fork: stri
   return { upstream, fork };
 }
 
-async function setup(root: string) {
-  if (existsSync(root) && readdirSync(root).length > 0) throw new Error(`--root ${root} is not empty: pick a new folder`);
-  await mkdir(root, { recursive: true });
+async function setup() {
+  const root = await mkdtemp(join(tmpdir(), 'winshift-plug-'));
   const { upstream, fork } = await patientRepo(root);
   const work = join(root, 'work');
   await mkdir(work);
@@ -112,10 +107,10 @@ async function setup(root: string) {
   await mkdir(runDir, { recursive: true });
   const stop = async (): Promise<void> => {
     stopFollow();
-    fake.server.close();
+    await fake.server.close();
     await tirion.cleanup();
   };
-  return { work, config, fake, tirion, fork, runDir, stop };
+  return { root, work, config, fake, tirion, fork, runDir, stop };
 }
 
 type World = Awaited<ReturnType<typeof setup>>;
@@ -255,11 +250,11 @@ async function pullThePlug(w: World, options: Options, tail: () => void): Promis
 
 async function main(): Promise<number> {
   const options = parseOptions(process.argv.slice(2));
-  const w = await setup(options.root);
+  const w = await setup();
   try {
     print(`Watch it: winshift view --run ${w.runDir}`);
     const code = await pullThePlug(w, options, logTailer(w.runDir));
-    print(`The world stays in ${options.root} (events.jsonl and the report are in ${w.runDir}).`);
+    print(`The world stays in ${w.root} (events.jsonl and the report are in ${w.runDir}).`);
     return code;
   } finally {
     await w.stop();

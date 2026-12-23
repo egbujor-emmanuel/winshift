@@ -129,6 +129,15 @@ describe('rule 5: raised timeouts', () => {
     assert.deepEqual(raisedTimeouts(patch('a.test.js', [], ['jest.setTimeout(1);'])).map((r) => r.key), ['jest.setTimeout']);
   });
 
+  test('a long run of blanks around the last argument is answered at once, and as before', () => {
+    const blanks = ' '.repeat(50_000);
+    const started = Date.now();
+    assert.deepEqual(raisedTimeouts(patch('a.test.js', [], [`it('a', 5)${blanks}x`])), []);
+    assert.deepEqual(raisedTimeouts(patch('a.test.js', [], [`it('a', 5${blanks}x`])), []);
+    assert.deepEqual(raisedTimeouts(patch('a.test.js', [], [`it('a', 5);${blanks}`])).map((r) => r.ms), [5]);
+    assert.ok(Date.now() - started < 2000, 'no super-linear backtracking');
+  });
+
   test('parseTimeout reads numbers, separators, units and quotes', () => {
     assert.equal(parseTimeout(' 30000)'), 30000);
     assert.equal(parseTimeout('30_000,'), 30000);

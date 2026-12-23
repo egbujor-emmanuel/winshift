@@ -14,9 +14,15 @@ export async function excludeFile(repoDir: string): Promise<string> {
 export function excludeEntry(path: string): string {
   const escaped = path
     .replace(/[\\*?[]/g, '\\$&')
-    .replace(/^[#!]/, '\\$&')
-    .replace(/ +$/, (spaces) => '\\ '.repeat(spaces.length));
-  return `/${escaped}`;
+    .replace(/^[#!]/, '\\$&');
+  return `/${escapeTrailingSpaces(escaped)}`;
+}
+
+/** Escapes each trailing ASCII space (not tabs or other blanks), without a regular expression. */
+function escapeTrailingSpaces(text: string): string {
+  let end = text.length;
+  while (end > 0 && text.charCodeAt(end - 1) === 0x20) end -= 1;
+  return `${text.slice(0, end)}${'\\ '.repeat(text.length - end)}`;
 }
 
 /** The literal path an anchored entry names, or `undefined` for a comment, a wildcard, a directory or an unanchored line. */

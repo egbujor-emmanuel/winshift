@@ -40,7 +40,8 @@ const CALL = /(?<!AbortSignal)\.timeout\(\s*/g;
 const OPTION = /\btimeout['"]?\s*:\s*/g;
 const FLAGS = /--(testTimeout|test-timeout|timeout)(?:=|\s+)\s*/g;
 const TEST_CALL = /\b(?:test|it|describe|suite)(?:\.\w+)*\(/;
-const LAST_ARGUMENT = /,\s*(\d[\d_]*)\s*\)\s*;?\s*$/;
+/** Matched against the line with its end trimmed, so no quantifier after the `)` overlaps the trailing blanks. */
+const LAST_ARGUMENT = /,\s*(\d[\d_]*)\s*\)\s*;?$/;
 const BARE_OPTION = /^\s*['"]?timeout['"]?\s*:/;
 
 /** The value after a key, in milliseconds: `NaN` when it is not a plain number, `Infinity` for 0 (no limit). */
@@ -65,7 +66,7 @@ function optionFacts(path: string, text: string): Fact[] {
   const call = TEST_CALL.test(text);
   if (!isTimeoutConfig(path) && !call && !(isTestFile(path) && BARE_OPTION.test(text))) return [];
   const facts = matches(text, OPTION, () => 'timeout');
-  const last = call ? LAST_ARGUMENT.exec(text) : null;
+  const last = call ? LAST_ARGUMENT.exec(text.trimEnd()) : null;
   return last === null ? facts : [...facts, { key: 'timeout', ms: parseTimeout(last[1] ?? ''), text }];
 }
 
