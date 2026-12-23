@@ -14,7 +14,8 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\"",
     "coverage": "c8 --reporter=lcov --reporter=text node --test \"test/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:view": "npm --prefix web run build"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.9.0"

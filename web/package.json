@@ -1,0 +1,12 @@
+{
+  "name": "winshift-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The night board: the front end of `winshift view`, built into one html file",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "typecheck": "tsc --noEmit -p ."
+  }
+}

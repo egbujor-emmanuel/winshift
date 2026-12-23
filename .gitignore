@@ -4,3 +4,5 @@ coverage/
 *.log
 !runs/**/*.log
 .reference/
+web/node_modules/
+web/dist/
