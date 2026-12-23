@@ -32,7 +32,7 @@ export function PatientChart({ patient }: { patient: Patient }) {
   const run = runUrl(forks.get(patient.repo), patient.witness.runId);
   const name = patient.repo.split('/')[1] ?? patient.repo;
   return (
-    <article className="sheet p-4 min-[900px]:p-6" aria-labelledby={`chart-${name}`}>
+    <article className="sheet min-w-0 p-4 min-[900px]:p-6" aria-labelledby={`chart-${name}`}>
       <header className="flex flex-wrap items-baseline gap-x-3">
         <h3 id={`chart-${name}`} className="text-[24px] font-semibold">{patient.repo}</h3>
         {patient.sha && <p className="text-[15px] text-muted">at <span className="mono text-paper-ink">{patient.sha.slice(0, 7)}</span></p>}
@@ -52,7 +52,7 @@ export function PatientChart({ patient }: { patient: Patient }) {
         )}
       </p>
       {patient.clusters.length > 0 && (
-        <div className="mt-4 overflow-x-auto">
+        <div role="region" tabIndex={0} aria-label={`Failure clusters of ${patient.repo}`} className="mt-4 max-w-full overflow-x-auto rounded-[2px]">
           <table className="w-full min-w-[56rem] border-collapse text-left text-[15px]">
             <caption className="sr-only">Failure clusters of {patient.repo}</caption>
             <thead>

@@ -10,7 +10,7 @@ export function Patients() {
       {state.patients.length === 0 ? (
         <p className="text-[15px] text-slate">No patient has been admitted at this point in the night.</p>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           {state.patients.map((patient) => (
             <PatientChart key={patient.repo} patient={patient} />
           ))}

@@ -4,7 +4,7 @@ import { AGENTS } from '../data/view';
 import type { AgentName } from '../data/view';
 import { useElementWidth, useNarrow } from '../lib/size';
 import { AgentEvents } from './AgentEvents';
-import { AgentRow, NAME_WIDTH, ROW_HEIGHT, STACKED_ROW_HEIGHT } from './AgentRow';
+import { AgentRow, NAME_WIDTH, ROW_HEIGHT, STACKED_ROW_HEIGHT, STACKED_TRACK_Y } from './AgentRow';
 import { Connectors } from './Connectors';
 
 /** The seven agents, one row each, on the night's time axis. One playhead fills every bar. */
@@ -15,7 +15,7 @@ export function CrewLanes() {
   const [listRef, width] = useElementWidth<HTMLOListElement>();
   const rowHeight = narrow ? STACKED_ROW_HEIGHT : ROW_HEIGHT;
   const trackLeft = narrow ? 0 : NAME_WIDTH;
-  const rowY = (index: number) => index * rowHeight + (narrow ? STACKED_ROW_HEIGHT - 21 : rowHeight / 2);
+  const rowY = (index: number) => index * rowHeight + (narrow ? STACKED_TRACK_Y : rowHeight / 2);
 
   return (
     <section aria-labelledby="crew-heading" className="mx-auto w-full max-w-[1440px] px-4 min-[900px]:px-8">

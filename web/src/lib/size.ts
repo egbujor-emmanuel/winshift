@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
-/** True under 900px wide, where the page is one column. */
-export function useNarrow(): boolean {
-  const query = '(max-width: 899px)';
-  const [narrow, setNarrow] = useState(() => window.matchMedia(query).matches);
+/** True while the viewport is narrower than `px` wide. */
+export function useBelow(px: number): boolean {
+  const query = `(max-width: ${px - 1}px)`;
+  const [below, setBelow] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const list = window.matchMedia(query);
-    const onChange = () => setNarrow(list.matches);
+    const onChange = () => setBelow(list.matches);
+    onChange();
     list.addEventListener('change', onChange);
     return () => list.removeEventListener('change', onChange);
-  }, []);
-  return narrow;
+  }, [query]);
+  return below;
 }
+
+/** True under 900px wide, where the page is one column. */
+export const useNarrow = (): boolean => useBelow(900);
 
 /** The width of an element, kept up to date. */
 export function useElementWidth<T extends HTMLElement | SVGElement>(): [RefObject<T | null>, number] {

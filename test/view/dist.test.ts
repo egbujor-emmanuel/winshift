@@ -24,6 +24,10 @@ test('the built page handles an embedded night and follows a live one', () => {
   assert.match(html, /EventSource\(\s*["'`]\/events["'`]\s*\)/);
 });
 
+test('the built page carries no three.js deprecation text', () => {
+  assert.doesNotMatch(readFileSync(INDEX_FILE, 'utf8'), /This module has been deprecated/);
+});
+
 test('the built page loads nothing from the network: no http:// or https:// in any src or href', () => {
   const markup = readFileSync(INDEX_FILE, 'utf8').replaceAll(/<script\b[^>]*>[^]*?<\/script>/gi, '<script></script>').replaceAll(/<style\b[^>]*>[^]*?<\/style>/gi, '<style></style>');
   assert.doesNotMatch(markup, /\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?\/\//i);

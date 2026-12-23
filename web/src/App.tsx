@@ -33,7 +33,7 @@ export function App() {
         <header>
           <NightScene />
         </header>
-        <main className="mx-auto flex w-full flex-col gap-10 py-8">
+        <main className="mx-auto flex w-full flex-col gap-10 py-8 max-[899px]:pb-28">
           {source.problem && <p role="alert" className="mx-auto w-full max-w-[1440px] px-4 text-[15px] text-fail-on-dark min-[900px]:px-8">{source.problem}</p>}
           {source.events.length === 0 && !source.problem && (
             <p className="mx-auto w-full max-w-[1440px] px-4 text-[15px] text-slate min-[900px]:px-8">

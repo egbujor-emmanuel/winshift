@@ -2,9 +2,12 @@ import { useRef } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { Bounds } from '../data/playback';
 import { formatClock } from '../data/view';
+import { cn } from '../lib/cn';
+import { useBelow } from '../lib/size';
 import { hourTicks } from '../night/sceneMath';
 
 interface Props {
+  className?: string;
   bounds: Bounds;
   playhead: number;
   onSeek(t: number): void;
@@ -12,10 +15,21 @@ interface Props {
 
 const STEP_MS = 60_000;
 const BIG_STEP_MS = 10 * 60_000;
+const PHONE_LABELS = 4;
+
+/** On a phone: the first tick, the last, and two evenly spaced between; fewer if the night has fewer. */
+export function phoneTicks<T>(ticks: readonly T[]): T[] {
+  if (ticks.length <= PHONE_LABELS) return [...ticks];
+  const last = ticks.length - 1;
+  return Array.from({ length: PHONE_LABELS }, (_, i) => ticks[Math.round((i * last) / (PHONE_LABELS - 1))]);
+}
 
 /** The rail across the whole night: hour ticks, a dawn knob, and a keyboard slider (arrows, Page keys, Home, End). */
-export function ScrubRail({ bounds, playhead, onSeek }: Props) {
+export function ScrubRail({ className, bounds, playhead, onSeek }: Props) {
   const rail = useRef<HTMLDivElement>(null);
+  const phone = useBelow(600);
+  const all = hourTicks(bounds);
+  const ticks = phone ? phoneTicks(all) : all;
   const length = Math.max(1, bounds.end - bounds.start);
   const share = (t: number) => Math.min(1, Math.max(0, (t - bounds.start) / length));
 
@@ -38,7 +52,7 @@ export function ScrubRail({ bounds, playhead, onSeek }: Props) {
   };
 
   return (
-    <div className="relative h-10 min-w-0 flex-1 select-none">
+    <div className={cn('relative h-10 min-w-0 flex-1 select-none', className)}>
       <div
         ref={rail}
         role="slider"
@@ -58,8 +72,8 @@ export function ScrubRail({ bounds, playhead, onSeek }: Props) {
         <div className="absolute top-[5px] size-3.5 -translate-x-1/2 rounded-full border-2 border-ink bg-dawn" style={{ left: `${share(playhead) * 100}%` }} />
       </div>
       <div className="pointer-events-none absolute inset-x-0 top-6" aria-hidden="true">
-        {hourTicks(bounds).map((tick, index, all) => (
-          <span key={tick.t} className="absolute top-0 text-[13px] leading-4 text-slate max-[899px]:even:hidden" style={{ left: `${share(tick.t) * 100}%`, transform: index === 0 ? undefined : index === all.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)' }}>
+        {ticks.map((tick, index) => (
+          <span key={tick.t} className={cn('absolute top-0 text-[13px] leading-4 text-slate', !phone && 'max-[899px]:even:hidden')} style={{ left: `${share(tick.t) * 100}%`, transform: index === 0 ? undefined : index === ticks.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)' }}>
             {tick.label}
           </span>
         ))}
