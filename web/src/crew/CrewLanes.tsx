@@ -36,7 +36,8 @@ export function CrewLanes() {
               />
             ))}
           </ol>
-          {width > 0 && (
+          {/* Stacked on a phone, a curve between two tracks would cross the names in between: hand-offs are drawn only side by side. */}
+          {width > 0 && !narrow && (
             <div className="pointer-events-none absolute top-0" style={{ left: trackLeft, width: width - trackLeft }}>
               <Connectors spans={spans} links={links} order={AGENTS} bounds={bounds} playhead={playhead} width={width - trackLeft} rowY={rowY} height={rowHeight * AGENTS.length} />
             </div>

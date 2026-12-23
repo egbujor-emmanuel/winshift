@@ -53,6 +53,11 @@ test('a horizontal scroller is the containing block of what it holds, so screen-
   assert.ok(scroller.includes('relative'), 'the scroller is positioned, so the absolute sr-only labels inside it are clipped by it');
 });
 
+test('on a phone the crew draws no hand-off curves, so no line crosses an agent name', () => {
+  const lanes = readFileSync(join(WEB_SRC, 'crew', 'CrewLanes.tsx'), 'utf8');
+  assert.match(lanes, /width > 0 && !narrow && \(\s*<div[^>]*>\s*<Connectors\b/);
+});
+
 test('no component sets inner HTML from event text', () => {
   const files = sourceFiles(WEB_SRC);
   assert.ok(files.length > 0, 'web/src has source files');
