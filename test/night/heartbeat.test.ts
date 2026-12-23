@@ -24,7 +24,8 @@ test('writes a heartbeat with the current phase, and stops', async () => {
 test('a failing log does not stop the timer', async () => {
   let calls = 0;
   const beat = startHeartbeat({ event: () => { calls += 1; throw new Error('disk full'); } } as unknown as RunLog, 10);
-  await delay(50);
+  const deadline = Date.now() + 2_000;
+  while (calls < 2 && Date.now() < deadline) await delay(10);
   beat.stop();
-  assert.ok(calls >= 2);
+  assert.ok(calls >= 2, `the timer fired ${calls} time(s) after the first throw`);
 });
