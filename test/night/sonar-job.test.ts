@@ -10,8 +10,8 @@ const SONAR = { organization: 'egbujor-emmanuel', projectKey: 'egbujor-emmanuel_
 const ctx = (sonar?: typeof SONAR): PatientCtx => ({ patient: { upstream: 'sindresorhus/trash-cli', ...(sonar === undefined ? {} : { sonar }) } }) as unknown as PatientCtx;
 
 test('only the witness of a fix head of a patient with a SonarQube project gets the sonar job', () => {
-  assert.deepEqual(sonarJobFor(ctx(SONAR), HEAD, { clusterId: 'c-0123456789ab', baseSha: BASE }), { ...SONAR, branch: 'winshift/c-0123456789ab', baseRevision: BASE, revision: HEAD });
+  assert.deepEqual(sonarJobFor(ctx(SONAR), HEAD, { clusterId: 'c-0123456789ab', baseSha: BASE }), { ...SONAR, baseRevision: BASE, revision: HEAD });
   assert.equal(sonarJobFor(ctx(SONAR), BASE, undefined), undefined, 'the patient commit itself has none');
   assert.equal(sonarJobFor(ctx(), HEAD, { clusterId: 'c-0123456789ab', baseSha: BASE }), undefined, 'a patient without a project has none');
-  assert.throws(() => sonarJobFor(ctx(SONAR), HEAD, { clusterId: 'bad id', baseSha: BASE }), /invalid cluster id/);
+  assert.deepEqual(Object.keys(sonarJobFor(ctx(SONAR), HEAD, { clusterId: 'bad id', baseSha: BASE }) ?? {}).sort(), ['baseRevision', 'organization', 'projectKey', 'revision'], 'no value derived from the cluster id reaches the workflow');
 });

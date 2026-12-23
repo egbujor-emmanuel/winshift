@@ -198,10 +198,10 @@ describe('inspect', () => {
     assert.deepEqual(targets, [{ clusterId: CLUSTER.id, baseSha: p.input.sha }]);
     assert.deepEqual(result.checks.map((c) => c.name), ['cluster-tests', 'full-suite', 'anti-cheat', 'linux-witness', 'sonar']);
     assert.equal(check(result, 'sonar').status, 'passed');
-    assert.match(check(result, 'sonar').detail, /^quality gate OK on winshift\/c-0123456789ab, 0 new issues$/);
+    assert.equal(check(result, 'sonar').detail, `quality gate OK on main at ${head.slice(0, 7)}, 0 new issues`);
     assert.equal(result.sonar.status, 'passed');
     assert.ok((await stat(check(result, 'sonar').evidence[0] as string)).isFile());
-    assert.deepEqual(client.calls[0], `analysis o_k winshift/${CLUSTER.id} ${head}`, 'the analysis of the fix head is awaited');
+    assert.deepEqual(client.calls[0], `analysis o_k ${head}`, 'the analysis of the fix head on the main branch is awaited');
   });
 
   const sonarRun = async (parts: FakeSonarParts, witness?: LinuxWitness) => {
@@ -218,7 +218,9 @@ describe('inspect', () => {
     assert.equal(result.sonar.status, 'failed');
     const [finding, ...others] = findingsOf(result);
     assert.equal(others.length, 0);
-    assert.equal(finding, ['sonar: quality gate ERROR on winshift/c-0123456789ab, 2 new issues', 'new_reliability_rating 3 > 1', 'typescript:S1 BLOCKER src/lib.ts:7 Fix this bug', 'typescript:S2 MINOR src/util.ts Remove this smell'].join('\n'));
+    const [first, ...rest] = (finding ?? '').split('\n');
+    assert.match(first ?? '', /^sonar: quality gate ERROR on main at [0-9a-f]{7}, 2 new issues$/);
+    assert.deepEqual(rest, ['new_reliability_rating 3 > 1', 'typescript:S1 BLOCKER src/lib.ts:7 Fix this bug', 'typescript:S2 MINOR src/util.ts Remove this smell']);
   });
 
   test('a missing analysis rejects the fix; a failed witness skips the sonar check and nothing is asked of SonarQube', async () => {
