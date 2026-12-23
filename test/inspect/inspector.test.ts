@@ -10,7 +10,7 @@ import type { IntakeResult } from '../../src/intake/run.ts';
 import { findingsOf, inspect } from '../../src/inspect/inspector.ts';
 import type { FixTarget, Inspection, InspectorInput, LinuxWitness } from '../../src/inspect/inspector.ts';
 import type { WitnessReport } from '../../src/witness/witness.ts';
-import { ERROR_GATE, ISSUES, fakeSonar } from '../sonar/fake.ts';
+import { ERROR_GATE, ISSUES, fakeSonar, mainBranchLookup } from '../sonar/fake.ts';
 import type { FakeSonarParts } from '../sonar/fake.ts';
 import { commitFile, makeRepos } from '../witness/repo.ts';
 
@@ -192,7 +192,7 @@ describe('inspect', () => {
     const targets: Array<FixTarget | undefined> = [];
     const witness: LinuxWitness = async (_head, _windows, fix) => (targets.push(fix), GOOD);
     const client = fakeSonar();
-    const sonar = { repo: 'acme/widgets', project: { organization: 'o', projectKey: 'o_k' }, client, stopAt: Date.now() + 60_000 };
+    const sonar = { repo: 'acme/widgets', project: { organization: 'o', projectKey: 'o_k' }, client, mainBranch: mainBranchLookup(), stopAt: Date.now() + 60_000 };
     const result = await inspect({ ...p.input, headSha: head, runDir: join(p.input.runDir, 'sonar-ok'), witness, sonar });
     assert.equal(result.accepted, true, JSON.stringify(result.checks.map((c) => [c.name, c.status, c.detail])));
     assert.deepEqual(targets, [{ clusterId: CLUSTER.id, baseSha: p.input.sha }]);
@@ -207,7 +207,7 @@ describe('inspect', () => {
   const sonarRun = async (parts: FakeSonarParts, witness?: LinuxWitness) => {
     const p = await project();
     const head = await p.fix({ 'lib.js': FIXED_LIB });
-    const sonar = { repo: 'acme/widgets', project: { organization: 'o', projectKey: 'o_k' }, client: fakeSonar(parts), stopAt: Date.now() + 60_000 };
+    const sonar = { repo: 'acme/widgets', project: { organization: 'o', projectKey: 'o_k' }, client: fakeSonar(parts), mainBranch: mainBranchLookup(parts.mainBranch), stopAt: Date.now() + 60_000 };
     return inspect({ ...p.input, headSha: head, runDir: join(p.input.runDir, 'sonar'), witness: witness ?? p.input.witness, sonar });
   };
 
@@ -223,6 +223,13 @@ describe('inspect', () => {
     assert.deepEqual(rest, ['new_reliability_rating 3 > 1', 'typescript:S1 BLOCKER src/lib.ts:7 Fix this bug', 'typescript:S2 MINOR src/util.ts Remove this smell']);
   });
 
+  test('a main branch that cannot be read fails the sonar check with the project and the reason, and the other checks still pass', async () => {
+    const result = await sonarRun({ mainBranch: { ok: false, kind: 'network', detail: 'fetch failed' } });
+    assert.equal(result.accepted, false);
+    assert.deepEqual(result.checks.filter((c) => c.status === 'failed').map((c) => c.name), ['sonar']);
+    assert.equal(check(result, 'sonar').detail, 'could not read the main branch of o_k: network: fetch failed');
+  });
+
   test('a missing analysis rejects the fix; a failed witness skips the sonar check and nothing is asked of SonarQube', async () => {
     const missing = await sonarRun({ analysis: { ok: false, kind: 'timeout', detail: 'no analysis appeared before the deadline' } });
     assert.equal(missing.accepted, false);
@@ -230,7 +237,7 @@ describe('inspect', () => {
     const client = fakeSonar();
     const p = await project();
     const head = await p.fix({ 'lib.js': FIXED_LIB });
-    const sonar = { repo: 'r/r', project: { organization: 'o', projectKey: 'o_k' }, client, stopAt: Date.now() + 60_000 };
+    const sonar = { repo: 'r/r', project: { organization: 'o', projectKey: 'o_k' }, client, mainBranch: mainBranchLookup(), stopAt: Date.now() + 60_000 };
     const result = await inspect({ ...p.input, headSha: head, runDir: join(p.input.runDir, 'sonar-skip'), witness: async () => ({ status: 'failed', step: 'await', detail: 'timed out' }), sonar });
     assert.equal(check(result, 'linux-witness').status, 'failed');
     assert.equal(check(result, 'sonar').status, 'skipped');

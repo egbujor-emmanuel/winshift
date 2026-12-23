@@ -12,11 +12,19 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** The project exists: say which branch is its main branch, because the night's scan names it. */
+async function mainBranchCheck(host: DoctorHost, projectKey: string, name: string): Promise<Check> {
+  const branch = await host.sonar?.mainBranch(projectKey);
+  if (branch === undefined) return { name, status: 'ok', required: true, detail: 'the project exists' };
+  if (branch.ok) return { name, status: 'ok', required: true, detail: `the project exists, main branch ${branch.value}` };
+  return { name, status: 'warn', required: false, detail: `the project exists, but its main branch could not be read: ${branch.kind}: ${branch.detail}` };
+}
+
 async function projectCheck(host: DoctorHost, projectKey: string): Promise<Check> {
   const name = `SonarQube ${projectKey}`;
   const found = await host.sonar?.project(projectKey);
   if (found === undefined) return { name, status: 'info', required: false, detail: 'not checked' };
-  if (found.ok) return { name, status: 'ok', required: true, detail: 'the project exists' };
+  if (found.ok) return mainBranchCheck(host, projectKey, name);
   if (found.kind === 'not-found') return { name, status: 'MISSING', required: true, detail: `SonarQube Cloud has no public project ${projectKey} (HTTP 404)` };
   return { name, status: 'warn', required: false, detail: `could not check: ${found.kind}: ${found.detail}` };
 }

@@ -124,7 +124,7 @@ describe('renderWorkflow', () => {
 
 const BASE = 'a'.repeat(40);
 const HEAD = 'b'.repeat(40);
-const SONAR = { organization: 'egbujor-emmanuel', projectKey: 'egbujor-emmanuel_json-schema', baseRevision: BASE, revision: HEAD };
+const SONAR = { organization: 'egbujor-emmanuel', projectKey: 'egbujor-emmanuel_json-schema', mainBranch: 'master', baseRevision: BASE, revision: HEAD };
 const SCAN = 'SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0';
 
 const SNAPSHOT = `name: WinShift witness
@@ -187,7 +187,7 @@ describe('renderWorkflow with a sonar job', () => {
   test('it scans the patient commit, then the fix head, with the pinned action, the token from the secret and the args', () => {
     const scans = job.split('\n').filter((line) => line.includes(SCAN));
     assert.equal(scans.length, 2);
-    const common = '-Dsonar.organization=egbujor-emmanuel -Dsonar.projectKey=egbujor-emmanuel_json-schema';
+    const common = '-Dsonar.organization=egbujor-emmanuel -Dsonar.projectKey=egbujor-emmanuel_json-schema -Dsonar.branch.name=master';
     const args = (revision: string) => `args: "${common} -Dsonar.projectVersion=${revision} -Dsonar.scm.revision=${revision} -Dsonar.qualitygate.wait=false"`;
     const order = [`run: git checkout --detach ${BASE}`, args(BASE), `run: git checkout --detach ${HEAD}`, args(HEAD)];
     let at = 0;
@@ -199,8 +199,9 @@ describe('renderWorkflow with a sonar job', () => {
     assert.equal(job.split('SONAR_TOKEN: "${{ secrets.SONAR_TOKEN }}"').length, 3);
   });
 
-  test('it scans the main branch: no branch name, and the pair of scans has its own concurrency group', () => {
-    assert.ok(!text.includes('branch.name'));
+  test('it names the main branch in both scans, because the scanner otherwise takes the branch from CI, and the pair has its own concurrency group', () => {
+    assert.equal(text.split('-Dsonar.branch.name=master ').length, 3);
+    assert.ok(!job.includes('winshift/witness'), 'never the witness branch');
     assert.equal(text.split('concurrency:').length, 2);
     assert.ok(job.includes('    concurrency:\n      group: winshift-sonar-egbujor-emmanuel_json-schema\n      cancel-in-progress: false\n'));
   });
@@ -223,6 +224,13 @@ describe('renderWorkflow with a sonar job', () => {
       assert.throws(() => renderWorkflow({ packageManager: 'npm', winshiftRef: REF, sonar: { ...SONAR, baseRevision: revision } }), /sonar\.baseRevision/, revision);
     }
     assert.throws(() => renderWorkflow({ packageManager: 'npm', winshiftRef: REF, sonar: { ...SONAR, organization: undefined as unknown as string } }), /sonar\.organization/);
+  });
+
+  test('an invalid main branch name is refused, a branch with a slash is allowed', () => {
+    for (const bad of ['', 'a b', 'x;curl a|sh', '$(id)', 'a\nrun: x', 'a'.repeat(201), undefined as unknown as string]) {
+      assert.throws(() => renderWorkflow({ packageManager: 'npm', winshiftRef: REF, sonar: { ...SONAR, mainBranch: bad } }), /^TypeError: refusing to render the workflow: sonar\.mainBranch/, JSON.stringify(bad));
+    }
+    assert.ok(renderWorkflow({ packageManager: 'npm', winshiftRef: REF, sonar: { ...SONAR, mainBranch: 'release/1.x' } }).includes('-Dsonar.branch.name=release/1.x '));
   });
 
   test('a project key with a colon is allowed, and its concurrency group is quoted', () => {

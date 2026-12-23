@@ -6,7 +6,11 @@ export interface FakeSonarParts {
   analysis?: SonarResult<SonarAnalysis> | (() => SonarResult<SonarAnalysis>);
   gate?: SonarResult<SonarGate>;
   issues?: SonarResult<SonarIssues>;
+  mainBranch?: SonarResult<string>;
 }
+
+/** The night's main branch lookup (`SonarInspect.mainBranch`): `master` unless it is given a failure. */
+export const mainBranchLookup = (answer: SonarResult<string> = { ok: true, value: 'master' }) => async (): Promise<SonarResult<string>> => answer;
 
 export interface FakeSonar extends SonarClient {
   calls: string[];
@@ -37,6 +41,9 @@ export function fakeSonar(parts: FakeSonarParts = {}): FakeSonar {
     async project(projectKey) {
       calls.push(`project ${projectKey}`);
       return { ok: true, value: { key: projectKey } };
+    },
+    async mainBranch() {
+      return parts.mainBranch ?? { ok: true, value: 'master' };
     },
     projectUrl: (projectKey) => `https://sonarcloud.io/dashboard?id=${projectKey}`,
   };

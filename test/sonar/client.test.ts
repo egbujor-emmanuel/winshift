@@ -179,6 +179,26 @@ describe('gate, issues and project', () => {
     assert.equal(http.urls[0]?.href, `http://127.0.0.1:9/api/components/show?component=${KEY}`);
   });
 
+  test('mainBranch returns the name of the branch with isMain, from the public branches list with no branch or token', async () => {
+    const branches = [{ name: 'winshift/c-1', isMain: false }, { name: 'master', isMain: true, type: 'LONG' }];
+    const http = stub([{ body: { branches } }]);
+    assert.deepEqual(await createSonarClient({ fetch: http.fetch }).mainBranch(KEY), { ok: true, value: 'master' });
+    assert.equal(http.urls[0]?.pathname, '/api/project_branches/list');
+    assert.equal(http.urls[0]?.searchParams.get('project'), KEY);
+    assert.equal(http.urls[0]?.searchParams.has('branch'), false);
+    for (const headers of http.headers) assert.ok(!Object.keys(headers).some((name) => /authorization|token/i.test(name)));
+  });
+
+  test('mainBranch refuses an answer with no main branch or an invalid name, and returns HTTP errors as they are', async () => {
+    const invalid = (body: unknown) => createSonarClient({ fetch: stub([{ body }]).fetch }).mainBranch(KEY);
+    for (const body of [{ branches: [{ name: 'x', isMain: false }] }, { branches: [] }, { branches: [{ name: 'a b;c', isMain: true }] }, { branches: [{ name: 7, isMain: true }] }, { branches: [{ isMain: true }] }, { branches: [null, 'x'] }, {}, []]) {
+      const result = await invalid(body);
+      assert.ok(!result.ok && result.kind === 'invalid-response', JSON.stringify(body));
+    }
+    const missing = await createSonarClient({ fetch: stub([{ status: 404 }]).fetch }).mainBranch(KEY);
+    assert.deepEqual(missing, { ok: false, kind: 'not-found', status: 404, detail: 'HTTP 404' });
+  });
+
   test('a retry never waits past `until`, and a request that times out is a network error', async () => {
     const clock = fakeClock();
     const http = stub([new DOMException('timed out', 'TimeoutError')]);

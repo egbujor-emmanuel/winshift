@@ -7,7 +7,8 @@ import { runIntake } from '../intake/run.ts';
 import type { IntakeResult } from '../intake/run.ts';
 import type { FixTarget } from '../inspect/inspector.ts';
 import type { RunLog } from '../log/events.ts';
-import type { SonarClientOptions } from '../sonar/client.ts';
+import { createSonarClient } from '../sonar/client.ts';
+import type { SonarClient, SonarClientOptions, SonarResult } from '../sonar/client.ts';
 import { testKey } from '../witness/compare.ts';
 import { confirmFailures } from '../witness/flaky.ts';
 import type { FlakyReport } from '../witness/flaky.ts';
@@ -126,11 +127,44 @@ export async function clustersStep(ctx: PatientCtx): Promise<{ clusters: Cluster
   return { clusters };
 }
 
-/** The `sonar` job of the witness workflow: only for the head of a fix of a patient that has a SonarQube project. */
-export function sonarJobFor(ctx: PatientCtx, headSha: string, fix: FixTarget | undefined): SonarJobInput | undefined {
+const sonarClients = new WeakMap<PatientCtx, SonarClient>();
+const mainBranches = new WeakMap<PatientCtx, Promise<SonarResult<string>>>();
+
+/** The patient's anonymous SonarQube client, on the night's clock; one per patient. */
+export function sonarClientFor(ctx: PatientCtx): SonarClient {
+  const { config } = ctx;
+  let client = sonarClients.get(ctx);
+  if (client === undefined) {
+    client = createSonarClient({ ...config.sonar?.client, now: config.clock.now, sleep: config.clock.sleep });
+    sonarClients.set(ctx, client);
+  }
+  return client;
+}
+
+/** The name of the main branch of the patient's SonarQube project, asked once per patient; never guessed. */
+export function mainBranchOf(ctx: PatientCtx): Promise<SonarResult<string>> {
   const { sonar } = ctx.patient;
-  if (sonar === undefined || fix === undefined) return undefined;
-  return { organization: sonar.organization, projectKey: sonar.projectKey, baseRevision: fix.baseSha, revision: headSha };
+  if (sonar === undefined) return Promise.resolve({ ok: false, kind: 'not-found', detail: 'the patient has no SonarQube project' });
+  let found = mainBranches.get(ctx);
+  if (found === undefined) {
+    found = sonarClientFor(ctx).mainBranch(sonar.projectKey, ctx.config.stopAt);
+    mainBranches.set(ctx, found);
+  }
+  return found;
+}
+
+/** The `sonar` job of the witness workflow: only for the head of a fix of a patient that has a SonarQube project, once its main branch is known. */
+export function sonarJobFor(ctx: PatientCtx, headSha: string, fix: FixTarget | undefined, mainBranch: string | undefined): SonarJobInput | undefined {
+  const { sonar } = ctx.patient;
+  if (sonar === undefined || fix === undefined || mainBranch === undefined) return undefined;
+  return { organization: sonar.organization, projectKey: sonar.projectKey, mainBranch, baseRevision: fix.baseSha, revision: headSha };
+}
+
+/** The main branch for the witness of a fix head; `undefined` (no sonar job) when there is no project, no fix or the lookup failed. */
+async function mainBranchFor(ctx: PatientCtx, fix: FixTarget | undefined): Promise<string | undefined> {
+  if (ctx.patient.sonar === undefined || fix === undefined) return undefined;
+  const found = await mainBranchOf(ctx);
+  return found.ok ? found.value : undefined;
 }
 
 function witnessInput(ctx: PatientCtx, prepared: Prepared, windows: IntakeResult, sonar?: SonarJobInput) {
@@ -163,7 +197,7 @@ function witnessInput(ctx: PatientCtx, prepared: Prepared, windows: IntakeResult
 
 /** Build the Linux witness for a commit of the patient (used by the Witness step and, per fix head, by the Inspector). */
 export function linuxWitnessFor(ctx: PatientCtx, prepared: Prepared): (headSha: string, windows: IntakeResult, fix?: FixTarget) => Promise<WitnessReport> {
-  return (headSha, windows, fix) => runWitness({ ...witnessInput(ctx, prepared, windows, sonarJobFor(ctx, headSha, fix)), sha: headSha });
+  return async (headSha, windows, fix) => runWitness({ ...witnessInput(ctx, prepared, windows, sonarJobFor(ctx, headSha, fix, await mainBranchFor(ctx, fix))), sha: headSha });
 }
 
 export async function witnessStep(ctx: PatientCtx): Promise<WitnessStepResult | { skipped: string }> {

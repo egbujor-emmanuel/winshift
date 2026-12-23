@@ -1,4 +1,5 @@
 /** Typed readings of the three SonarQube Web API answers WinShift uses. The answer is data: anything unexpected is skipped or refused, never trusted. */
+import { SONAR_BRANCH } from './project.ts';
 
 export interface SonarAnalysis {
   key: string;
@@ -54,6 +55,16 @@ export function pickAnalysis(value: unknown, revision: string): SonarAnalysis | 
     if (!isObject(item) || item.revision !== revision || typeof item.key !== 'string') continue;
     const projectVersion = optionalString(item.projectVersion);
     return { key: item.key, date: optionalString(item.date) ?? '', revision, ...(projectVersion === undefined ? {} : { projectVersion }) };
+  }
+  return undefined;
+}
+
+/** The name of the branch with `isMain: true` in a `project_branches/list` answer, if it has one and the name is valid. */
+export function pickMainBranch(value: unknown): string | undefined {
+  const list = isObject(value) && Array.isArray(value.branches) ? value.branches : [];
+  for (const item of list) {
+    if (!isObject(item) || item.isMain !== true) continue;
+    return typeof item.name === 'string' && SONAR_BRANCH.test(item.name) ? item.name : undefined;
   }
   return undefined;
 }

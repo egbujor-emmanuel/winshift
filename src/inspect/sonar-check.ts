@@ -6,7 +6,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { RunLog } from '../log/events.ts';
-import type { SonarClient } from '../sonar/client.ts';
+import type { SonarClient, SonarResult } from '../sonar/client.ts';
 import type { GateCondition, SonarIssue } from '../sonar/parse.ts';
 import type { SonarProject } from '../sonar/project.ts';
 import type { CheckResult } from './inspector.ts';
@@ -20,6 +20,8 @@ export interface SonarInspect {
   repo: string;
   project: SonarProject;
   client: SonarClient;
+  /** The main branch's name, asked once per patient (the same answer the witness job was rendered with). */
+  mainBranch: () => Promise<SonarResult<string>>;
   /** The night's stop time (epoch ms): no wait goes past it. */
   stopAt: number;
   log?: RunLog;
@@ -83,6 +85,8 @@ async function runCheck(request: SonarRequest, sonar: SonarInspect): Promise<Son
   const at = `main at ${request.headSha.slice(0, 7)}`;
   const url = sonar.client.projectUrl(projectKey);
   const failed = (detail: string) => outcome(url, 'failed', detail);
+  const branch = await sonar.mainBranch();
+  if (!branch.ok) return failed(`could not read the main branch of ${projectKey}: ${branch.kind}: ${branch.detail}`);
   const wait = { stopAt: sonar.stopAt, ...(sonar.deadlineMs === undefined ? {} : { deadlineMs: sonar.deadlineMs }), ...(sonar.intervalMs === undefined ? {} : { intervalMs: sonar.intervalMs }) };
   const analysis = await sonar.client.analysisFor(projectKey, request.headSha, wait);
   if (!analysis.ok) {

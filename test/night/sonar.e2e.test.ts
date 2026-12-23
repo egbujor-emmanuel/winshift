@@ -25,7 +25,7 @@ after(async () => {
 });
 
 /** The SonarQube API as a stub: an analysis exists for the parent of every witness commit on the fork (the commits that were scanned). */
-function sonarFetch(w: World, seen: URL[], gate: 'OK' | 'ERROR'): typeof fetch {
+function sonarFetch(w: World, seen: URL[], gate: 'OK' | 'ERROR', branches: 'ok' | 'down' = 'ok'): typeof fetch {
   const answer = (body: unknown): Response => new Response(JSON.stringify(body), { status: 200 });
   return (async (input: URL | string | Request) => {
     const url = new URL(input as URL | string);
@@ -41,6 +41,9 @@ function sonarFetch(w: World, seen: URL[], gate: 'OK' | 'ERROR'): typeof fetch {
       const revisions = scanned.sort((a, b) => b.depth - a.depth).map((item) => item.revision);
       return answer({ analyses: revisions.map((revision, index) => ({ key: `AX${index}`, date: '2026-12-22T01:00:00+0000', projectVersion: revision, revision })) });
     }
+    if (url.pathname === '/api/project_branches/list') {
+      return branches === 'ok' ? answer({ branches: [{ name: 'master', isMain: true, type: 'LONG' }, { name: 'winshift/witness/1b7cd3c', isMain: false, type: 'LONG' }] }) : new Response('{}', { status: 500 });
+    }
     if (url.pathname === '/api/qualitygates/project_status') {
       const conditions = gate === 'OK' ? [] : [{ status: 'ERROR', metricKey: 'new_reliability_rating', comparator: 'GT', errorThreshold: '1', actualValue: '3' }];
       return answer({ projectStatus: { status: gate, conditions } });
@@ -50,12 +53,12 @@ function sonarFetch(w: World, seen: URL[], gate: 'OK' | 'ERROR'): typeof fetch {
   }) as typeof fetch;
 }
 
-async function night(gate: 'OK' | 'ERROR') {
+async function night(gate: 'OK' | 'ERROR', branches: 'ok' | 'down' = 'ok') {
   const w = await createWorld([{ write: { 'src/join.js': FIXED_JOIN }, result: okResult('sess-1', 'joined with a slash') }, { write: { 'src/join.js': `${FIXED_JOIN}// again\n` }, result: okResult('sess-1', 'again') }, { write: { 'src/join.js': `${FIXED_JOIN}// third\n` }, result: okResult('sess-1', 'third') }]);
   worlds.push(w);
   const seen: URL[] = [];
   const start = Date.now();
-  const deps = { ...w.deps(stubClock(start)), sonar: { client: { fetch: sonarFetch(w, seen, gate), retryWaitsSeconds: [] }, intervalMs: 1000, deadlineMs: 60_000 } };
+  const deps = { ...w.deps(stubClock(start)), sonar: { client: { fetch: sonarFetch(w, seen, gate, branches), retryWaitsSeconds: [] }, intervalMs: 1000, deadlineMs: 60_000 } };
   const summary = await startNight(deps, 1, [{ upstream: 'upstream-owner/widgets', sonar: SONAR }]);
   const events = readJsonLines<Event>(join(w.work, 'runs', localDate(new Date(start)), 'events.jsonl'));
   return { w, seen, summary, kinds: (kind: string) => events.filter((event) => event.kind === kind) };
@@ -72,7 +75,8 @@ test('a fix whose SonarQube gate is OK is accepted, and only the witness of the 
   }
   assert.equal(withJob.length, 1, 'the witness push of the patient commit has no sonar job');
   assert.match(withJob[0] as string, /-Dsonar\.projectKey=egbujor-emmanuel_widgets/);
-  assert.ok(!(withJob[0] as string).includes('sonar.branch.name'), 'the scans run on the main branch');
+  assert.equal((withJob[0] as string).split('-Dsonar.branch.name=master ').length, 3, 'both scans name the main branch the lookup found');
+  assert.equal(seen.filter((url) => url.pathname === '/api/project_branches/list').length, 1, 'the main branch is looked up once per patient');
   assert.match(withJob[0] as string, /concurrency:\n {6}group: winshift-sonar-egbujor-emmanuel_widgets\n {6}cancel-in-progress: false/);
 
   const [result] = kinds('cluster.result');
@@ -91,6 +95,21 @@ test('a fix whose SonarQube gate is OK is accepted, and only the witness of the 
   assert.match(readFileSync(join(summary.runDir, 'report.html'), 'utf8'), /SonarQube gate: passed/);
   const report = JSON.parse(readFileSync(join(summary.runDir, 'report.json'), 'utf8')) as { patients: Array<{ clusters: Array<{ sonar?: { status: string } }> }> };
   assert.equal(report.patients[0]?.clusters[0]?.sonar?.status, 'passed');
+});
+
+test('when the main branch cannot be read the witness has no sonar job and the sonar check fails with the reason, never a guessed name', { timeout: 280_000 }, async () => {
+  const { w, seen, kinds } = await night('OK', 'down');
+  const witnessBranches = (await git(['for-each-ref', '--format=%(refname:short)', 'refs/heads/winshift/witness'], { cwd: w.fork })).split('\n').filter(Boolean);
+  for (const branch of witnessBranches) {
+    const workflow = await git(['show', `${branch}:${WITNESS_WORKFLOW_PATH}`], { cwd: w.fork });
+    assert.ok(!/^ {2}sonar:$/m.test(workflow), `${branch} has no sonar job`);
+  }
+  const [result] = kinds('cluster.result');
+  assert.equal(result?.status, 'needs-human', JSON.stringify(result));
+  assert.ok((result?.checks as string[]).includes('sonar:failed'));
+  assert.equal((result?.sonar as { detail: string }).detail, 'could not read the main branch of egbujor-emmanuel_widgets: http: HTTP 500');
+  assert.equal(seen.filter((url) => url.pathname === '/api/project_branches/list').length, 1, 'asked once, not once per round');
+  assert.equal(kinds('sonar.gate').length, 0);
 });
 
 test('a fix the gate rejects goes back to Tirion until the rounds run out, and "Needs you" says SonarQube alone rejected it', { timeout: 280_000 }, async () => {

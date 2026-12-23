@@ -6,7 +6,7 @@ import { after, describe, test } from 'node:test';
 import { conditionLine, issueLine, sonarStep } from '../../src/inspect/sonar-check.ts';
 import type { SonarInspect, SonarRequest } from '../../src/inspect/sonar-check.ts';
 import type { LogRecord, RunLog } from '../../src/log/events.ts';
-import { ERROR_GATE, ISSUES, analysisOf, fakeSonar } from '../sonar/fake.ts';
+import { ERROR_GATE, ISSUES, analysisOf, fakeSonar, mainBranchLookup } from '../sonar/fake.ts';
 import type { FakeSonar, FakeSonarParts } from '../sonar/fake.ts';
 
 const HEAD = 'c'.repeat(40);
@@ -29,7 +29,7 @@ async function setup(parts: FakeSonarParts = {}, overrides: Partial<SonarRequest
   const client = fakeSonar(parts);
   const events: Setup['events'] = [];
   const log: RunLog = { event: (kind, data) => (events.push({ kind, data }), { ts: '', seq: 0, kind } as LogRecord) };
-  const sonar: SonarInspect = { repo: 'acme/widgets', project: { organization: 'egbujor-emmanuel', projectKey: 'egbujor-emmanuel_json-schema' }, client, stopAt: Date.now() + 3_600_000, log, deadlineMs: 1000 };
+  const sonar: SonarInspect = { repo: 'acme/widgets', project: { organization: 'egbujor-emmanuel', projectKey: 'egbujor-emmanuel_json-schema' }, client, mainBranch: mainBranchLookup(parts.mainBranch), stopAt: Date.now() + 3_600_000, log, deadlineMs: 1000 };
   return { request: { sonar, clusterId: 'c-0123456789ab', headSha: HEAD, runDir, linuxPassed: true, ...overrides }, client, events };
 }
 
@@ -47,6 +47,15 @@ describe('sonarStep', () => {
     const saved = JSON.parse(await readFile(check.evidence[0] as string, 'utf8')) as Record<string, unknown>;
     assert.deepEqual(Object.keys(saved), ['analysis', 'gate', 'issues']);
     assert.deepEqual(events, [{ kind: 'sonar.gate', data: { repo: 'acme/widgets', clusterId: 'c-0123456789ab', revision: HEAD, status: 'OK', newIssues: 0 } }]);
+  });
+
+  test('a main branch that cannot be read fails the check before SonarQube is asked for the analysis', async () => {
+    const { request, client } = await setup({ mainBranch: { ok: false, kind: 'invalid-response', detail: 'the branches answer has no main branch with a valid name' } });
+    const { check, summary } = await sonarStep(request);
+    assert.equal(check.status, 'failed');
+    assert.equal(check.detail, `could not read the main branch of ${PROJECT}: invalid-response: the branches answer has no main branch with a valid name`);
+    assert.equal(summary.status, 'failed');
+    assert.deepEqual(client.calls, []);
   });
 
   test('gate ERROR fails; the problems are the failed conditions and one line per new issue', async () => {

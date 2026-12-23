@@ -15,11 +15,10 @@ import { testKey } from '../witness/compare.ts';
 import type { Prepared } from './install.ts';
 import { patientDir, patientRunId, patientSlug, patientStateDir } from './paths.ts';
 import type { Patient } from './patients.ts';
-import { clustersStep, completedIntake, flakyStep, intakeOptions, intakeStep, linuxWitnessFor, prepareStep, witnessStep } from './patient-steps.ts';
+import { clustersStep, completedIntake, flakyStep, intakeOptions, intakeStep, linuxWitnessFor, mainBranchOf, prepareStep, sonarClientFor, witnessStep } from './patient-steps.ts';
 import type { Completed, NightConfig, PatientCtx, WitnessStepResult } from './patient-steps.ts';
 import type { RepairResult } from '../inspect/loop.ts';
 import type { SonarInspect } from '../inspect/sonar-check.ts';
-import { createSonarClient } from '../sonar/client.ts';
 import { repairWithQuota } from './repair.ts';
 import { reportStepBody } from './report-step.ts';
 import type { RepairContext } from './repair.ts';
@@ -81,12 +80,12 @@ export function recordCluster(ctx: PatientCtx, cluster: Cluster, outcome: Record
   });
 }
 
-/** The patient's SonarQube project and a client on the night's clock, or `undefined` when it has no project. */
+/** The patient's SonarQube project, a client on the night's clock and its main branch lookup, or `undefined` when it has no project. */
 function sonarInspect(ctx: PatientCtx): SonarInspect | undefined {
   const { config, patient } = ctx;
   if (patient.sonar === undefined) return undefined;
-  const client = createSonarClient({ ...config.sonar?.client, now: config.clock.now, sleep: config.clock.sleep });
-  return { repo: patient.upstream, project: patient.sonar, client, stopAt: config.stopAt, log: config.log, ...(config.sonar?.deadlineMs === undefined ? {} : { deadlineMs: config.sonar.deadlineMs }), ...(config.sonar?.intervalMs === undefined ? {} : { intervalMs: config.sonar.intervalMs }) };
+  const client = sonarClientFor(ctx);
+  return { repo: patient.upstream, project: patient.sonar, client, mainBranch: () => mainBranchOf(ctx), stopAt: config.stopAt, log: config.log, ...(config.sonar?.deadlineMs === undefined ? {} : { deadlineMs: config.sonar.deadlineMs }), ...(config.sonar?.intervalMs === undefined ? {} : { intervalMs: config.sonar.intervalMs }) };
 }
 
 export function repairContext(ctx: PatientCtx, prepared: Prepared, windows: Completed, witness: WitnessStepResult): RepairContext {

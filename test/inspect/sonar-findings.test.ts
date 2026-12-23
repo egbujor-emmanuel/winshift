@@ -11,7 +11,7 @@ import type { CheckResult, Inspection } from '../../src/inspect/inspector.ts';
 import { repairCluster } from '../../src/inspect/loop.ts';
 import { sonarStep } from '../../src/inspect/sonar-check.ts';
 import { fakeTirion, okResult } from '../fix/fake.ts';
-import { ERROR_GATE, ISSUES, fakeSonar } from '../sonar/fake.ts';
+import { ERROR_GATE, ISSUES, fakeSonar, mainBranchLookup } from '../sonar/fake.ts';
 import { makeRepos } from '../witness/repo.ts';
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -37,7 +37,7 @@ test('what SonarQube found goes to Tirion in the next round: the failed conditio
   const fix = (round: number, findings: readonly string[], resumeSession: string | undefined, previousHead: string | undefined) =>
     runFixer({ ...base, round, findings, ...(resumeSession === undefined ? {} : { resumeSession }), ...(previousHead === undefined ? {} : { previousHead }) });
   const passed = (name: CheckResult['name']): CheckResult => ({ name, status: 'passed', detail: 'ok', problems: [], evidence: [] });
-  const sonar = { repo: 'acme/widgets', project: { organization: 'o', projectKey: 'o_k' }, client: fakeSonar({ gate: { ok: true, value: ERROR_GATE }, issues: { ok: true, value: ISSUES } }), stopAt: Date.now() + 60_000 };
+  const sonar = { repo: 'acme/widgets', project: { organization: 'o', projectKey: 'o_k' }, client: fakeSonar({ gate: { ok: true, value: ERROR_GATE }, issues: { ok: true, value: ISSUES } }), mainBranch: mainBranchLookup(), stopAt: Date.now() + 60_000 };
   let rounds = 0;
   let scanned = '';
   const inspect = async (headSha: string): Promise<Inspection> => {

@@ -2,7 +2,7 @@
  * Anonymous reads of the SonarQube Cloud Web API (public projects need no token, and none is ever sent). Every call is
  * a typed result, never a throw. A network failure is tried again after 30, 60 and 120 s; an HTTP error is returned as it is.
  */
-import { pickAnalysis, parseGate, parseIssues } from './parse.ts';
+import { pickAnalysis, pickMainBranch, parseGate, parseIssues } from './parse.ts';
 import type { SonarAnalysis, SonarGate, SonarIssues } from './parse.ts';
 
 export const SONAR_BASE_URL = 'https://sonarcloud.io';
@@ -52,6 +52,8 @@ export interface SonarClient {
   newIssues(projectKey: string, until?: number): Promise<SonarResult<SonarIssues>>;
   /** `GET /api/components/show`: whether the project exists and is readable. */
   project(projectKey: string, until?: number): Promise<SonarResult<{ key: string }>>;
+  /** `GET /api/project_branches/list`: the name of the main branch (the one with `isMain`), checked against `SONAR_BRANCH`. */
+  mainBranch(projectKey: string, until?: number): Promise<SonarResult<string>>;
   projectUrl(projectKey: string): string;
 }
 
@@ -161,6 +163,13 @@ class HttpSonarClient implements SonarClient {
   async project(projectKey: string, until?: number): Promise<SonarResult<{ key: string }>> {
     const answer = await this.get('/api/components/show', { component: projectKey }, until);
     return answer.ok ? { ok: true, value: { key: projectKey } } : answer;
+  }
+
+  async mainBranch(projectKey: string, until?: number): Promise<SonarResult<string>> {
+    const answer = await this.get('/api/project_branches/list', { project: projectKey }, until);
+    if (!answer.ok) return answer;
+    const name = pickMainBranch(answer.value);
+    return name === undefined ? { ok: false, kind: 'invalid-response', detail: 'the branches answer has no main branch with a valid name' } : { ok: true, value: name };
   }
 
   projectUrl(projectKey: string): string {

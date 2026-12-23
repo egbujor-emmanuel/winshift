@@ -106,10 +106,10 @@ const PATIENTS: Patient[] = [
   { upstream: 'sindresorhus/trash-cli' },
 ];
 
-function sonarHost(tirion: string, answers: { project?: Awaited<ReturnType<SonarClient['project']>>; secret?: Awaited<ReturnType<GithubClient['json']>>; patients?: () => Promise<Patient[]> } = {}): { host: DoctorHost; paths: string[]; tokens: string[] } {
+function sonarHost(tirion: string, answers: { project?: Awaited<ReturnType<SonarClient['project']>>; mainBranch?: Awaited<ReturnType<SonarClient['mainBranch']>>; secret?: Awaited<ReturnType<GithubClient['json']>>; patients?: () => Promise<Patient[]> } = {}): { host: DoctorHost; paths: string[]; tokens: string[] } {
   const paths: string[] = [];
   const tokens: string[] = [];
-  const sonar = { project: async (key: string) => (paths.push(`sonar ${key}`), answers.project ?? { ok: true as const, value: { key } }) } as unknown as SonarClient;
+  const sonar = { project: async (key: string) => (paths.push(`sonar ${key}`), answers.project ?? { ok: true as const, value: { key } }), mainBranch: async () => answers.mainBranch ?? { ok: true as const, value: 'master' } } as unknown as SonarClient;
   const github = (token: string) => ({ json: async (_method: string, path: string) => (tokens.push(token), paths.push(path), answers.secret ?? { ok: true as const, status: 200, value: undefined }) }) as unknown as GithubClient;
   return { host: host(tirion, { patients: answers.patients ?? (async () => PATIENTS), sonar, github }), paths, tokens };
 }
@@ -119,7 +119,7 @@ test('doctor checks, for each patient with a sonar project, that the project exi
     const ok = sonarHost(tirion);
     const result = await doctorCommand([], ok.host);
     assert.equal(result.code, 0, result.stdout);
-    assert.match(result.stdout, /SonarQube egbujor-emmanuel_json-schema\s+ok\s+yes\s+the project exists/);
+    assert.match(result.stdout, /SonarQube egbujor-emmanuel_json-schema\s+ok\s+yes\s+the project exists, main branch master/);
     assert.match(result.stdout, /SONAR_TOKEN on egbujor-emmanuel\/json-schema\s+ok\s+yes/);
     assert.deepEqual(ok.paths, ['sonar egbujor-emmanuel_json-schema', '/repos/egbujor-emmanuel/json-schema/actions/secrets/SONAR_TOKEN']);
     assert.deepEqual(ok.tokens, ['secret-token-value']);
@@ -138,6 +138,14 @@ test('doctor fails with a clear message for a missing project (404) or a missing
     assert.equal(unsure.code, 0, unsure.stdout);
     assert.match(unsure.stdout, /could not check: network: fetch failed/);
     assert.match(unsure.stdout, /could not check: forbidden: Resource not accessible/);
+  });
+});
+
+test('doctor only warns when the project exists but its main branch cannot be read', async () => {
+  await withTirion(async (tirion) => {
+    const result = await doctorCommand([], sonarHost(tirion, { mainBranch: { ok: false, kind: 'invalid-response', detail: 'the branches answer has no main branch with a valid name' } }).host);
+    assert.equal(result.code, 0, result.stdout);
+    assert.match(result.stdout, /SonarQube egbujor-emmanuel_json-schema\s+warn\s+no\s+the project exists, but its main branch could not be read: invalid-response/);
   });
 });
 
