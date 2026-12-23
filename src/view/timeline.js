@@ -108,6 +108,19 @@ export function nightBounds(events) {
 }
 
 /**
+ * Where the playhead starts. A finished night (replay) opens on its end, so the page shows the night as it was; a
+ * replay that is asked to play (`?autoplay`) starts at the beginning, and live mode starts at the beginning and then
+ * follows the newest event.
+ * @param {'replay' | 'live'} mode
+ * @param {{ start: number, end: number }} bounds
+ * @param {boolean} autoplay
+ * @returns {number}
+ */
+export function initialPlayhead(mode, bounds, autoplay) {
+  return mode === 'replay' && !autoplay ? bounds.end : bounds.start;
+}
+
+/**
  * One beat per heartbeat event, on the patient the night was working on, or on no patient (`''`) between patients;
  * and the gaps where the plug was pulled.
  * @param {readonly ViewEvent[]} events

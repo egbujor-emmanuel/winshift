@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { viewState } from '../../src/view/state.js';
-import { agentSpans, checkStates, checkpoints, formatClock, formatDuration, gapSentences, handoffs, markers, morningSentence, nightBounds, openedMessage, parseEventsText, pulses, splitEvidence, stateAt } from '../../src/view/timeline.js';
+import { agentSpans, checkStates, checkpoints, formatClock, formatDuration, gapSentences, handoffs, initialPlayhead, markers, morningSentence, nightBounds, openedMessage, parseEventsText, pulses, splitEvidence, stateAt } from '../../src/view/timeline.js';
 import { at, loadNight } from './helpers.ts';
 
 const events = loadNight();
@@ -15,6 +15,15 @@ test('nightBounds runs from night.start to night.end, or to the last event while
   assert.equal(live.start, start);
   assert.equal(live.end, Date.parse(events[39]?.ts ?? ''));
   assert.deepEqual(nightBounds([]), { start: 0, end: 0 });
+});
+
+test('initialPlayhead: a finished night opens on its end; autoplay and live start at the beginning', () => {
+  const bounds = { start, end };
+  assert.equal(initialPlayhead('replay', bounds, false), end);
+  assert.equal(initialPlayhead('replay', bounds, true), start);
+  assert.equal(initialPlayhead('live', bounds, false), start);
+  assert.equal(initialPlayhead('live', bounds, true), start);
+  assert.equal(initialPlayhead('replay', { start: 0, end: 0 }, false), 0);
 });
 
 test('stateAt the end of the night is viewState of every event; before the night it is empty', () => {

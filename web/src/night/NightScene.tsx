@@ -53,7 +53,7 @@ export function NightScene() {
   const prs = useMemo(() => markers.filter((m) => m.kind === 'pr' && lanes.includes(m.repo)), [markers, lanes]);
   const pins = useMemo<Pin[]>(
     () => [
-      ...ticks.map((tick) => ({ key: `hour-${tick.t}`, point: [xOf(bounds, tick.t), 0, 2] as const })),
+      ...ticks.map((tick) => ({ key: `hour-${tick.t}`, point: [xOf(bounds, tick.t), 0, 2] as const, spaced: true })),
       ...prs.map((m) => ({ key: `pr-${m.t}-${m.clusterId}`, point: [xOf(bounds, m.t), MARKER_LOOK.pr.height + 0.3, laneZ(lanes.indexOf(m.repo))] as const })),
     ],
     [ticks, prs, bounds, lanes],

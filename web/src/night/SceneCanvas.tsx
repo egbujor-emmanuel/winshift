@@ -57,7 +57,7 @@ export function SceneCanvas({ night, lanes, intro, labels, pins, invalidateRef }
       ))}
       <Columns items={standing} bounds={bounds} playhead={playhead} intro={intro} />
       <CameraRig playheadX={playheadX} />
-      <Projector pins={pins} labels={labels} />
+      <Projector pins={pins} labels={labels} playheadX={playheadX} />
     </Canvas>
   );
 }

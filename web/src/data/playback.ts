@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { useEffect, useRef, useState } from 'react';
 import type { Mode } from './source';
+import { initialPlayhead } from './view';
 
 export const SPEEDS = [60, 240, 600] as const;
 export type Speed = (typeof SPEEDS)[number];
@@ -31,17 +32,23 @@ const AT_END_MS = 1000;
 /** The one playhead that drives every visual: a time in the night, moved by the clock, the rail or the keyboard. */
 export function usePlayback(bounds: Bounds, mode: Mode): Playback {
   const live = mode === 'live';
-  const [time, setTime] = useState(bounds.start);
-  const [playing, setPlaying] = useState(() => !live && new URLSearchParams(window.location.search).has('autoplay'));
+  const autoplay = useRef(new URLSearchParams(window.location.search).has('autoplay')).current;
+  const [time, setTime] = useState(() => initialPlayhead(mode, bounds, autoplay));
+  const [playing, setPlaying] = useState(() => !live && autoplay);
   const [speed, setSpeed] = useState<Speed>(240);
   const [following, setFollowing] = useState(true);
-  const clock = useRef(bounds.start);
+  const clock = useRef(time);
+  const seen = useRef(bounds);
   const follows = live && following;
 
   useEffect(() => {
-    clock.current = bounds.start;
-    setTime(bounds.start);
-  }, [bounds.start]);
+    const before = seen.current;
+    seen.current = bounds;
+    if (before === bounds || (live && before.start === bounds.start)) return;
+    const at = initialPlayhead(mode, bounds, autoplay);
+    clock.current = at;
+    setTime(at);
+  }, [bounds, mode, live, autoplay]);
 
   useEffect(() => {
     if (!playing || follows) return undefined;
