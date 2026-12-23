@@ -1,0 +1,358 @@
+{
+  "schema_version": 1,
+  "session_id": "sess_57870e63691b184c",
+  "outcome": {
+    "status": "incomplete",
+    "reason": "tool"
+  },
+  "exit_code": 1,
+  "exit_classification": "incomplete",
+  "turn_ids": [
+    "turn-1"
+  ],
+  "final_text": "I'll start by reading the PRD and AGENTS.md to understand the source of truth.\n",
+  "stop_reason": "tool_use",
+  "incomplete": {
+    "reason": "tool"
+  },
+  "tools": {
+    "calls": 5,
+    "successes": 0,
+    "errors": 5,
+    "denials": 0
+  },
+  "permissions": {
+    "mode": "auto-approve-ask",
+    "auto_approved": 0,
+    "denied": 0
+  },
+  "usage": {
+    "pricing_status": [
+      {
+        "provider": "openai_compatible",
+        "provider_profile": "nvidia",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "pricing": {
+          "origin": "unattributed",
+          "estimate_only": false,
+          "accounting_unavailable": true
+        },
+        "unpriced_reason": "the response has no provider bill or complete usable rate",
+        "accounting_available": false,
+        "pin_rate_config_path": [
+          "base_model_facts",
+          "openai_compatible:nvidia/nemotron-3.5-super-vl-120b-a12b"
+        ]
+      }
+    ],
+    "turn": {
+      "input_tokens": 43609,
+      "output_tokens": 1161,
+      "reasoning_output_tokens": 183,
+      "cached_input_tokens": 26016,
+      "cache_write_input_tokens": null,
+      "estimated_usd_micros": null,
+      "pricing": [
+        {
+          "origin": "unattributed",
+          "estimate_only": false,
+          "accounting_unavailable": true
+        }
+      ],
+      "unpriced_provider_calls": 3,
+      "pricing_coverage_unknown": true,
+      "provider_request_attempts": 3,
+      "provider_tool_items_raw": 5,
+      "provider_tool_calls_effective": 5,
+      "provider_requests": [
+        {
+          "process_scope_id": "ef215259a5f00ca9a8ad2d9d728e20fb",
+          "sequence": 1,
+          "logical_request_sequence": 1,
+          "attempt": 1,
+          "lane": "task",
+          "requested_provider": "openai_compatible",
+          "provider_profile": "nvidia",
+          "requested_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "wire_protocol": "open_ai_chat_completions",
+          "requested_service_tier": "standard",
+          "served_model": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "dispatch_evidence": "transport_dispatch",
+          "response_accepted": true,
+          "settlement": "settled",
+          "usage_authority": "provider_reported",
+          "input_tokens": 13994,
+          "cached_input_tokens": 0,
+          "output_tokens": 524,
+          "reasoning_output_tokens": 19,
+          "estimated_input_tokens": 13876,
+          "gate_input_tokens": 10480,
+          "context_limit_unavailable_reason": "raw_context_window_unknown",
+          "requested_output_tokens": 32000,
+          "pricing": [
+            {
+              "origin": "unattributed",
+              "estimate_only": false,
+              "accounting_unavailable": true
+            }
+          ],
+          "cost_unavailable_reason": "pricing_unavailable",
+          "service_tier": "standard",
+          "service_tier_source": "requested",
+          "provider_tool_items_raw": 2,
+          "provider_tool_calls_effective": 2
+        },
+        {
+          "process_scope_id": "ef215259a5f00ca9a8ad2d9d728e20fb",
+          "sequence": 2,
+          "logical_request_sequence": 2,
+          "attempt": 1,
+          "lane": "task",
+          "requested_provider": "openai_compatible",
+          "provider_profile": "nvidia",
+          "requested_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "wire_protocol": "open_ai_chat_completions",
+          "requested_service_tier": "standard",
+          "served_model": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "dispatch_evidence": "transport_dispatch",
+          "response_accepted": true,
+          "settlement": "settled",
+          "usage_authority": "provider_reported",
+          "input_tokens": 14576,
+          "cached_input_tokens": 13008,
+          "output_tokens": 344,
+          "reasoning_output_tokens": 31,
+          "estimated_input_tokens": 14192,
+          "gate_input_tokens": 14406,
+          "context_limit_unavailable_reason": "raw_context_window_unknown",
+          "requested_output_tokens": 32000,
+          "pricing": [
+            {
+              "origin": "unattributed",
+              "estimate_only": false,
+              "accounting_unavailable": true
+            }
+          ],
+          "cost_unavailable_reason": "pricing_unavailable",
+          "service_tier": "standard",
+          "service_tier_source": "requested",
+          "provider_tool_items_raw": 2,
+          "provider_tool_calls_effective": 2
+        },
+        {
+          "process_scope_id": "ef215259a5f00ca9a8ad2d9d728e20fb",
+          "sequence": 3,
+          "logical_request_sequence": 3,
+          "attempt": 1,
+          "lane": "task",
+          "requested_provider": "openai_compatible",
+          "provider_profile": "nvidia",
+          "requested_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "wire_protocol": "open_ai_chat_completions",
+          "requested_service_tier": "standard",
+          "served_model": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "dispatch_evidence": "transport_dispatch",
+          "response_accepted": true,
+          "settlement": "settled",
+          "usage_authority": "provider_reported",
+          "input_tokens": 15039,
+          "cached_input_tokens": 13008,
+          "output_tokens": 293,
+          "reasoning_output_tokens": 133,
+          "estimated_input_tokens": 15143,
+          "gate_input_tokens": 15011,
+          "context_limit_unavailable_reason": "raw_context_window_unknown",
+          "requested_output_tokens": 32000,
+          "pricing": [
+            {
+              "origin": "unattributed",
+              "estimate_only": false,
+              "accounting_unavailable": true
+            }
+          ],
+          "cost_unavailable_reason": "pricing_unavailable",
+          "service_tier": "standard",
+          "service_tier_source": "requested",
+          "provider_tool_items_raw": 1,
+          "provider_tool_calls_effective": 1
+        }
+      ]
+    },
+    "session": {
+      "input_tokens": 46617,
+      "output_tokens": 1915,
+      "reasoning_output_tokens": 934,
+      "cached_input_tokens": 26016,
+      "cache_write_input_tokens": null,
+      "estimated_usd_micros": null,
+      "pricing": [
+        {
+          "origin": "unattributed",
+          "estimate_only": false,
+          "accounting_unavailable": true
+        }
+      ],
+      "unpriced_provider_calls": 4,
+      "pricing_coverage_unknown": true,
+      "provider_request_attempts": 4,
+      "provider_tool_items_raw": 5,
+      "provider_tool_calls_effective": 5,
+      "provider_requests": [
+        {
+          "process_scope_id": "ef215259a5f00ca9a8ad2d9d728e20fb",
+          "sequence": 1,
+          "logical_request_sequence": 1,
+          "attempt": 1,
+          "lane": "task",
+          "requested_provider": "openai_compatible",
+          "provider_profile": "nvidia",
+          "requested_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "wire_protocol": "open_ai_chat_completions",
+          "requested_service_tier": "standard",
+          "served_model": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "dispatch_evidence": "transport_dispatch",
+          "response_accepted": true,
+          "settlement": "settled",
+          "usage_authority": "provider_reported",
+          "input_tokens": 13994,
+          "cached_input_tokens": 0,
+          "output_tokens": 524,
+          "reasoning_output_tokens": 19,
+          "estimated_input_tokens": 13876,
+          "gate_input_tokens": 10480,
+          "context_limit_unavailable_reason": "raw_context_window_unknown",
+          "requested_output_tokens": 32000,
+          "pricing": [
+            {
+              "origin": "unattributed",
+              "estimate_only": false,
+              "accounting_unavailable": true
+            }
+          ],
+          "cost_unavailable_reason": "pricing_unavailable",
+          "service_tier": "standard",
+          "service_tier_source": "requested",
+          "provider_tool_items_raw": 2,
+          "provider_tool_calls_effective": 2
+        },
+        {
+          "process_scope_id": "ef215259a5f00ca9a8ad2d9d728e20fb",
+          "sequence": 2,
+          "logical_request_sequence": 2,
+          "attempt": 1,
+          "lane": "task",
+          "requested_provider": "openai_compatible",
+          "provider_profile": "nvidia",
+          "requested_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "wire_protocol": "open_ai_chat_completions",
+          "requested_service_tier": "standard",
+          "served_model": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "dispatch_evidence": "transport_dispatch",
+          "response_accepted": true,
+          "settlement": "settled",
+          "usage_authority": "provider_reported",
+          "input_tokens": 14576,
+          "cached_input_tokens": 13008,
+          "output_tokens": 344,
+          "reasoning_output_tokens": 31,
+          "estimated_input_tokens": 14192,
+          "gate_input_tokens": 14406,
+          "context_limit_unavailable_reason": "raw_context_window_unknown",
+          "requested_output_tokens": 32000,
+          "pricing": [
+            {
+              "origin": "unattributed",
+              "estimate_only": false,
+              "accounting_unavailable": true
+            }
+          ],
+          "cost_unavailable_reason": "pricing_unavailable",
+          "service_tier": "standard",
+          "service_tier_source": "requested",
+          "provider_tool_items_raw": 2,
+          "provider_tool_calls_effective": 2
+        },
+        {
+          "process_scope_id": "ef215259a5f00ca9a8ad2d9d728e20fb",
+          "sequence": 3,
+          "logical_request_sequence": 3,
+          "attempt": 1,
+          "lane": "task",
+          "requested_provider": "openai_compatible",
+          "provider_profile": "nvidia",
+          "requested_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "wire_protocol": "open_ai_chat_completions",
+          "requested_service_tier": "standard",
+          "served_model": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "dispatch_evidence": "transport_dispatch",
+          "response_accepted": true,
+          "settlement": "settled",
+          "usage_authority": "provider_reported",
+          "input_tokens": 15039,
+          "cached_input_tokens": 13008,
+          "output_tokens": 293,
+          "reasoning_output_tokens": 133,
+          "estimated_input_tokens": 15143,
+          "gate_input_tokens": 15011,
+          "context_limit_unavailable_reason": "raw_context_window_unknown",
+          "requested_output_tokens": 32000,
+          "pricing": [
+            {
+              "origin": "unattributed",
+              "estimate_only": false,
+              "accounting_unavailable": true
+            }
+          ],
+          "cost_unavailable_reason": "pricing_unavailable",
+          "service_tier": "standard",
+          "service_tier_source": "requested",
+          "provider_tool_items_raw": 1,
+          "provider_tool_calls_effective": 1
+        },
+        {
+          "process_scope_id": "ef215259a5f00ca9a8ad2d9d728e20fb",
+          "sequence": 4,
+          "logical_request_sequence": 4,
+          "attempt": 1,
+          "lane": "memory_extraction",
+          "requested_provider": "openai_compatible",
+          "provider_profile": "nvidia",
+          "requested_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "wire_protocol": "open_ai_chat_completions",
+          "requested_service_tier": "standard",
+          "served_model": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "dispatch_evidence": "transport_dispatch",
+          "response_accepted": true,
+          "settlement": "settled",
+          "usage_authority": "provider_reported",
+          "input_tokens": 3008,
+          "cached_input_tokens": 0,
+          "output_tokens": 754,
+          "reasoning_output_tokens": 751,
+          "estimated_input_tokens": 3044,
+          "context_limit_unavailable_reason": "raw_context_window_unknown",
+          "requested_output_tokens": 2048,
+          "pricing": [
+            {
+              "origin": "unattributed",
+              "estimate_only": false,
+              "accounting_unavailable": true
+            }
+          ],
+          "cost_unavailable_reason": "pricing_unavailable",
+          "service_tier": "standard",
+          "service_tier_source": "requested"
+        }
+      ]
+    }
+  },
+  "provider": "openai_compatible",
+  "configured_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "memory_extraction_route": {
+    "provider": "openai_compatible",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+  },
+  "model_steps": 3,
+  "sandbox_degraded": false,
+  "approval_bypass": true
+}

@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: buildMinimalReport keeps the last result per cluster, sums cost and lists the timeline
+ok 1 - buildMinimalReport keeps the last result per cluster, sums cost and lists the timeline
+  ---
+  duration_ms: 5.3502
+  type: 'test'
+  ...
+# Subtest: writeMinimalReport skips a torn last line and readEvents names a missing file
+ok 2 - writeMinimalReport skips a torn last line and readEvents names a missing file
+  ---
+  duration_ms: 93.5408
+  type: 'test'
+  ...
+# Subtest: Markdown holds the summary, per-patient details, cost per cluster and the timeline
+ok 3 - Markdown holds the summary, per-patient details, cost per cluster and the timeline
+  ---
+  duration_ms: 5.9842
+  type: 'test'
+  ...
+# Subtest: HTML is one static page: inline CSS, no script, every value escaped
+ok 4 - HTML is one static page: inline CSS, no script, every value escaped
+  ---
+  duration_ms: 2.9383
+  type: 'test'
+  ...
+# Subtest: helpers group clusters, vet links and tolerate odd values
+ok 5 - helpers group clusters, vet links and tolerate odd values
+  ---
+  duration_ms: 2.5432
+  type: 'test'
+  ...
+# Subtest: writeReport leaves the profile directory out of report.md, report.html and report.json
+ok 6 - writeReport leaves the profile directory out of report.md, report.html and report.json
+  ---
+  duration_ms: 91.1397
+  type: 'test'
+  ...
+# Subtest: writeReport writes report.md, report.html and report.json from events.jsonl only
+ok 7 - writeReport writes report.md, report.html and report.json from events.jsonl only
+  ---
+  duration_ms: 37.6898
+  type: 'test'
+  ...
+# Subtest: opens one draft pull request on the fork, pushes the branch, and a second run does nothing new
+ok 8 - opens one draft pull request on the fork, pushes the branch, and a second run does nothing new
+  ---
+  duration_ms: 2248.4899
+  type: 'test'
+  ...
+# Subtest: a branch that moved off the accepted head is not pushed
+ok 9 - a branch that moved off the accepted head is not pushed
+  ---
+  duration_ms: 957.4314
+  type: 'test'
+  ...
+# Subtest: a wrong branch name or head is refused before any call
+ok 10 - a wrong branch name or head is refused before any call
+  ---
+  duration_ms: 739.7239
+  type: 'test'
+  ...
+# Subtest: assertOwnFork refuses the upstream repository and a fork of another owner
+ok 11 - assertOwnFork refuses the upstream repository and a fork of another owner
+  ---
+  duration_ms: 1.7849
+  type: 'test'
+  ...
+# Subtest: the pull request title and body carry no profile directory
+ok 12 - the pull request title and body carry no profile directory
+  ---
+  duration_ms: 4.4367
+  type: 'test'
+  ...
+# Subtest: the pull request body names the class, tests, Windows before and after, Linux run, checks and session
+ok 13 - the pull request body names the class, tests, Windows before and after, Linux run, checks and session
+  ---
+  duration_ms: 1.0289
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12275.2741

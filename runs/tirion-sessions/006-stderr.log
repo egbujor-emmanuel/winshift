@@ -1,0 +1,42 @@
+tirion : tirion: session sess_d0944065b4978697
+At line:1 char:888
++ ... = Get-Date; tirion --prompt "@prompts/003-ci-and-sonarqube.md" --allo ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_d0944065b4978697:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: shell, Get-Content package.json; git status --short; Get-ChildItem -Force -Name; git config core.autocrlf; 
+Test-Path .github
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+permission: shell, denied once: approval required but no permission prompt handler is available; network egress needs 
+a posture stated up front — a bare `--allow-network` or `[permissions] unattended_network_consent` for any command, 
+or, for a command that names its host, `--allow-network=<host>`, an `allow = ["Net(<host>)"]` rule or the shell 
+sandbox `egress_allowed_host_patterns` setting; the permission was applied
+tool: shell, gh api repos/actions/checkout/releases/latest --jq .tag_name; gh api 
+repos/actions/setup-node/releases/latest --jq .tag_name; gh api 
+repos/SonarSource/sonarqube-scan-action/releases/latest --jq .tag_name
+tool: shell, gh api repos/actions/checkout/releases/latest --jq .tag_name; gh api 
+repos/actions/setup-node/releases/latest --jq .tag_name; gh api 
+repos/SonarSource/sonarqube-scan-action/releases/latest --jq .tag_name, denied: the up-front headless network posture 
+did not permit this request; this command names no host, so only a bare `--allow-network` or `[permissions] 
+unattended_network_consent = "allow"` stated before the run covers it, if this egress is intended; capability=network 
+target=gh api repos/actions/checkout/releases/latest --jq .tag_name; gh api repos/actions/setup-node/releases/latest 
+--jq .tag_name; gh api repos/SonarSource/sonarqube-scan-action/releases/latest --jq .tag_name risk=high
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 33s, 2 tool calls, 1 denied, claude-sonnet-5-5, 49,723 input and 1,785 output tokens, $0.05, 
+session sess_d0944065b4978697

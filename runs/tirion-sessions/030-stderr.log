@@ -1,0 +1,63 @@
+tirion : tirion: session sess_97966d4c4e415b13
+At line:6 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_97966d4c4e415b13:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: grep, \.sort\(
+tool: read_slice, src/night/quota.ts
+tool: read_slice, src/inspect/anti-cheat.ts
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit · choose a Utility model in /config
+tool: grep, HARD_CODED
+tool: glob, src/util/*
+tool: glob, test/{night/quota,inspect/anti-cheat,util/*}.test.ts
+tool: shell, Get-Content test/night/quota.test.ts -TotalCount 12; "-----"; Get-Content test/inspect/anti-cheat.test.ts 
+-TotalCount 25; "-----"; Get-ChildItem test -Directory | Select -Expand Name; Select-String -Path src/**/*.ts -Pattern 
+"sort\(" | % { $_.Line }
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: apply_patch, src/util/compare.ts
+tool: grep, ^import
+tool: grep, ^import, failed: path does not exist or is inaccessible: 
+src/cli/report.ts,src/diagnose/cluster.ts,src/night/manifest.ts (did you mean: src/night/manifest.ts?)
+tool: grep, ^import
+tool: grep, ^import
+tool: grep, ^import
+tool: grep, ^import
+tool: apply_patch, src/cli/report.ts
+tool: read_slice, test/night/quota.test.ts
+tool: grep, ^describe\(|^\}\);
+tool: read_slice, test/inspect/anti-cheat.test.ts
+tool: apply_patch, test/inspect/anti-cheat.test.ts
+tool: shell, node --test "test/cli/**/*.test.ts" "test/night/quota.test.ts" "test/night/manifest*.test.ts" 
+"test/diagnose/**/*.test.ts" "test/inspect/**/*.test.ts" "test/util/**/*.test.ts" 2>&1 | Select-Object -Last 15; npm 
+run typecheck 2>&1 | Select-Object -Last 15
+permission: shell, allowed once without asking
+tool: shell, node --test "test/cli/**/*.test.ts" "test/night/quota.test.ts" "test/night/manifest*.test.ts" 
+"test/diagnose/**/*.test.ts" "test/inspect/**/*.test.ts" "test/util/**/*.test.ts" 2>&1 | Select-Object -Last 15
+tool: shell, git add src/util/compare.ts test/util/compare.test.ts src/cli/report.ts src/diagnose/cluster.ts 
+src/night/manifest.ts src/night/quota.ts src/inspect/anti-cheat.ts test/night/quota.test.ts 
+test/inspect/anti-cheat.test.ts; git commit -m "fix: explicit sort order and linear regexes (SonarQube S2871, S8786)"; 
+git status --short
+permission: shell, allowed once without asking
+tool: shell, node --test "test/cli/**/*.test.ts" "test/night/quota.test.ts" "test/night/manifest*.test.ts" 
+"test/diagnose/**/*.test.ts" "test/inspect/**/*.test.ts" "test/util/**/*.test.ts"
+tool: shell, npm run typecheck
+tirion: completed in 3m 44s, 23 tool calls, 9 files, claude-sonnet-5-5, 431,449 input and 8,613 output tokens, $0.28, 
+session sess_97966d4c4e415b13

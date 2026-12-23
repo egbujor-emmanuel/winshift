@@ -1,0 +1,173 @@
+2026-12-21 22:46:44 waiting until 12/21/2026 23:15:00
+2026-12-21 23:20:03 026 try 1 exit 1 after 5 min
+2026-12-21 23:20:03 026 rate limited; backing off 20 min
+2026-12-21 23:44:13 026 try 2 exit 1 after 4 min
+2026-12-21 23:44:14 026 rate limited; backing off 20 min
+2026-12-22 00:08:25 026 try 3 exit 1 after 4 min
+2026-12-22 00:08:25 026 rate limited; backing off 20 min
+2026-12-22 00:32:23 026 try 4 exit 1 after 4 min
+2026-12-22 00:32:23 026 rate limited; backing off 20 min
+2026-12-22 00:56:32 026 try 5 exit 1 after 4 min
+2026-12-22 00:56:32 026 rate limited; backing off 20 min
+2026-12-22 01:21:40 026 try 6 exit 1 after 5 min
+2026-12-22 01:21:40 026 rate limited; backing off 20 min
+2026-12-22 01:46:01 026 try 7 exit 1 after 4 min
+2026-12-22 01:46:01 026 rate limited; backing off 20 min
+2026-12-22 02:09:36 026 try 8 exit 1 after 4 min
+2026-12-22 02:09:36 026 rate limited; backing off 20 min
+2026-12-22 02:33:19 026 try 9 exit 1 after 4 min
+2026-12-22 02:33:19 026 rate limited; backing off 20 min
+2026-12-22 02:58:15 026 try 10 exit 1 after 5 min
+2026-12-22 02:58:15 026 rate limited; backing off 20 min
+2026-12-22 03:33:26 026 try 11 exit 1 after 15 min
+2026-12-22 03:33:26 026 rate limited; backing off 20 min
+2026-12-22 03:57:02 026 try 12 exit 0 after 4 min
+2026-12-22 03:57:02 026 committed
+2026-12-22 04:07:15 027 try 1 exit 0 after 10 min
+2026-12-22 04:07:15 027 committed
+2026-12-22 04:11:20 028 try 1 exit 0 after 4 min
+2026-12-22 04:11:20 028 committed
+2026-12-22 04:11:20 chain finished
+2026-12-22 10:41:05 021 seen; chain 022-024 starting
+2026-12-22 11:04:14 036 try 1 exit 1
+2026-12-22 11:04:14 036 rate limited; backing off 10 min
+2026-12-22 11:21:05 036 try 2 exit 1
+2026-12-22 11:21:05 036 rate limited; backing off 10 min
+2026-12-22 11:35:30 036 try 3 exit 0
+2026-12-22 11:35:30 036 committed
+2026-12-22 11:36:30 037 try 1 exit -1073741819
+2026-12-22 11:36:30 037 failed for another reason; stopping
+2026-12-22 11:37:34 chain 023-024 starting
+2026-12-22 11:37:55 037 try 1 exit -1073741819
+2026-12-22 11:37:55 037 tirion crashed; retrying in 2 min
+2026-12-22 11:40:12 037 try 2 exit -1073741819
+2026-12-22 11:40:12 037 tirion crashed; retrying in 2 min
+2026-12-22 11:45:38 chain 023-024 starting
+2026-12-22 11:57:54 037 try 1 exit 1
+2026-12-22 11:57:54 037 rate limited; backing off 10 min
+2026-12-22 12:15:20 037 try 2 exit 1
+2026-12-22 12:15:20 037 rate limited; backing off 10 min
+2026-12-22 12:49:31 037 try 3 exit 1
+2026-12-22 12:49:32 037 rate limited; backing off 10 min
+2026-12-22 12:50:40 chain 024 starting
+2026-12-22 12:56:51 038 try 1 exit 1
+2026-12-22 12:56:51 038 rate limited; backing off 10 min
+2026-12-22 13:14:19 038 try 2 exit 1
+2026-12-22 13:14:19 038 rate limited; backing off 10 min
+2026-12-22 13:31:22 038 try 3 exit 1
+2026-12-22 13:31:22 038 rate limited; backing off 10 min
+2026-12-22 13:43:10 038 try 4 exit 0
+2026-12-22 13:43:10 038 committed
+2026-12-22 13:43:11 chain 024 finished
+2026-12-22 13:43:27 chain 025 starting
+2026-12-22 13:52:18 039 try 1 exit 1
+2026-12-22 13:52:18 039 rate limited; backing off 10 min
+2026-12-22 14:04:50 039 try 2 exit 0
+2026-12-22 14:04:50 chain 025 finished
+2026-12-22 15:29:08 chain 027 starting
+2026-12-22 15:40:42 040 try 1 exit 1
+2026-12-22 15:40:43 040 rate limited; backing off 10 min
+2026-12-22 15:56:09 040 try 2 exit 1
+2026-12-22 15:56:09 040 rate limited; backing off 10 min
+2026-12-22 17:11:44 040 try 3 exit 0
+2026-12-22 17:11:44 040 committed
+2026-12-22 17:16:14 041 try 1 exit 1
+2026-12-22 17:16:14 041 rate limited; backing off 10 min
+2026-12-22 18:44:42 chain 028 starting
+2026-12-22 18:48:54 042 try 1 exit 0
+2026-12-22 18:48:54 042 committed
+2026-12-22 18:48:54 chain 028 finished
+2026-12-22 19:02:22 chain 029 starting
+2026-12-22 19:14:02 043 try 1 exit 1
+2026-12-22 19:14:02 043 rate limited; backing off 10 min
+2026-12-22 19:30:59 043 try 2 exit 1
+2026-12-22 19:30:59 043 rate limited; backing off 10 min
+2026-12-22 20:13:22 chain 026-030 starting
+2026-12-22 20:21:08 044 try 1 exit 0
+2026-12-22 20:21:08 044 committed
+2026-12-22 20:41:46 045 try 1 exit 0
+2026-12-22 20:41:46 045 committed
+2026-12-22 20:41:46 chain 026-030 finished
+2026-12-23 02:46:58 chain 031-032 starting
+2026-12-23 03:02:28 046 try 1 exit 1
+2026-12-23 03:02:28 046 rate limited; backing off 10 min
+2026-12-23 03:48:27 046 try 4 exit 0
+2026-12-23 03:48:28 046 committed
+2026-12-23 03:59:43 047 try 1 exit 1
+2026-12-23 03:59:43 047 rate limited; backing off 10 min
+2026-12-23 04:14:25 047 try 2 exit 1
+2026-12-23 04:14:26 047 rate limited; backing off 10 min
+2026-12-23 04:32:59 047 try 3 exit 1
+2026-12-23 04:32:59 047 rate limited; backing off 10 min
+2026-12-23 04:47:35 047 try 4 exit 0
+2026-12-23 04:47:35 047 committed
+2026-12-23 04:47:35 chain 031-032 finished
+2026-12-23 05:07:28 chain 033 starting
+2026-12-23 05:12:53 048 try 1 exit 1
+2026-12-23 05:12:53 048 rate limited; backing off 10 min
+2026-12-23 05:28:44 048 try 2 exit 1
+2026-12-23 05:28:44 048 rate limited; backing off 10 min
+2026-12-23 05:47:00 048 try 3 exit 1
+2026-12-23 05:47:01 048 rate limited; backing off 10 min
+2026-12-23 06:01:17 048 try 4 exit 1
+2026-12-23 06:01:17 048 rate limited; backing off 10 min
+2026-12-23 06:02:24 chain 034 not started: 033 is not committed
+2026-12-23 06:02:40 chain 035 not started: 034 is not committed
+2026-12-23 06:13:08 chain 034 starting
+2026-12-23 06:33:31 049 try 1 exit 0
+2026-12-23 06:33:32 049 committed
+2026-12-23 06:33:32 chain 034 finished
+2026-12-23 06:33:40 chain 035 starting
+2026-12-23 06:54:01 050 try 1 exit 0
+2026-12-23 06:54:01 050 failed for another reason; stopping
+2026-12-23 06:54:08 chain 036 not started: 035 is not committed
+2026-12-23 07:01:04 chain 037-036 starting
+2026-12-23 07:07:01 052 try 1 exit 0
+2026-12-23 07:07:01 052 committed
+2026-12-23 07:14:17 053 try 1 exit 1
+2026-12-23 07:14:18 053 rate limited; backing off 3 min
+2026-12-23 07:25:26 053 try 2 exit 1
+2026-12-23 07:25:27 053 committed
+2026-12-23 07:25:27 chain 037-036 finished
+2026-12-23 07:25:38 chain 038 starting
+2026-12-23 07:36:12 054 try 1 exit 0
+2026-12-23 07:36:12 054 committed
+2026-12-23 07:36:12 chain 038 finished
+2026-12-23 07:36:28 chain 039 starting
+2026-12-23 07:42:55 055 try 1 exit 0
+2026-12-23 07:42:55 055 committed
+2026-12-23 07:42:55 chain 039 finished
+2026-12-23 07:43:28 three pinned: ^0.182.0
+2026-12-23 07:43:28 chain 040 starting
+2026-12-23 07:50:14 056 try 1 exit 0
+2026-12-23 07:50:15 chain 040 finished
+2026-12-23 07:50:36 chain 041 starting
+2026-12-23 07:58:14 057 try 1 exit 1
+2026-12-23 07:58:15 057 rate limited; backing off 3 min
+2026-12-23 08:03:46 057 try 2 exit 1
+2026-12-23 08:03:47 057 rate limited; backing off 3 min
+2026-12-23 08:09:32 057 try 3 exit 1
+2026-12-23 08:09:33 057 rate limited; backing off 3 min
+2026-12-23 11:28:59 chain 043 starting
+2026-12-23 11:36:55 059 try 1 exit 0
+2026-12-23 11:36:56 059 committed
+2026-12-23 11:36:56 chain 043 finished
+2026-12-23 11:38:32 chain 044 starting
+2026-12-23 11:45:09 060 try 1 exit 1
+2026-12-23 11:45:10 060 rate limited; backing off 3 min
+2026-12-23 11:52:01 060 try 2 exit 1
+2026-12-23 11:52:01 060 rate limited; backing off 3 min
+# The lines below were recovered from the chains' console output: Add-Content failed from 11:52 to 12:08 while a log reader held this file open.
+2026-12-23 11:59:36 060 try 3 exit 1
+2026-12-23 11:59:36 060 committed
+2026-12-23 11:59:36 chain 044 finished
+2026-12-23 12:00:24 chain 045 starting
+2026-12-23 12:08:34 061 try 1 exit 1
+2026-12-23 12:08:34 061 rate limited; backing off 3 min
+2026-12-23 12:15:01 061 try 2 exit 0
+2026-12-23 12:15:01 061 committed
+2026-12-23 12:15:01 chain 045 finished
+2026-12-23 12:30:19 chain 046 starting
+2026-12-23 12:40:24 062 try 1 exit 0
+2026-12-23 12:40:24 062 committed
+2026-12-23 12:40:24 chain 046 finished

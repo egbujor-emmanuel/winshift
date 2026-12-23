@@ -1,0 +1,57 @@
+tirion : tirion: session sess_db5e4340e2bc5224
+At line:1 char:770
++ ... \winshift"; tirion --prompt "@prompts/026b-finish-night-loop.md" --fo ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_db5e4340e2bc5224:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: grep, sleep|RATE_WAIT|rateWait
+tool: grep, sleep|createGithubClient
+tool: read_slice, test/fixtures/night-child.ts
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit · choose a Utility model in /config
+tool: read_slice, src/night/patient-steps.ts
+tool: read_slice, src/witness/github.ts
+tool: grep, github\??:|fork\??:|wait\??:|interface .*Github
+tool: grep, 429|403|ratelimit|retry-after
+tool: glob, test/**/*fake*github*
+tool: grep, createServer|statusCode|writeHead|status\(|rate|setHeader
+tool: grep, fakeGithub|FakeGithub|createServer
+tool: read_slice, test/witness/server.ts
+tool: grep, sleep|wait|pollMs|setTimeout
+tool: read_slice, src/witness/runs.ts
+tool: read_slice, test/night/night.e2e.test.ts
+tool: grep, 60_000|60000|60 \* 1000|\b30_000|timeout
+tool: read_slice, src/witness/witness.ts
+tool: grep, 60_000|60000|\b61\b|setTimeout|retry
+tool: read_slice, src/witness/github.ts
+tool: grep, GithubClientOptions
+tool: grep, createGithubClient|github\b.*:
+tool: apply_patch, src/night/patient-steps.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 15
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, node --test test/night/night.e2e.test.ts 2>&1 | Select-Object -Last 40
+tool: shell, node --test test/night/night.e2e.test.ts 2>&1 | Select-Object -Last 40, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/night.e2e.test.ts 2>&1 | Select-Object -Last 40
+tirion: provider retry 1, stream reconnect, retrying in 0s
+tirion: failed after 4m 49s, 24 tool calls, 2 incomplete, 7 files, claude-sonnet-5-5, 767,216 input and 5,064 output 
+tokens, $0.38, session sess_db5e4340e2bc5224
+error: provider stream failed: Claude Code stopped before it answered · try again; gave up after 5 reconnect attempts 
+over 66s; try again
+  next: retry it in the session with `tirion --resume sess_db5e4340e2bc5224`

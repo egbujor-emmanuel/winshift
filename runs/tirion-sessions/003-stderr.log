@@ -1,0 +1,31 @@
+tirion : tirion: session sess_cd4e19b8036e7001
+At line:1 char:786
++ ... = Get-Date; tirion --resume sess_cd4e19b8036e7001 --allow-network=reg ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_cd4e19b8036e7001:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+permission: shell, allowed once by --allow-network
+tool: shell, npm install --registry=https://registry.npmjs.org/ 2>&1 | Select-Object -Last 15
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tirion: provider retry 1, stream reconnect, retrying in 0s
+tirion: failed after 1m 10s, 1 tool call running, claude-sonnet-5-5, 345,691 input and 420 output tokens, $0.19, 
+session sess_cd4e19b8036e7001
+error: provider stream failed: Claude Code stopped before it answered · try again; gave up after 5 reconnect attempts 
+over 28s; try again
+  next: retry it in the session with `tirion --resume sess_cd4e19b8036e7001`

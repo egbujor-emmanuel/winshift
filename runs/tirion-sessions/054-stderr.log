@@ -1,0 +1,73 @@
+tirion : tirion: session sess_596aa8895e9b7b94
+At <HOME>\hackathons\nightshift\winshift-chain-038.ps1:21 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_596aa8895e9b7b94:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: read_slice
+tool: grep, hour|Hour
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit ┬╖ choose a Utility model in /config
+tool: read_slice, web/src/night/Projector.tsx
+tool: read_slice, web/src/night/NightScene.tsx
+tool: grep, usePlayback|bounds
+tool: grep, initialPlayhead|nightBounds
+tool: grep, usePlayback
+tool: read_slice, web/src/night/SceneCanvas.tsx
+tool: read_slice, web/src/night/sceneMath.ts
+tool: grep, ^import|^test\(
+tool: read_slice, web/src/App.tsx
+tool: read_slice, web/src/night/intro.ts
+tool: grep, Mode\b
+tool: grep, timeline|sceneMath|\.js'
+tool: apply_patch, src/view/timeline.js
+tool: read_slice, web/src/lib/motion.ts
+tool: apply_patch, web/src/night/CameraRig.tsx
+tool: write_file, web/src/night/spacing.ts
+tool: write_file, web/src/night/Projector.tsx
+tool: apply_patch, web/src/night/SceneCanvas.tsx
+tool: shell, npx tsc --noEmit; if ($LASTEXITCODE -eq 0) { npm --prefix web run build } ; "exit $LASTEXITCODE"
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, node --test test/view/timeline.test.ts
+tool: shell, node --test test/view/timeline.test.ts, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, npm --prefix web run build; "exit $LASTEXITCODE"
+permission: shell, allowed once without asking
+tool: shell, node --test test/view/timeline.test.ts 2>&1 | Select-Object -Last 12; node --test test/view/dist.test.ts 
+2>&1 | Select-Object -Last 12
+permission: shell, allowed once without asking
+tool: shell, node bin/winshift.ts view --static runs/night-2026-12-22/view.html --run runs/night-2026-12-22; "exit 
+$LASTEXITCODE"; (Get-FileHash runs/night-2026-12-22/view.html -Algorithm SHA256).Hash.ToLower(); Select-String -Path 
+runs/night-2026-12-22/EXPORT.md -Pattern 'view\.html'
+tool: apply_patch, runs/night-2026-12-22/EXPORT.md
+tool: apply_patch, runs/night-2026-12-22/EXPORT.md, failed: expected_sha256 not provided and no read_slice snapshot 
+found; call read_slice first for search-replace patches
+tool: read_slice, runs/night-2026-12-22/EXPORT.md
+tool: apply_patch, runs/night-2026-12-22/EXPORT.md
+permission: shell, allowed once without asking
+tool: shell, node --test test/export/view.test.ts 2>&1 | Select-Object -Last 14
+tool: shell, git add src/view/timeline.js test/view/timeline.test.ts web/src src/view/dist/index.html 
+runs/night-2026-12-22/view.html runs/night-2026-12-22/EXPORT.md; git status --short; git commit -m "fix: the board 
+opens on the finished night, framed"; git status --short
+permission: shell, allowed once without asking
+tool: shell, node --test test/view/timeline.test.ts
+permission: shell, allowed once without asking
+tool: shell, node --test test/export/view.test.ts
+tirion: completed in 10m 15s, 32 tool calls, 1 running, 16 files, claude-sonnet-5-5, 824,959 input and 11,648 output 
+tokens, $0.41, session sess_596aa8895e9b7b94

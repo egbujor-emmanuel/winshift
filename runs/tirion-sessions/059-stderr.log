@@ -1,0 +1,61 @@
+tirion : tirion: session sess_db6d4509926dde28
+At <HOME>\hackathons\nightshift\winshift-chain-043.ps1:19 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_db6d4509926dde28:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: read_slice
+tool: grep, --root|demo:plug
+tool: glob, test/**/{timeouts,info-exclude}*.test.ts
+tool: grep, raisedTimeouts|excludeEntry|LAST_ARGUMENT
+tool: read_slice
+tool: apply_patch, src/inspect/timeouts.ts
+tool: apply_patch, scripts/pull-the-plug.ts
+tool: apply_patch, test/scripts/pull-the-plug.test.ts
+tool: shell, npx tsc --noEmit -p . ; "tsc exit $LASTEXITCODE"; node --test test/inspect/raised-timeout.test.ts 2>&1 | 
+Select-Object -Last 12; node --test test/night/byproducts.test.ts 2>&1 | Select-Object -Last 12
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, npx tsc --noEmit -p . ; "tsc exit $LASTEXITCODE"; node --test test/inspect/raised-timeout.test.ts 2>&1 | 
+Select-Object -Last 12; node --test test/night/byproducts.test.ts 2>&1 | Select-Object -Last 12, failed: exit 1
+tool: read_slice, src/night/info-exclude.ts
+permission: shell, allowed once without asking
+tool: shell, node --test test/inspect/raised-timeout.test.ts 2>&1 | Select-Object -Last 12; node --test 
+test/night/byproducts.test.ts 2>&1 | Select-Object -Last 12; node --test test/scripts/pull-the-plug.test.ts 2>&1 | 
+Select-Object -Last 14
+tool: shell, node --test test/inspect/raised-timeout.test.ts 2>&1 | Select-Object -Last 12; node --test 
+test/night/byproducts.test.ts 2>&1 | Select-Object -Last 12; node --test test/scripts/pull-the-plug.test.ts 2>&1 | 
+Select-Object -Last 14, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, Get-ChildItem $env:TEMP -Filter 'winshift-plug-*' | Select-Object Name; node --test 
+test/scripts/pull-the-plug.test.ts 2>&1 | Select-Object -First 60
+tool: shell, Get-ChildItem $env:TEMP -Filter 'winshift-plug-*' | Select-Object Name; node --test 
+test/scripts/pull-the-plug.test.ts 2>&1 | Select-Object -First 60, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, $d = Get-PSDrive -Name C; "free GB: {0:N2}" -f ($d.Free/1GB); $p = Join-Path $env:TEMP 
+'winshift-plug-1798021467188'; (Get-ChildItem $p -Recurse -Force -ErrorAction SilentlyContinue | Measure-Object Length 
+-Sum).Sum/1MB; (Get-Item $p).LastWriteTime
+permission: shell, allowed once without asking
+tool: shell, Get-ChildItem $env:TEMP -Filter 'winshift-plug-*' | Select-Object Name; git status --short
+tool: shell, git add -- .github/workflows/ci.yml .sonarcloud.properties scripts/pull-the-plug.ts 
+src/inspect/timeouts.ts src/night/info-exclude.ts test/inspect/raised-timeout.test.ts test/night/byproducts.test.ts 
+test/scripts/pull-the-plug.test.ts; git commit -m "fix: what SonarQube Cloud's automatic analysis found"; git status 
+--short
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 7m 29s, 15 tool calls, 3 failed, 9 files, claude-sonnet-5-5, 625,225 input and 13,117 output 
+tokens, $0.47, session sess_db6d4509926dde28

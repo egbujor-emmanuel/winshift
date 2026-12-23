@@ -1,0 +1,87 @@
+tirion : tirion: session sess_7c55ae8635fac37e
+At line:6 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_7c55ae8635fac37e:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: read_slice, src/diagnose/cluster.ts
+tool: glob, {src/diagnose/**,src/night/**,src/report/**,src/util/**,test/diagnose/**,test/night/**,test/report/**,test/
+fixtures/reporters/**}
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit · choose a Utility model in /config
+tool: read_slice, test/diagnose/cluster.test.ts
+tool: grep, appendFile|writeFile|events\.jsonl|night\.log
+tool: grep, cluster|Cluster
+tool: read_slice, src/log/events.ts
+tool: read_slice, src/classify/rules.ts
+tool: grep, clusterFailures|normaliseEvidence|clusterId\(|renderMarkdown|renderHtml|buildPrBody|writeFileAtomic
+tool: read_slice
+permission: shell, allowed once without asking
+tool: shell, @' import { readFileSync } from 'node:fs'; import { classifyFailure } from './src/classify/rules.ts'; 
+import { parseVitestEvidence } from './src/intake/parse/vitest-evidence.ts'; const t = 
+readFileSync('test/fixtures/reporters/vitest-evidence-json-schema.json','utf8'); for (const f of 
+parseVitestEvidence(t,'C:/work/json-schema').failures) { const c = classifyFailure(f); console.log(c.cls.padEnd(15), 
+f.file, '|', f.title.slice(0,60), '|', JSON.stringify(c.evidence).slice(0,110), 
+c.cls==='OTHER'?JSON.stringify(f.message.slice(0,80)):''); } '@ | Set-Content -Encoding utf8 $env:TEMP\dump.mts; node 
+--no-warnings $env:TEMP\dump.mts 2>&1 | Select-Object -First 5; Copy-Item $env:TEMP\dump.mts .\_dump.mts; node 
+--no-warnings _dump.mts 2>&1 | Select-Object -First 40; Remove-Item _dump.mts
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: grep, c-[0-9a-f]{12}|clustersStep|\.clusters\b|createRunLog\(
+tool: grep, c-[0-9a-f]{12}|clustersStep|\.clusters\b|createRunLog\(, failed: path does not exist or is inaccessible: 
+The system cannot find the file specified. (os error 2); requested path: src,test; correct or locate the path with 
+glob or grep, then retry
+tool: read_slice, src/report/minimal.ts
+tool: glob, test/{log,util}/**
+tool: grep, c-[0-9a-f]{12}|clustersStep|createRunLog\(|clusterFailures
+tool: grep, c-[0-9a-f]{12}|createRunLog\(|clusterFailures
+tool: read_slice, test/log/events.test.ts
+tool: write_file, src/util/redact.ts
+tool: apply_patch, src/util/redact.ts
+tool: write_file, src/diagnose/shape.ts
+tool: write_file, src/diagnose/split.ts
+tool: write_file, src/diagnose/split.ts
+tool: write_file, src/diagnose/cluster.ts
+tool: apply_patch, src/log/events.ts
+tool: apply_patch, src/report/write.ts
+tool: read_slice
+tool: apply_patch, src/report/minimal.ts
+tool: apply_patch, test/diagnose/cluster.test.ts
+tool: write_file, test/diagnose/shape.test.ts
+tool: write_file, test/diagnose/split.test.ts
+tool: write_file, test/util/redact.test.ts
+tool: read_slice, test/log/events.test.ts
+tool: apply_patch, test/log/events.test.ts
+tool: grep, buildPrBody|writeReport|prTitle
+tool: read_slice, test/report/render.test.ts
+tool: read_slice, test/report/reporter.test.ts
+tool: apply_patch, test/report/render.test.ts
+tool: read_slice, test/report/reporter.test.ts
+tool: apply_patch, test/report/reporter.test.ts
+tool: shell, node --test "test/diagnose/**/*.test.ts" "test/night/**/*.test.ts" "test/report/**/*.test.ts" 
+"test/util/**/*.test.ts" "test/log/**/*.test.ts" 2>&1 | Select-Object -Last 40; npm run typecheck 2>&1 | Select-Object 
+-Last 15
+permission: shell, allowed once without asking
+tool: shell, node --test "test/diagnose/**/*.test.ts" "test/night/**/*.test.ts" "test/report/**/*.test.ts" 
+"test/util/**/*.test.ts" "test/log/**/*.test.ts" 2>&1 | Select-Object -Last 60
+tool: shell, git add src/util/redact.ts src/diagnose src/log/events.ts src/report test/diagnose test/util test/log 
+test/report; git commit -m "feat: cluster by root cause and redact the profile path from everything WinShift writes" 
+2>&1 | Select-Object -Last 3; git status --short
+permission: shell, allowed once without asking
+tool: shell, node --test "test/diagnose/**/*.test.ts" "test/night/**/*.test.ts" "test/report/**/*.test.ts" 
+"test/util/**/*.test.ts" "test/log/**/*.test.ts"

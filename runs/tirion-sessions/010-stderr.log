@@ -1,0 +1,51 @@
+tirion : tirion: session sess_26871ebc996ee489
+At line:1 char:840
++ ... = Get-Date; tirion --prompt "A previous session rewrote the regular e ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_26871ebc996ee489:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: shell, git status --short; git diff --stat
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, git diff; Get-Content src/classify/scan.ts
+tool: shell, npm test 2>&1 | Select-Object -Last 25; npm run typecheck 2>&1 | Select-Object -Last 25
+permission: shell, allowed once without asking
+tool: shell, npm test 2>&1 | Select-Object -Last 20; "exit=$LASTEXITCODE"
+tool: read_slice, test/classify/linear-time.test.ts
+permission: shell, allowed once without asking
+tool: shell, 1..4 | ForEach-Object { node --test test/classify/linear-time.test.ts 2>&1 | Select-String -Pattern 
+'took|^ℹ (pass|fail)' }
+tool: apply_patch, test/classify/linear-time.test.ts
+tool: shell, npm test 2>&1 | Select-Object -Last 12; npm run typecheck 2>&1 | Select-Object -Last 5; npm run coverage 
+2>&1 | Select-Object -Last 40
+tool: shell, npm test 2>&1 | Select-Object -Last 12; npm run typecheck 2>&1 | Select-Object -Last 5; npm run coverage 
+2>&1 | Select-Object -Last 40, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, npm test 2>&1 | Select-String -Pattern '^ℹ (tests|pass|fail)|✖'; "test exit=$LASTEXITCODE"; npm run 
+typecheck 2>&1 | Select-Object -Last 4; "typecheck exit=$LASTEXITCODE"; npm run coverage 2>&1 | Select-Object -Last 
+40; "cov exit=$LASTEXITCODE"
+tirion: provider retry 1, stream reconnect, retrying in 0s
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+warning: session finalization is waiting for 1 background task (#9 shell running — shell yielded its task handle after 
+120000 ms and is still running); no later turn can use its result, so it has 60s to finish before this run stops it 
+and exits
+tirion: failed after 6m 23s, 9 tool calls, 2 incomplete, 1 file, claude-sonnet-5-5, 358,868 input and 2,333 output 
+tokens, $0.17, session sess_26871ebc996ee489
+error: provider stream failed: Claude Code stopped before it answered · try again; gave up after 5 reconnect attempts 
+over 46s; try again
+  next: retry it in the session with `tirion --resume sess_26871ebc996ee489`

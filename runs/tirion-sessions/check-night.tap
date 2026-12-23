@@ -1,0 +1,357 @@
+TAP version 13
+# Subtest: writes a heartbeat with the current phase, and stops
+ok 1 - writes a heartbeat with the current phase, and stops
+  ---
+  duration_ms: 128.8742
+  type: 'test'
+  ...
+# Subtest: a failing log does not stop the timer
+ok 2 - a failing log does not stop the timer
+  ---
+  duration_ms: 55.7298
+  type: 'test'
+  ...
+# Subtest: installCommand
+    # Subtest: every manager skips install scripts by default
+    ok 1 - every manager skips install scripts by default
+      ---
+      duration_ms: 3.621
+      type: 'test'
+      ...
+    # Subtest: installScripts: true is the explicit opt-in
+    ok 2 - installScripts: true is the explicit opt-in
+      ---
+      duration_ms: 2.4762
+      type: 'test'
+      ...
+    # Subtest: a manager that is not in a fixed place is an error naming it
+    ok 3 - a manager that is not in a fixed place is an error naming it
+      ---
+      duration_ms: 1.5364
+      type: 'test'
+      ...
+    1..3
+ok 3 - installCommand
+  ---
+  duration_ms: 11.722
+  type: 'suite'
+  ...
+# Subtest: installCommand with Yarn 2+
+    # Subtest: runs the repo yarnPath under node with --immutable --mode=skip-build
+    ok 1 - runs the repo yarnPath under node with --immutable --mode=skip-build
+      ---
+      duration_ms: 0.9018
+      type: 'test'
+      ...
+    # Subtest: uses process.execPath when no node path is given, and scripts opt-in drops skip-build
+    ok 2 - uses process.execPath when no node path is given, and scripts opt-in drops skip-build
+      ---
+      duration_ms: 0.5165
+      type: 'test'
+      ...
+    # Subtest: berry without a yarnPath uses the found yarn with the berry arguments
+    ok 3 - berry without a yarnPath uses the found yarn with the berry arguments
+      ---
+      duration_ms: 0.6034
+      type: 'test'
+      ...
+    # Subtest: Yarn 1 is unchanged
+    ok 4 - Yarn 1 is unchanged
+      ---
+      duration_ms: 0.7876
+      type: 'test'
+      ...
+    # Subtest: a yarnPath without its repository is an error; the option is ignored for other managers
+    ok 5 - a yarnPath without its repository is an error; the option is ignored for other managers
+      ---
+      duration_ms: 49.0975
+      type: 'test'
+      ...
+    1..5
+ok 4 - installCommand with Yarn 2+
+  ---
+  duration_ms: 52.9366
+  type: 'suite'
+  ...
+# Subtest: installDependencies
+    # Subtest: a Yarn 4 repo installs through its own yarnPath, once, at the repository root
+    ok 1 - a Yarn 4 repo installs through its own yarnPath, once, at the repository root
+      ---
+      duration_ms: 166.4053
+      type: 'test'
+      ...
+    # Subtest: a Yarn 1 repo keeps --frozen-lockfile --ignore-scripts and records no yarn setup
+    ok 2 - a Yarn 1 repo keeps --frozen-lockfile --ignore-scripts and records no yarn setup
+      ---
+      duration_ms: 14.0402
+      type: 'test'
+      ...
+    # Subtest: runs with no GitHub or other secrets in its environment, and without scripts
+    ok 3 - runs with no GitHub or other secrets in its environment, and without scripts
+      ---
+      duration_ms: 12.6551
+      type: 'test'
+      ...
+    # Subtest: no lockfile, no install
+    ok 4 - no lockfile, no install
+      ---
+      duration_ms: 4.237
+      type: 'test'
+      ...
+    1..4
+ok 5 - installDependencies
+  ---
+  duration_ms: 198.8453
+  type: 'suite'
+  ...
+# Subtest: a second night is refused while the first one lives, and may start after the release
+ok 6 - a second night is refused while the first one lives, and may start after the release
+  ---
+  duration_ms: 74.1853
+  type: 'test'
+  ...
+# Subtest: a lock whose pid is dead is taken over, and says from whom
+ok 7 - a lock whose pid is dead is taken over, and says from whom
+  ---
+  duration_ms: 16.1861
+  type: 'test'
+  ...
+# Subtest: an unreadable lock file is taken over; release leaves another owner's lock alone
+ok 8 - an unreadable lock file is taken over; release leaves another owner's lock alone
+  ---
+  duration_ms: 24.9704
+  type: 'test'
+  ...
+# Subtest: pidIsAlive knows this process and not an impossible pid
+ok 9 - pidIsAlive knows this process and not an impossible pid
+  ---
+  duration_ms: 1.058
+  type: 'test'
+  ...
+# Subtest: resolveManager
+    # Subtest: npm, pnpm and yarn run as a JS entry point under Node
+    ok 1 - npm, pnpm and yarn run as a JS entry point under Node
+      ---
+      duration_ms: 4.6611
+      type: 'test'
+      ...
+    # Subtest: Corepack's folder is the fallback, and the lib layout is searched too
+    ok 2 - Corepack's folder is the fallback, and the lib layout is searched too
+      ---
+      duration_ms: 0.9698
+      type: 'test'
+      ...
+    # Subtest: a missing manager fails naming it, and PATH is never looked at
+    ok 3 - a missing manager fails naming it, and PATH is never looked at
+      ---
+      duration_ms: 4.7493
+      type: 'test'
+      ...
+    # Subtest: bun lives in BUN_INSTALL or ~/.bun, by absolute path
+    ok 4 - bun lives in BUN_INSTALL or ~/.bun, by absolute path
+      ---
+      duration_ms: 1.4368
+      type: 'test'
+      ...
+    1..4
+ok 10 - resolveManager
+  ---
+  duration_ms: 14.8615
+  type: 'suite'
+  ...
+# Subtest: a night killed mid-cluster with SIGKILL resumes and finishes without repeating side effects
+ok 11 - a night killed mid-cluster with SIGKILL resumes and finishes without repeating side effects
+  ---
+  duration_ms: 38575.0013
+  type: 'test'
+  ...
+# Subtest: parsePatients
+    # Subtest: accepts upstream, sha and notes
+    ok 1 - accepts upstream, sha and notes
+      ---
+      duration_ms: 5.0527
+      type: 'test'
+      ...
+    # Subtest: installScripts is an optional boolean, off unless given
+    ok 2 - installScripts is an optional boolean, off unless given
+      ---
+      duration_ms: 1.7306
+      type: 'test'
+      ...
+    # Subtest: packageDir is an optional relative POSIX path
+    ok 3 - packageDir is an optional relative POSIX path
+      ---
+      duration_ms: 1.7118
+      type: 'test'
+      ...
+    # Subtest: names the entry and the field of every problem
+    ok 4 - names the entry and the field of every problem
+      ---
+      duration_ms: 1.3726
+      type: 'test'
+      ...
+    # Subtest: refuses more patients than the limit
+    ok 5 - refuses more patients than the limit
+      ---
+      duration_ms: 3.5213
+      type: 'test'
+      ...
+    1..5
+ok 12 - parsePatients
+  ---
+  duration_ms: 17.4176
+  type: 'suite'
+  ...
+# Subtest: loadPatients
+    # Subtest: reads a file, and says why it cannot
+    ok 1 - reads a file, and says why it cannot
+      ---
+      duration_ms: 141.2929
+      type: 'test'
+      ...
+    # Subtest: the shipped starter file is valid
+    ok 2 - the shipped starter file is valid
+      ---
+      duration_ms: 3.6544
+      type: 'test'
+      ...
+    1..2
+ok 13 - loadPatients
+  ---
+  duration_ms: 146.0188
+  type: 'suite'
+  ...
+# Subtest: resetTime
+    # Subtest: reads the printed local time
+    ok 1 - reads the printed local time
+      ---
+      duration_ms: 3.431
+      type: 'test'
+      ...
+    # Subtest: falls back to the printed wait
+    ok 2 - falls back to the printed wait
+      ---
+      duration_ms: 0.8546
+      type: 'test'
+      ...
+    # Subtest: a 50,000-character near-miss wait is rejected within 100 ms
+    ok 3 - a 50,000-character near-miss wait is rejected within 100 ms
+      ---
+      duration_ms: 4.5087
+      type: 'test'
+      ...
+    # Subtest: is undefined when nothing parses
+    ok 4 - is undefined when nothing parses
+      ---
+      duration_ms: 32.4744
+      type: 'test'
+      ...
+    1..4
+ok 14 - resetTime
+  ---
+  duration_ms: 45.2702
+  type: 'suite'
+  ...
+# Subtest: sleepUntil
+    # Subtest: sleeps in slices of at most 60 seconds
+    ok 1 - sleeps in slices of at most 60 seconds
+      ---
+      duration_ms: 6.545
+      type: 'test'
+      ...
+    # Subtest: stops at the stop time
+    ok 2 - stops at the stop time
+      ---
+      duration_ms: 0.5372
+      type: 'test'
+      ...
+    # Subtest: does not sleep when the time has come, and reports each slice
+    ok 3 - does not sleep when the time has come, and reports each slice
+      ---
+      duration_ms: 0.8224
+      type: 'test'
+      ...
+    1..3
+ok 15 - sleepUntil
+  ---
+  duration_ms: 9.5686
+  type: 'suite'
+  ...
+# Subtest: linkNodeModules
+    # Subtest: links the root node_modules, and a monorepo package node_modules, once each, and keeps them out of commits
+    ok 1 - links the root node_modules, and a monorepo package node_modules, once each, and keeps them out of commits
+      ---
+      duration_ms: 3135.8064
+      type: 'test'
+      ...
+    1..1
+ok 16 - linkNodeModules
+  ---
+  duration_ms: 3146.1599
+  type: 'suite'
+  ...
+# Subtest: resolveYarnPath
+    # Subtest: resolves relative to the repository root and checks the file
+    ok 1 - resolves relative to the repository root and checks the file
+      ---
+      duration_ms: 39.7089
+      type: 'test'
+      ...
+    # Subtest: refuses a path that leaves the repository
+    ok 2 - refuses a path that leaves the repository
+      ---
+      duration_ms: 8.7928
+      type: 'test'
+      ...
+    # Subtest: refuses a missing file, a directory and a wrong extension
+    ok 3 - refuses a missing file, a directory and a wrong extension
+      ---
+      duration_ms: 10.0899
+      type: 'test'
+      ...
+    # Subtest: refuses a link that points out of the repository
+    ok 4 - refuses a link that points out of the repository # SKIP this account cannot create symlinks
+      ---
+      duration_ms: 49.9193
+      type: 'test'
+      ...
+    1..4
+ok 17 - resolveYarnPath
+  ---
+  duration_ms: 113.2381
+  type: 'suite'
+  ...
+# Subtest: detectYarn
+    # Subtest: a yarnPath makes it berry and is returned relative with forward slashes
+    ok 1 - a yarnPath makes it berry and is returned relative with forward slashes
+      ---
+      duration_ms: 51.6577
+      type: 'test'
+      ...
+    # Subtest: packageManager yarn@4 alone is berry without a yarnPath; no signal is not berry
+    ok 2 - packageManager yarn@4 alone is berry without a yarnPath; no signal is not berry
+      ---
+      duration_ms: 25.971
+      type: 'test'
+      ...
+    # Subtest: a yarnPath that escapes the repository is refused
+    ok 3 - a yarnPath that escapes the repository is refused
+      ---
+      duration_ms: 82.1428
+      type: 'test'
+      ...
+    1..3
+ok 18 - detectYarn
+  ---
+  duration_ms: 162.2707
+  type: 'suite'
+  ...
+1..18
+# tests 45
+# suites 11
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 40305.2111

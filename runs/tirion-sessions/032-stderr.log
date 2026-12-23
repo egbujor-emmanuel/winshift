@@ -1,0 +1,68 @@
+tirion : tirion: session sess_b4a6c4977a227abc
+At line:8 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_b4a6c4977a227abc:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: read_slice, src/util/redact.ts
+tool: read_slice, src/cli/main.ts
+tool: glob, {src/cli,test/cli,test/util}/**
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit · choose a Utility model in /config
+tool: read_slice, src/cli/report.ts
+tool: read_slice, test/cli/report.test.ts
+tool: read_slice, test/util/redact.test.ts
+tool: read_slice, src/cli/types.ts
+tool: glob, src/*/*.ts
+tool: grep, export (async )?function (assertDate|runDir|[a-zA-Z]*Dir)
+tool: read_slice, test/cli/main.test.ts
+tool: apply_patch, src/util/redact.ts
+tool: write_file, src/export/lines.ts
+tool: write_file, src/export/classify.ts
+tool: write_file, src/export/copy.ts
+tool: write_file, src/export/verify.ts
+tool: write_file, src/export/manifest.ts
+tool: write_file, src/export/run-export.ts
+tool: write_file, src/cli/export.ts
+tool: apply_patch, src/cli/main.ts
+tool: apply_patch, src/export/run-export.ts
+tool: write_file, test/cli/export.test.ts
+tool: apply_patch, test/cli/export.test.ts
+tool: shell, node --test "test/cli/**/*.test.ts" "test/util/**/*.test.ts" 2>&1 | Select-Object -Last 15; npm run 
+typecheck 2>&1 | Select-Object -Last 15
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+permission: shell, allowed once without asking
+tool: shell, node --test "test/cli/**/*.test.ts" "test/util/**/*.test.ts" 2>&1 | Select-Object -Last 15
+tool: shell, node --test "test/cli/**/*.test.ts" "test/util/**/*.test.ts" 2>&1 | Select-Object -Last 15, failed: exit 1
+tool: apply_patch, test/cli/export.test.ts
+tool: read_slice, test/cli/export.test.ts
+permission: shell, allowed once without asking
+tool: shell, node --test "test/cli/**/*.test.ts" "test/util/**/*.test.ts" 2>&1 | Select-Object -Last 15
+tool: write_file, test/util/redact-leak.test.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 15
+permission: shell, allowed once without asking
+tool: shell, node --test "test/cli/**/*.test.ts" "test/util/**/*.test.ts" 2>&1 | Select-Object -Last 8; if 
+($LASTEXITCODE -eq 0) { git add src/export src/cli/export.ts src/cli/main.ts src/util/redact.ts 
+test/cli/export.test.ts test/util/redact-leak.test.ts; git commit -m "feat: export a redacted copy of a night's run 
+folder for publishing"; git status --short }
+permission: shell, allowed once without asking
+tool: shell, node --test "test/cli/**/*.test.ts" "test/util/**/*.test.ts"
+tool: shell, npm run typecheck
+tirion: completed in 4m 07s, 32 tool calls, 25 files, claude-sonnet-5-5, 674,771 input and 19,110 output tokens, 
+$0.43, session sess_b4a6c4977a227abc

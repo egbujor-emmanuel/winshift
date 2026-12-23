@@ -1,0 +1,47 @@
+tirion : tirion: session sess_63c1e5bfbdacf701
+At <HOME>\hackathons\nightshift\winshift-chain-037.ps1:21 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_63c1e5bfbdacf701:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit ┬╖ choose a Utility model in /config
+tool: shell, git status --short; git log --oneline -3; git diff HEAD --stat
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: diff_context
+tool: read_slice, test/cli/redact-output.test.ts
+tool: shell, node --test test/cli/redact-output.test.ts 2>&1 | Select-Object -Last 25
+tool: shell, node --test test/cli/redact-output.test.ts 2>&1 | Select-Object -Last 25, failed: exit 1
+tool: shell, node --test test/cli/doctor.test.ts 2>&1 | Select-Object -Last 25
+tool: shell, node --test test/cli/doctor.test.ts 2>&1 | Select-Object -Last 25, failed: exit 1
+tool: shell, npx tsc --noEmit 2>&1 | Select-Object -Last 20
+tool: shell, node --test --test-isolation=none test/cli/redact-output.test.ts 2>&1 | Select-Object -Last 25
+tool: shell, node --test --test-isolation=none test/cli/doctor.test.ts 2>&1 | Select-Object -Last 40
+tool: shell, node --test --test-isolation=none test/cli/doctor.test.ts 2>&1 | Select-Object -Last 40, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test test/cli/doctor.test.ts 2>&1 | Select-Object -Last 14
+tool: shell, git add src/cli/doctor.ts src/cli/main.ts src/cli/night.ts src/cli/view.ts test/cli/doctor.test.ts 
+test/cli/redact-output.test.ts; git commit -m "fix: redact the profile from everything the CLI prints"; git status 
+--short
+tirion: provider retry 1, stream reconnect, retrying in 0s
+tirion: failed after 7m 22s, 10 tool calls, 5 incomplete, 1 file, claude-sonnet-5-5, 373,822 input and 1,380 output 
+tokens, $0.21, session sess_63c1e5bfbdacf701
+error: provider stream failed: Claude Code stopped before it answered ┬╖ try again; gave up after 5 reconnect attempts 
+over 50s; try again
+  next: retry it in the session with `tirion --resume sess_63c1e5bfbdacf701`

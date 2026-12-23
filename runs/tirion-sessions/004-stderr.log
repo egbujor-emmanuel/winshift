@@ -1,0 +1,30 @@
+tirion : tirion: session sess_cd4e19b8036e7001
+At line:1 char:786
++ ... = Get-Date; tirion --resume sess_cd4e19b8036e7001 --prompt "npm insta ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_cd4e19b8036e7001:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+permission: shell, allowed once without asking
+tool: shell, npm run typecheck; "typecheck exit=$LASTEXITCODE"
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): nobody could be asked, so the run's one-call 
+allowance let this command run outside the OS sandbox once
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): nobody could be asked, so the run's 
+one-call allowance let this command run outside the OS sandbox once); a headless run has nobody to answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): nobody could be asked, so the run's one-call 
+allowance let this command run outside the OS sandbox once
+permission: shell, allowed once without asking
+tool: shell, npm test 2>&1 | Select-Object -Last 12; "test exit=$LASTEXITCODE"
+tool: shell, git add package-lock.json; git commit -m "chore: lockfile and passing typecheck" 2>&1 | Select-Object 
+-Last 3; git status --short
+tirion: completed in 31s, 3 tool calls, claude-sonnet-5-5, 155,505 input and 972 output tokens, $0.18, session 
+sess_cd4e19b8036e7001

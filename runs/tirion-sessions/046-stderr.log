@@ -1,0 +1,62 @@
+tirion : tirion: session sess_e0b8c588e5bc7cef
+At <HOME>\hackathons\nightshift\winshift-chain-031-032.ps1:20 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_e0b8c588e5bc7cef:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit ┬╖ choose a Utility model in /config
+tool: shell, git status --short; git log --oneline -5; git branch -a
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: diff_context
+permission: shell, denied once: approval required but no permission prompt handler is available; network egress needs 
+a posture stated up front ΓÇö a bare `--allow-network` or `[permissions] unattended_network_consent` for any command, 
+or, for a command that names its host, `--allow-network=<host>`, an `allow = ["Net(<host>)"]` rule or the shell 
+sandbox `egress_allowed_host_patterns` setting; the permission was applied
+tool: shell, Get-Content test/night/diagnose.ts; Get-Content test/night/repair-backoff.test.ts; Get-Content 
+test/night/world.test.ts | Select-Object -First 80; git branch -r; git ls-remote --heads origin
+tool: shell, Get-Content test/night/diagnose.ts; Get-Content test/night/repair-backoff.test.ts; Get-Content 
+test/night/world.test.ts | Select-Object -First 80; git branch -r; git ls-remote --heads origin, denied: no up-front 
+headless network posture was stated; this command names no host, so only a bare `--allow-network` or `[permissions] 
+unattended_network_consent = "allow"` stated before the run covers it, if this egress is intended; capability=network 
+target=Get-Content test/night/diagnose.ts; Get-Content test/night/repair-backoff.test.ts; Get-Content 
+test/night/world.test.ts | Select-Object -First 80; git branch -r; git ls-remote --heads origin risk=high
+tool: grep, headSha|state\.heads|followWitnessHead
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 15
+tool: read_slice, test/night/night.e2e.test.ts
+tool: grep, git\(|delay|^import
+tool: apply_patch, test/night/night.e2e.test.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 8; node --test test/night/world.test.ts 
+test/night/repair-backoff.test.ts 2>&1 | Select-Object -Last 25
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 8; node --test test/night/world.test.ts 
+test/night/repair-backoff.test.ts 2>&1 | Select-Object -Last 25, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/world.test.ts test/night/repair-backoff.test.ts 2>&1 | Select-Object -Last 25
+permission: shell, allowed once without asking
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 5; $LASTEXITCODE; node --test test/night/watch.test.ts 2>&1 
+| Select-Object -Last 14
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/night.e2e.test.ts 2>&1 | Select-Object -Last 12
+tool: shell, git add src/night/repair.ts test/night/world.ts test/witness/server.ts test/night/diagnose.ts 
+test/night/repair-backoff.test.ts test/night/world.test.ts test/night/night.e2e.test.ts; git commit -q -m "fix: the 
+watch tests pass on Linux"; git status --short; git log --oneline -1
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/night.e2e.test.ts
+tirion: completed in 5m 19s, 14 tool calls, 2 incomplete, 1 file, claude-sonnet-5-5, 434,401 input and 3,614 output 
+tokens, $0.15, session sess_e0b8c588e5bc7cef

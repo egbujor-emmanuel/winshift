@@ -1,0 +1,66 @@
+tirion : tirion: session sess_2e70e21170817840
+At line:8 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_2e70e21170817840:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: read_slice
+tool: glob, test/{inspect,diagnose}/**/*.ts
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit · choose a Utility model in /config
+tool: read_slice, src/inspect/anti-cheat.ts
+tool: grep, checkAssertions|^import|^function|^const|^describe|^test
+tool: grep, ^import|^function|^const|^describe|SUFFIXED|starTempNames
+tool: read_slice, src/inspect/patch.ts
+tool: read_slice, test/inspect/anti-cheat.test.ts
+tool: read_slice, test/inspect/anti-cheat.test.ts
+tool: write_file, src/inspect/separator-normalisation.ts
+tool: apply_patch, src/diagnose/shape.ts
+tool: apply_patch, src/inspect/anti-cheat.ts
+tool: write_file, test/inspect/separator-normalisation.test.ts
+tool: apply_patch, test/inspect/anti-cheat.test.ts
+tool: apply_patch, test/diagnose/shape.test.ts
+tool: shell, node --test "test/inspect/**/*.test.ts" "test/diagnose/**/*.test.ts" 2>&1 | Select-Object -Last 15; npm 
+run typecheck 2>&1 | Select-Object -Last 15
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+permission: shell, allowed once without asking
+tool: shell, node --test "test/inspect/**/*.test.ts" "test/diagnose/**/*.test.ts" 2>&1 | Select-Object -Last 15
+tool: shell, node --test "test/inspect/**/*.test.ts" "test/diagnose/**/*.test.ts" 2>&1 | Select-Object -Last 15, 
+failed: exit 1
+tool: apply_patch, src/inspect/separator-normalisation.ts
+permission: shell, allowed once without asking
+tool: shell, node --test "test/inspect/**/*.test.ts" "test/diagnose/**/*.test.ts" 2>&1 | Select-Object -Last 15; npm 
+run typecheck 2>&1 | Select-Object -Last 15
+permission: shell, allowed once without asking
+tool: shell, node --test "test/inspect/**/*.test.ts" "test/diagnose/**/*.test.ts" 2>&1 | Select-String -Pattern "not 
+ok|✖|^# (pass|fail)|test/.*:\d+" | Select-Object -First 15
+tool: shell, node --test "test/inspect/**/*.test.ts" "test/diagnose/**/*.test.ts" 2>&1 | Select-String -Pattern "not 
+ok|✖|^# (pass|fail)|test/.*:\d+" | Select-Object -First 15, failed: exit 1
+tool: apply_patch, src/diagnose/shape.ts
+permission: shell, allowed once without asking
+tool: shell, node --test "test/inspect/**/*.test.ts" "test/diagnose/**/*.test.ts" 2>&1 | Select-Object -Last 15; npm 
+run typecheck 2>&1 | Select-Object -Last 15
+tool: shell, git add src/inspect/anti-cheat.ts src/inspect/separator-normalisation.ts src/diagnose/shape.ts 
+test/inspect/anti-cheat.test.ts test/inspect/separator-normalisation.test.ts test/diagnose/shape.test.ts; git commit 
+-m "feat: anti-cheat allows a pure separator normalisation of an expectation, nothing more" ; git status --short
+permission: shell, allowed once without asking
+tool: shell, node --test "test/inspect/**/*.test.ts" "test/diagnose/**/*.test.ts"
+tool: shell, npm run typecheck
+tirion: completed in 6m 49s, 24 tool calls, 9 files, claude-sonnet-5-5, 567,757 input and 14,820 output tokens, $0.37, 
+session sess_2e70e21170817840

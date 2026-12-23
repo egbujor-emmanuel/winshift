@@ -1,0 +1,312 @@
+TAP version 13
+# Subtest: resolveTirionBinary
+    # Subtest: WINSHIFT_TIRION wins and must be an existing absolute file
+    ok 1 - WINSHIFT_TIRION wins and must be an existing absolute file
+      ---
+      duration_ms: 37.5953
+      type: 'test'
+      ...
+    # Subtest: a relative name is refused, never looked up on PATH
+    ok 2 - a relative name is refused, never looked up on PATH
+      ---
+      duration_ms: 1.6064
+      type: 'test'
+      ...
+    # Subtest: a missing file and a directory are refused
+    ok 3 - a missing file and a directory are refused
+      ---
+      duration_ms: 5.6934
+      type: 'test'
+      ...
+    # Subtest: on Windows the default is under LOCALAPPDATA; elsewhere there is none
+    ok 4 - on Windows the default is under LOCALAPPDATA; elsewhere there is none
+      ---
+      duration_ms: 1.2266
+      type: 'test'
+      ...
+    1..4
+ok 1 - resolveTirionBinary
+  ---
+  duration_ms: 89.6326
+  type: 'suite'
+  ...
+# Subtest: launchSpec runs scripts under this Node and real binaries as themselves
+ok 2 - launchSpec runs scripts under this Node and real binaries as themselves
+  ---
+  duration_ms: 0.7509
+  type: 'test'
+  ...
+# Subtest: runFixer
+    # Subtest: a good run commits the change on winshift/<cluster-id> in a worktree, and journals it under the :fix key
+    ok 1 - a good run commits the change on winshift/<cluster-id> in a worktree, and journals it under the :fix key
+      ---
+      duration_ms: 2045.7377
+      type: 'test'
+      ...
+    # Subtest: a re-run replays the journal: Tirion is not run twice, the worktree is reused
+    ok 2 - a re-run replays the journal: Tirion is not run twice, the worktree is reused
+      ---
+      duration_ms: 2389.8852
+      type: 'test'
+      ...
+    # Subtest: a stream failure is retried once in a fresh session with a handoff, never with --resume, and keeps the cut-off session id
+    ok 3 - a stream failure is retried once in a fresh session with a handoff, never with --resume, and keeps the cut-off session id
+      ---
+      duration_ms: 602426.9653
+      type: 'test'
+      ...
+    # Subtest: a non-zero exit with a session id is retried once; a second failure ends as failed, not a third run
+    ok 4 - a non-zero exit with a session id is retried once; a second failure ends as failed, not a third run
+      ---
+      duration_ms: 1876.2642
+      type: 'test'
+      ...
+    # Subtest: a failure with no session id cannot be resumed and is not retried
+    ok 5 - a failure with no session id cannot be resumed and is not retried
+      ---
+      duration_ms: 1474.2441
+      type: 'test'
+      ...
+    # Subtest: quota exhausted is a typed result with the reset time as printed, and is not retried
+    ok 6 - quota exhausted is a typed result with the reset time as printed, and is not retried
+      ---
+      duration_ms: 1427.9064
+      type: 'test'
+      ...
+    # Subtest: a clean run that changes nothing is no-change
+    ok 7 - a clean run that changes nothing is no-change
+      ---
+      duration_ms: 1725.2038
+      type: 'test'
+      ...
+    # Subtest: a missing Tirion binary and a bad patient commit are failed results
+    ok 8 - a missing Tirion binary and a bad patient commit are failed results
+      ---
+      duration_ms: 726.6883
+      type: 'test'
+      ...
+    # Subtest: a feedback round resumes the session with the findings and commits on the same branch
+    ok 9 - a feedback round resumes the session with the findings and commits on the same branch
+      ---
+      duration_ms: 2836.3522
+      type: 'test'
+      ...
+    1..9
+ok 3 - runFixer
+  ---
+  duration_ms: 616932.8845
+  type: 'suite'
+  ...
+# Subtest: runFixer rate-limit backoff
+    # Subtest: 2 cut-offs then success: accepted after waits of 10 and 10 minutes, never with --resume
+    ok 1 - 2 cut-offs then success: accepted after waits of 10 and 10 minutes, never with --resume
+      ---
+      duration_ms: 2656.8223
+      type: 'test'
+      ...
+    # Subtest: 5 cut-offs: deferred after 4 retries, with all waits 10, 10, 20, 20 minutes
+    ok 2 - 5 cut-offs: deferred after 4 retries, with all waits 10, 10, 20, 20 minutes
+      ---
+      duration_ms: 2841.546
+      type: 'test'
+      ...
+    # Subtest: a stop time 15 minutes away: deferred when the second wait would pass it, with no further Tirion call
+    ok 3 - a stop time 15 minutes away: deferred when the second wait would pass it, with no further Tirion call
+      ---
+      duration_ms: 1698.7867
+      type: 'test'
+      ...
+    # Subtest: kill and resume between retry 2 and retry 3: retry 3 runs once, retries 1 and 2 are not repeated
+    ok 4 - kill and resume between retry 2 and retry 3: retry 3 runs once, retries 1 and 2 are not repeated
+      ---
+      duration_ms: 3691.6868
+      type: 'test'
+      ...
+    # Subtest: quota exhaustion in a retry still goes to the quota path
+    ok 5 - quota exhaustion in a retry still goes to the quota path
+      ---
+      duration_ms: 1708.8539
+      type: 'test'
+      ...
+    # Subtest: a 429 on stderr with a non-zero exit counts as a rate limit
+    ok 6 - a 429 on stderr with a non-zero exit counts as a rate limit
+      ---
+      duration_ms: 2383.772
+      type: 'test'
+      ...
+    1..6
+ok 4 - runFixer rate-limit backoff
+  ---
+  duration_ms: 14982.6307
+  type: 'suite'
+  ...
+# Subtest: ensureWorktree
+    # Subtest: reuses its worktree and an existing branch; refuses a branch that does not descend from the patient commit
+    ok 1 - reuses its worktree and an existing branch; refuses a branch that does not descend from the patient commit
+      ---
+      duration_ms: 3084.025
+      type: 'test'
+      ...
+    # Subtest: a directory that is in the way is refused
+    ok 2 - a directory that is in the way is refused
+      ---
+      duration_ms: 873.9282
+      type: 'test'
+      ...
+    1..2
+ok 5 - ensureWorktree
+  ---
+  duration_ms: 3958.3646
+  type: 'suite'
+  ...
+# Subtest: buildFixPrompt
+    # Subtest: states the class, each failing test, and the rules
+    ok 1 - states the class, each failing test, and the rules
+      ---
+      duration_ms: 2.9584
+      type: 'test'
+      ...
+    # Subtest: excerpts are bounded and surplus tests are counted, not listed
+    ok 2 - excerpts are bounded and surplus tests are counted, not listed
+      ---
+      duration_ms: 1.1262
+      type: 'test'
+      ...
+    # Subtest: knock-on tests are listed and an absent expected/actual leaves no empty block
+    ok 3 - knock-on tests are listed and an absent expected/actual leaves no empty block
+      ---
+      duration_ms: 1.0906
+      type: 'test'
+      ...
+    1..3
+ok 6 - buildFixPrompt
+  ---
+  duration_ms: 8.2692
+  type: 'suite'
+  ...
+# Subtest: feedback and resume prompts keep the rules and carry the findings as data
+ok 7 - feedback and resume prompts keep the rules and carry the findings as data
+  ---
+  duration_ms: 0.7639
+  type: 'test'
+  ...
+# Subtest: bound leaves short text alone
+ok 8 - bound leaves short text alone
+  ---
+  duration_ms: 2.3726
+  type: 'test'
+  ...
+# Subtest: parseTirionResult
+    # Subtest: reads the session, outcome, classification, final text and cost
+    ok 1 - reads the session, outcome, classification, final text and cost
+      ---
+      duration_ms: 4.6657
+      type: 'test'
+      ...
+    # Subtest: a banner around the JSON object is tolerated
+    ok 2 - a banner around the JSON object is tolerated
+      ---
+      duration_ms: 1.1051
+      type: 'test'
+      ...
+    # Subtest: missing optional fields stay undefined; the final text is bounded
+    ok 3 - missing optional fields stay undefined; the final text is bounded
+      ---
+      duration_ms: 2.8747
+      type: 'test'
+      ...
+    # Subtest: wrong types are ignored, and what is not a Tirion result is refused with a reason
+    ok 4 - wrong types are ignored, and what is not a Tirion result is refused with a reason
+      ---
+      duration_ms: 0.7636
+      type: 'test'
+      ...
+    1..4
+ok 9 - parseTirionResult
+  ---
+  duration_ms: 12.9167
+  type: 'suite'
+  ...
+# Subtest: parseQuota
+    # Subtest: the exact quota line gives the wait and the local reset time as printed
+    ok 1 - the exact quota line gives the wait and the local reset time as printed
+      ---
+      duration_ms: 1.0617
+      type: 'test'
+      ...
+    # Subtest: a quota line without a time still counts; other text does not
+    ok 2 - a quota line without a time still counts; other text does not
+      ---
+      duration_ms: 0.5057
+      type: 'test'
+      ...
+    # Subtest: a prefix before the message and CRLF line ends are fine
+    ok 3 - a prefix before the message and CRLF line ends are fine
+      ---
+      duration_ms: 0.5419
+      type: 'test'
+      ...
+    1..3
+ok 10 - parseQuota
+  ---
+  duration_ms: 2.7673
+  type: 'suite'
+  ...
+# Subtest: hasStreamFailure finds the provider stream failure
+ok 11 - hasStreamFailure finds the provider stream failure
+  ---
+  duration_ms: 0.452
+  type: 'test'
+  ...
+# Subtest: the arguments are exactly the headless contract
+ok 12 - the arguments are exactly the headless contract
+  ---
+  duration_ms: 5.3773
+  type: 'test'
+  ...
+# Subtest: runAttempt
+    # Subtest: a good run gives the parsed result
+    ok 1 - a good run gives the parsed result
+      ---
+      duration_ms: 255.835
+      type: 'test'
+      ...
+    # Subtest: the quota line on stderr is parsed
+    ok 2 - the quota line on stderr is parsed
+      ---
+      duration_ms: 254.0174
+      type: 'test'
+      ...
+    # Subtest: a stream failure and an unparseable stdout are recorded, not thrown
+    ok 3 - a stream failure and an unparseable stdout are recorded, not thrown
+      ---
+      duration_ms: 282.7543
+      type: 'test'
+      ...
+    # Subtest: a program that cannot start is a not-run attempt
+    ok 4 - a program that cannot start is a not-run attempt
+      ---
+      duration_ms: 6.1128
+      type: 'test'
+      ...
+    # Subtest: SONAR_TOKEN, GITHUB_TOKEN, GH_TOKEN and GITHUB_PAT never reach Tirion
+    ok 5 - SONAR_TOKEN, GITHUB_TOKEN, GH_TOKEN and GITHUB_PAT never reach Tirion
+      ---
+      duration_ms: 215.5093
+      type: 'test'
+      ...
+    1..5
+ok 13 - runAttempt
+  ---
+  duration_ms: 1016.5478
+  type: 'suite'
+  ...
+1..13
+# tests 41
+# suites 8
+# pass 41
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 644630.5963

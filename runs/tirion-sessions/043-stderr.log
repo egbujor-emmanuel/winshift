@@ -1,0 +1,54 @@
+tirion : tirion: session sess_f0794018790268c3
+At <HOME>\hackathons\nightshift\winshift-chain-029.ps1:19 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_f0794018790268c3:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit ┬╖ choose a Utility model in /config
+tool: shell, git status --short; git log --oneline -5; git diff --stat
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, git diff; Get-Content src/night/byproducts.ts, src/night/fork-push.ts, src/night/info-exclude.ts, 
+src/night/pr-tidy.ts
+tool: read_slice
+tool: diff_context
+tool: shell, node --test test/night/byproducts.test.ts 2>&1 | Select-Object -Last 30; node --test 
+test/night/pr-tidy.test.ts 2>&1 | Select-Object -Last 30
+tool: shell, node --test test/night/byproducts.test.ts 2>&1 | Select-Object -Last 30; node --test 
+test/night/pr-tidy.test.ts 2>&1 | Select-Object -Last 30, failed: exit 1
+tool: grep, intakeStep|runIntake
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/byproducts.test.ts 2>&1 | Select-Object -Last 30
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/pr-tidy.test.ts 2>&1 | Select-Object -Last 25; npm run typecheck 2>&1 | 
+Select-Object -Last 15
+tool: shell, Get-ChildItem test/night -Name | Select-String 'recheck|fixed|deps|watch-upstream|patient-steps'
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/pr-recheck.test.ts 2>&1 | Select-Object -Last 14
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/worktree-deps.test.ts 2>&1 | Select-Object -Last 12
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/watch-upstream.test.ts 2>&1 | Select-Object -Last 16
+tool: shell, git add src/night/byproducts.ts src/night/fork-push.ts src/night/info-exclude.ts src/night/pr-tidy.ts 
+src/night/fixed-comment.ts src/night/patient-steps.ts src/night/pr-recheck.ts src/night/watch-upstream.ts 
+src/night/worktree-deps.ts test/night/byproducts.test.ts test/night/pr-tidy.test.ts 
+prompts/029-test-byproducts-stay-out-of-fixes.md; git commit -q -m "fix: files a test run leaves behind stay out of 
+the fix"; git status --short | Select-Object -First 5; git log --oneline -1
+tirion: completed in 6m 48s, 13 tool calls, 1 failed, 4 files, claude-sonnet-5-5, 422,793 input and 3,056 output 
+tokens, $0.15, session sess_f0794018790268c3

@@ -1,0 +1,63 @@
+tirion : tirion: session sess_fa2f679db79dac02
+At <HOME>\hackathons\nightshift\winshift-chain-022-024.ps1:24 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_fa2f679db79dac02:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: shell, git status --short; git log --oneline | Select-Object -First 4
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: read_slice, src/intake/yarnrc.ts
+tool: read_slice, src/night/unlocked-install.ts
+tool: read_slice, src/util/redact.ts
+tool: grep, resolved\.json|yarnrc|describe\(
+tool: shell, git diff --stat; Get-Content src/night/disk-guard.ts; Get-Content test/night/disk-guard.test.ts | 
+Select-Object -First 80
+tool: read_slice, prompts/022-no-lockfile-and-fileless-failures.md
+tool: shell, git show --stat HEAD | Select-Object -First 30; git show --stat HEAD~1 | Select-Object -First 30
+tool: shell, git diff src test
+tool: grep, yarnrc|parseYarnrc
+tool: grep, installUnlocked|resolved\.json|redact
+tool: grep, installUnlocked|lowDiskReason|disk-guard
+tool: read_slice, src/night/night.ts
+tool: grep, deferred-stop|deferred-quota
+tool: read_slice, test/night/install.test.ts
+tool: read_slice, test/night/install.test.ts
+tool: apply_patch, src/intake/yarnrc.ts
+tool: read_slice, test/intake/package-dir.test.ts
+tool: apply_patch, test/intake/package-dir.test.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 15
+tool: shell, node --test "test/night/**/*.test.ts" 2>&1 | Select-Object -Last 15
+tool: shell, node --test "test/night/**/*.test.ts" 2>&1 | Select-Object -Last 15, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test "test/night/**/*.test.ts" 2>&1 | Select-Object -Last 15
+permission: shell, allowed once without asking
+tool: shell, node --test "test/cli/**/*.test.ts" 2>&1 | Select-Object -Last 15
+permission: shell, allowed once without asking
+tool: shell, node --test "test/intake/**/*.test.ts" 2>&1 | Select-Object -Last 15
+tool: shell, git add src/cli/doctor-checks.ts src/night/night.ts src/night/patient-flow.ts src/night/disk-guard.ts 
+src/night/unlocked-install.ts src/intake/yarnrc.ts test/cli/doctor.test.ts test/night/disk-guard.test.ts 
+test/night/install.test.ts test/intake/package-dir.test.ts; git commit -m "fix: install patients without a lockfile, 
+and judge file-less failures by title" -m "Disk guard (WINSHIFT_MIN_FREE_GB, doctor Free disk row), linear yarnrc 
+comment strip, redacted resolved.json"; git status --short | Select-Object -First 5
+permission: shell, allowed once without asking
+tool: shell, npm run typecheck; "typecheck exit $LASTEXITCODE"; node --test test/night/install.test.ts 
+test/intake/package-dir.test.ts test/night/disk-guard.test.ts test/cli/doctor.test.ts 2>&1 | Select-String '^ℹ 
+(tests|pass|fail)'; "test exit $LASTEXITCODE"
+tirion: completed in 4m 17s, 26 tool calls, 1 failed, 7 files, claude-sonnet-5-5, 650,146 input and 6,959 output 
+tokens, $0.37, session sess_fa2f679db79dac02

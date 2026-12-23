@@ -1,0 +1,36 @@
+tirion : tirion: session sess_9474cdeb3f7ab6be
+At <HOME>\hackathons\nightshift\winshift-chain-024.ps1:20 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_9474cdeb3f7ab6be:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: grep, export function renderWorkflow|packageDirProblem|yarnPath|^import
+tool: grep, ^import|^test\(|^describe\(|^ (it|test)\(|renderWorkflow\(
+tool: shell, git status --short; npm run typecheck 2>&1 | Select-Object -Last 15; node --test 
+test/witness/workflow.test.ts 2>&1 | Select-Object -Last 15
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, git status --short; npm run typecheck 2>&1 | Select-Object -Last 15; node --test 
+test/witness/workflow.test.ts 2>&1 | Select-Object -Last 15, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test test/witness/workflow.test.ts test/intake/package-dir.test.ts 2>&1 | Select-Object -Last 15
+tool: shell, git add src/intake/package-dir.ts src/witness/workflow.ts test/intake/package-dir.test.ts 
+test/witness/workflow.test.ts; git commit -m "fix: allowlist and quote patient paths that reach the Witness workflow"; 
+git status --short | Select-Object -First 3
+tirion: completed in 1m 41s, 5 tool calls, 1 failed, claude-sonnet-5-5, 126,746 input and 1,358 output tokens, $0.09, 
+session sess_9474cdeb3f7ab6be

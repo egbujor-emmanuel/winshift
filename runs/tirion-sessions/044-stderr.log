@@ -1,0 +1,59 @@
+tirion : tirion: session sess_9af139221f16e73b
+At <HOME>\hackathons\nightshift\winshift-chain-026-030.ps1:20 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_9af139221f16e73b:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: read_slice
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit ┬╖ choose a Utility model in /config
+permission: shell, allowed once without asking
+tool: shell, $sw=[Diagnostics.Stopwatch]::StartNew(); node --test --test-reporter=spec test/night/watch-kill.test.ts 
+2>&1 | Select-Object -Last 15; $sw.Elapsed.TotalSeconds
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, node --test --test-reporter=spec test/night/watch-upstream.test.ts 2>&1 | Select-Object -Last 15
+tool: shell, node --test --test-reporter=spec test/night/watch-upstream.test.ts 2>&1 | Select-Object -Last 15, failed: 
+exit 1
+permission: shell, allowed once without asking
+tool: shell, $sw=[Diagnostics.Stopwatch]::StartNew(); node --test --test-reporter=spec test/night/watch-kill.test.ts 
+2>&1 | Select-Object -Last 15; $sw.Elapsed.TotalSeconds
+tool: grep, sleep|setTimeout|delay\(|pollMs|install
+permission: shell, allowed once without asking
+tool: shell, $sw=[Diagnostics.Stopwatch]::StartNew(); node --test --test-reporter=spec 
+test/night/watch-upstream.test.ts 2>&1 | Select-Object -Last 15; $sw.Elapsed.TotalSeconds
+tool: apply_patch, test/night/watch-kill.test.ts
+tool: grep, kaoto|json-schema|trash-cli
+tool: apply_patch, test/night/watch-kill.test.ts, failed: expected_sha256 not provided and no read_slice snapshot 
+found; the lines around the match are under current_text, and an edit within them needs no read
+tool: apply_patch, test/night/patients.test.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 15
+tool: apply_patch, test/night/watch-kill.test.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 15
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/patients.test.ts 2>&1 | Select-Object -Last 15
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/watch-kill.test.ts 2>&1 | Select-Object -Last 15
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/watch-upstream.test.ts 2>&1 | Select-Object -Last 15
+tool: shell, git add test/night/watch-kill.test.ts test/night/watch-upstream.test.ts test/night/patients.test.ts; git 
+commit -q -m "test: the watch tests leave headroom for a slow coverage run" ; git status --short
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/watch-upstream.test.ts
+tirion: completed in 7m 38s, 17 tool calls, 1 failed, 5 files, claude-sonnet-5-5, 486,280 input and 5,031 output 
+tokens, $0.26, session sess_9af139221f16e73b

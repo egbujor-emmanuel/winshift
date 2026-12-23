@@ -1,0 +1,41 @@
+tirion : tirion: session sess_40c28eac7c14b01b
+At line:1 char:669
++ ... = Get-Date; tirion --prompt "@prompts/010-fix-sonarqube-reporter.md"  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_40c28eac7c14b01b:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: read_slice, src/intake/reporters/vitest-evidence.mjs
+tool: glob, test/intake/**/*vitest*
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit · choose a Utility model in /config
+tool: read_slice, test/intake/reporters/vitest-evidence.test.ts
+tool: apply_patch, src/intake/reporters/vitest-evidence.mjs
+tool: shell, node --test "test/intake/**/*.test.ts" "test/classify/**/*.test.ts"; npm run typecheck
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+permission: shell, allowed once without asking
+tool: shell, node --test "test/intake/**/*.test.ts" "test/classify/**/*.test.ts"; "exit=$LASTEXITCODE"; npm run 
+typecheck; "exit=$LASTEXITCODE"
+tool: shell, git add src/intake/reporters/vitest-evidence.mjs test/intake/reporters/vitest-evidence.test.ts; git 
+commit -m "fix: explicit default message in the Vitest evidence reporter (SonarQube S3403)"; git status --short
+permission: shell, allowed once without asking
+tool: shell, npm run typecheck
+permission: shell, allowed once without asking
+tool: shell, node --test "test/intake/**/*.test.ts" "test/classify/**/*.test.ts"
+tirion: completed in 1m 33s, 9 tool calls, 2 files, claude-sonnet-5-5, 267,029 input and 2,573 output tokens, $0.18, 
+session sess_40c28eac7c14b01b

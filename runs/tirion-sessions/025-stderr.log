@@ -1,0 +1,48 @@
+tirion : tirion: session sess_18dc24a63dcdae5f
+At line:1 char:1957
++ ... = Get-Date; tirion --prompt $st[1] --format result-json --access work ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_18dc24a63dcdae5f:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit · choose a Utility model in /config
+tool: shell, git status --short; git diff --stat; Get-Content prompts/012-fixer-and-inspector.md
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+permission: shell, allowed once without asking
+tool: shell, Get-ChildItem -Recurse src/diagnose,src/fix,src/inspect,test/diagnose,test/fix,test/inspect,src/witness/fl
+aky.ts,test/witness/flaky.test.ts,test/fixtures/fake-tirion.mjs | ? {!$_.PSIsContainer} | % { 
+"$($_.FullName.Substring((Get-Location).Path.Length+1)) $((Get-Content $_.FullName).Count)" }; git diff
+tool: shell, Get-Content src/fix/fixer.ts; "-----"; Get-Content test/fix/fixer.test.ts; "-----"; Get-Content 
+test/fix/fake.ts; "----"; Get-Content test/fixtures/fake-tirion.mjs
+tool: shell, Get-Content src/fix/tirion.ts; "-----"; Get-Content src/fix/result.ts | Select-Object -First 101
+tool: read_slice, src/fix/fixer.ts
+tool: grep, buildHandoffPrompt|resume|stream failure
+tool: shell, node --test "test/witness/**/*.test.ts" "test/diagnose/**/*.test.ts" "test/fix/**/*.test.ts" 
+"test/inspect/**/*.test.ts" 2>&1 | Select-Object -Last 25; npm run typecheck 2>&1 | Select-Object -Last 15
+tool: grep, fresh session with a handoff
+permission: shell, allowed once without asking
+tool: shell, node --test "test/witness/**/*.test.ts" "test/diagnose/**/*.test.ts" "test/fix/**/*.test.ts" 
+"test/inspect/**/*.test.ts" 2>&1 | Select-Object -Last 14; npm run typecheck 2>&1 | Select-Object -Last 5
+tirion: provider retry 1, stream reconnect, retrying in 0s
+tool: shell, git add src/intake/command.ts src/intake/exec.ts src/witness/compare.ts src/witness/flaky.ts src/diagnose 
+src/fix src/inspect test/witness/flaky.test.ts test/diagnose test/fix test/inspect test/fixtures/fake-tirion.mjs; git 
+commit -m "feat: flaky rerun, root-cause clusters, Tirion Fixer and anti-cheat Inspector" 2>&1 | Select-Object -Last 
+5; git status --short
+tirion: completed in 3m 32s, 10 tool calls, 1 running, 1 file, claude-sonnet-5-5, 334,378 input and 2,475 output 
+tokens, $0.21, session sess_18dc24a63dcdae5f

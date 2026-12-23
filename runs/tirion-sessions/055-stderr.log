@@ -1,0 +1,65 @@
+tirion : tirion: session sess_4f6e9ab8ee50e30b
+At <HOME>\hackathons\nightshift\winshift-chain-039.ps1:21 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_4f6e9ab8ee50e30b:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: read_slice, runs/demo/pull-the-plug.ts
+tool: read_slice, tsconfig.json
+tool: read_slice, sonar-project.properties
+tool: read_slice, package.json
+tool: grep, pull-the-plug
+tool: read_slice, src/util/redact.ts
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit ┬╖ choose a Utility model in /config
+tool: read_slice, test/fixtures/night-child.ts
+tool: read_slice, README.md
+tool: glob, test/night/night.e2e.test.ts
+tool: glob, scripts/**
+tool: shell, git status --short; Get-Content .git/info/exclude
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: read_slice, test/night/night.e2e.test.ts
+tool: grep, --run
+tool: read_slice, test/night/world.ts
+tool: write_file, scripts/pull-the-plug.ts
+tool: write_file, test/scripts/pull-the-plug.test.ts
+tool: apply_patch, tsconfig.json
+tool: shell, npx tsc --noEmit; "tsc exit $LASTEXITCODE"; node --test test/scripts/pull-the-plug.test.ts 2>&1 | 
+Select-Object -Last 40
+tool: shell, npx tsc --noEmit; "tsc exit $LASTEXITCODE"; node --test test/scripts/pull-the-plug.test.ts 2>&1 | 
+Select-Object -Last 40, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test test/scripts/pull-the-plug.test.ts 2>&1 | Select-Object -Last 40
+tool: shell, node --test test/scripts/pull-the-plug.test.ts 2>&1 | Select-Object -Last 40, failed: exit 1
+tool: apply_patch, test/scripts/pull-the-plug.test.ts
+tool: shell, node --test --test-name-pattern="rejects a hold" test/scripts/pull-the-plug.test.ts 2>&1 | Select-Object 
+-Last 25
+tool: shell, node --test --test-name-pattern="rejects a hold" test/scripts/pull-the-plug.test.ts 2>&1 | Select-Object 
+-Last 25, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test --test-name-pattern="rejects a hold" test/scripts/pull-the-plug.test.ts 2>&1 | Select-Object 
+-Last 25; npx tsc --noEmit; "tsc exit $LASTEXITCODE"
+tool: shell, git add scripts/pull-the-plug.ts test/scripts/pull-the-plug.test.ts tsconfig.json package.json README.md; 
+git commit -q -m "feat: npm run demo:plug, the pull-the-plug test you can watch"; git status --short
+tool: shell, npx tsc --noEmit
+permission: shell, allowed once without asking
+tool: shell, node --test --test-name-pattern="rejects a hold" test/scripts/pull-the-plug.test.ts
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 6m 10s, 25 tool calls, 2 failed, 13 files, claude-sonnet-5-5, 551,498 input and 13,729 output 
+tokens, $0.37, session sess_4f6e9ab8ee50e30b

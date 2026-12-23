@@ -1,0 +1,44 @@
+tirion : tirion: session sess_cf5373ceeadb4ed1
+At <HOME>\hackathons\nightshift\winshift-chain-025.ps1:22 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_cf5373ceeadb4ed1:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: shell, git status --short; git log --oneline -3
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, git add test/fixtures/night-child.ts test/night/night.e2e.test.ts prompts/025-e2e-night-virtual-clock.md; 
+git commit -m "test: the SIGKILL e2e night runs the watch phase on a virtual clock"; git status --short | 
+Select-Object -First 3
+tool: read_slice, src/witness/workflow.ts
+tool: read_slice, src/witness/workflow.ts
+tool: grep, packageDirProblem
+tool: read_slice, src/intake/package-dir.ts
+tool: grep, packageDir|yarnPath|refusing
+tool: apply_patch, src/witness/workflow.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 15
+tool: shell, node --test test/witness/workflow.test.ts 2>&1 | Select-Object -Last 15
+tool: shell, node --test test/witness/workflow.test.ts 2>&1 | Select-Object -Last 15, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test test/witness/workflow.test.ts 2>&1 | Select-Object -Last 15
+tool: shell, git add src/witness/workflow.ts test/witness/workflow.test.ts; git commit -m "fix: renderWorkflow 
+re-validates patient paths"; git status --short | Select-Object -First 2
+permission: shell, allowed once without asking
+tool: shell, node --test test/witness/workflow.test.ts
+tirion: completed in 2m 20s, 13 tool calls, 3 files, claude-sonnet-5-5, 274,731 input and 3,362 output tokens, $0.14, 
+session sess_cf5373ceeadb4ed1

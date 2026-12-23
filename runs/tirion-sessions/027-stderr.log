@@ -1,0 +1,109 @@
+tirion : tirion: session sess_08c861949923dec6
+At <HOME>\hackathons\nightshift\winshift-build-chain.ps1:30 char:5
++     tirion --prompt $prompt --format result-json --access workspace - ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_08c861949923dec6:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: read_slice, prompts/013-reporter-and-night-loop.md
+tool: glob, src/night/**
+tool: glob, src/**/*.ts
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit ┬╖ choose a Utility model in /config
+tool: read_slice
+tool: grep, Reporter|morning report|doctor|Morning report
+tool: read_slice
+tool: read_slice
+tool: glob, test/**/*
+tool: read_slice
+tool: grep, export (interface|type|function|async function)|^ [a-zA-Z]+\??:
+tool: read_slice, test/witness/server.ts
+tool: grep, push|fork|origin
+tool: read_slice, src/inspect/inspector.ts
+tool: read_slice, src/witness/branch.ts
+tool: read_slice, src/durable/journal.ts
+tool: read_slice, src/witness/runs.ts
+tool: read_slice, src/inspect/inspector.ts
+tool: read_slice, src/durable/journal.ts
+tool: read_slice, src/diagnose/cluster.ts
+tool: grep, epochId|attempt|takeOver
+tool: read_slice, test/report/minimal.test.ts
+tool: read_slice, src/witness/git.ts
+tool: grep, runOmegaDurableTaskEpoch
+tool: grep, ^export (async )?(function|interface|const|type)|winshift/
+tool: read_slice, test/cli/main.test.ts
+tool: shell, Get-Content package.json; git status --short; git log --oneline -3
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: read_slice
+tool: grep, status === "failed"|"failed"
+tool: grep, ^export
+tool: grep, ^export
+tool: read_slice, test/fix/fake.ts
+tool: read_slice, test/witness/repo.ts
+tool: write_file, src/report/pr-body.ts
+tool: write_file, src/report/reporter.ts
+tool: write_file, src/night/report-step.ts
+tool: apply_patch, src/report/reporter.ts
+tool: write_file, src/night/report-step.ts
+tool: apply_patch, src/night/patient-flow.ts
+tool: apply_patch, src/report/minimal.ts
+tool: write_file, src/report/summary.ts
+tool: write_file, src/report/markdown.ts
+tool: write_file, src/report/html.ts
+tool: write_file, src/report/write.ts
+tool: apply_patch, src/night/night.ts
+tool: write_file, src/cli/doctor-checks.ts
+tool: write_file, src/cli/doctor.ts
+tool: write_file, src/cli/report.ts
+tool: apply_patch, src/cli/main.ts
+tool: apply_patch, test/witness/server.ts
+tool: write_file, test/report/reporter.test.ts
+tool: write_file, test/report/render.test.ts
+tool: write_file, test/cli/report.test.ts
+tool: write_file, test/cli/doctor.test.ts
+tool: apply_patch, test/cli/main.test.ts
+tool: apply_patch, test/night/night.e2e.test.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 30
+tool: shell, node --test "test/night/**/*.test.ts" "test/report/**/*.test.ts" "test/cli/**/*.test.ts" 2>&1 | 
+Select-Object -Last 60
+tool: shell, node --test "test/night/**/*.test.ts" "test/report/**/*.test.ts" "test/cli/**/*.test.ts" 2>&1 | 
+Select-Object -Last 60, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test "test/night/**/*.test.ts" "test/report/**/*.test.ts" "test/cli/**/*.test.ts" 2>&1 | 
+Select-Object -Last 70
+tool: shell, node --test "test/night/**/*.test.ts" "test/report/**/*.test.ts" "test/cli/**/*.test.ts" 2>&1 | 
+Select-Object -Last 70, failed: exit 1
+tool: apply_patch, test/night/night.e2e.test.ts
+tool: shell, node --test "test/night/**/*.test.ts" "test/report/**/*.test.ts" "test/cli/**/*.test.ts" 2>&1 | 
+Select-Object -Last 14
+tool: shell, node --test "test/night/**/*.test.ts" "test/report/**/*.test.ts" "test/cli/**/*.test.ts" 2>&1 | 
+Select-Object -Last 14, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test "test/night/**/*.test.ts" "test/report/**/*.test.ts" "test/cli/**/*.test.ts" 2>&1 | 
+Select-Object -Last 12; npm run typecheck 2>&1 | Select-Object -Last 5
+permission: shell, allowed once without asking
+tool: shell, git add src/report src/night/report-step.ts src/night/patient-flow.ts src/night/night.ts src/cli 
+test/report test/cli test/night/night.e2e.test.ts test/witness/server.ts; git commit -q -m "feat: draft-PR Reporter, 
+morning report and doctor"; git status --short; git log --oneline -1; (Get-ChildItem src/report,src/cli,src/night 
+-Filter *.ts | ForEach-Object { "$((Get-Content $_.FullName).Count) $($_.Name)" } | Sort-Object { [int]($_ -split ' 
+')[0] } -Descending | Select-Object -First 3)
+permission: shell, allowed once without asking
+tool: shell, node --test "test/night/**/*.test.ts" "test/report/**/*.test.ts" "test/cli/**/*.test.ts"
+tool: shell, npm run typecheck
+tirion: completed in 10m 07s, 64 tool calls, 59 files, claude-sonnet-5-5, 3,122,542 input and 58,941 output tokens, 
+$1.69, session sess_08c861949923dec6

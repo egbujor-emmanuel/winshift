@@ -1,0 +1,63 @@
+tirion : tirion: session sess_578e8506a842994d
+At <HOME>\hackathons\nightshift\winshift-chain-028.ps1:19 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_578e8506a842994d:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: read_slice
+tool: read_slice, src/witness/runs.ts
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit ┬╖ choose a Utility model in /config
+tool: grep, export (type|interface) (ApiError|ApiResult|GithubClient)|kind:
+tool: glob, test/**/{install*,git*,runs*,net-retry*,clone*}.test.ts
+tool: read_slice
+tool: grep, cloneOrUpdate|timeoutMs
+tool: read_slice, test/night/net-retry.test.ts
+tool: read_slice, src/witness/git-binary.ts
+tool: apply_patch, src/witness/git.ts
+tool: apply_patch, src/witness/runs.ts
+tool: grep, download\(
+tool: apply_patch, test/night/net-retry.test.ts
+tool: write_file, test/witness/git-timeout.test.ts
+tool: apply_patch, test/witness/runs.test.ts
+tool: shell, node --test test/witness/git-timeout.test.ts test/witness/runs.test.ts test/night/net-retry.test.ts 
+test/night/install.test.ts test/witness/git.test.ts
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, node --test test/witness/git-timeout.test.ts test/witness/runs.test.ts test/night/net-retry.test.ts 
+test/night/install.test.ts test/witness/git.test.ts, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test test/witness/git-timeout.test.ts test/witness/runs.test.ts test/night/net-retry.test.ts 
+test/night/install.test.ts test/witness/git.test.ts; npm run typecheck
+tool: shell, node --test test/witness/git-timeout.test.ts test/witness/runs.test.ts test/night/net-retry.test.ts 
+test/night/install.test.ts test/witness/git.test.ts; npm run typecheck, failed: exit 2
+tool: apply_patch, src/witness/git.ts
+tool: shell, npm run typecheck
+tool: shell, npm run typecheck, failed: exit 2
+tool: apply_patch, src/witness/git.ts
+tool: shell, npm run typecheck
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/net-retry.test.ts test/witness/git-timeout.test.ts test/witness/git.test.ts; if 
+($LASTEXITCODE -eq 0) { git add src/witness/git.ts src/witness/runs.ts src/night/install.ts src/night/net-retry.ts 
+test/night/net-retry.test.ts test/witness/git-timeout.test.ts test/witness/runs.test.ts; git commit -m "fix: big 
+clones finish and the witness survives a dropped download"; git status --short }
+permission: shell, allowed once without asking
+tool: shell, node --test test/witness/git-timeout.test.ts test/witness/runs.test.ts test/night/net-retry.test.ts 
+test/night/install.test.ts test/witness/git.test.ts
+tirion: completed in 3m 54s, 22 tool calls, 11 files, claude-sonnet-5-5, 729,739 input and 12,565 output tokens, 
+$0.44, session sess_578e8506a842994d

@@ -1,0 +1,42 @@
+tirion : tirion: session sess_2fe978a55bd28fe0
+At line:1 char:68
++ ... \winshift'; tirion --prompt '@prompts/003-ci-and-sonarqube.md' --form ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_2fe978a55bd28fe0:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: shell, Get-Content package.json; git status --short; Get-ChildItem -Force -Name; Get-Content .gitignore; git 
+config core.autocrlf
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, Get-Content package.json; git status --short; Get-ChildItem -Force -Name; Get-Content .gitignore; git 
+config core.autocrlf, failed: exit 1
+tool: apply_patch, .gitattributes
+tool: shell, npm run typecheck; npm test; npm run coverage; Test-Path coverage/lcov.info
+permission: shell, allowed once without asking
+tool: shell, npm test; if ($LASTEXITCODE -eq 0) { npm run coverage }; "exit $LASTEXITCODE"; Test-Path 
+coverage/lcov.info
+tool: shell, git add --renormalize . ; git add .gitattributes sonar-project.properties .github/workflows/ci.yml; git 
+status --short | Select-Object -First 30
+tool: shell, git commit -m "ci: Windows and Ubuntu tests with SonarQube Cloud analysis and quality gate"; git status 
+--short
+permission: shell, allowed once without asking
+tool: shell, npm run coverage
+tool: shell, npm run typecheck
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 4m 26s, 8 tool calls, 2 incomplete, 3 files, claude-sonnet-5-5, 237,329 input and 3,547 output 
+tokens, $0.15, session sess_2fe978a55bd28fe0

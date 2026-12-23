@@ -1,0 +1,121 @@
+tirion : tirion: session sess_2ab950489880ed2e
+At line:1 char:669
++ ... = Get-Date; tirion --prompt "@prompts/012-fixer-and-inspector.md" --f ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_2ab950489880ed2e:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: grep, Fixer|Inspector
+tool: read_slice
+tool: glob, {src,test}/**/*
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit · choose a Utility model in /config
+tool: read_slice
+tool: read_slice
+tool: shell, git log --oneline | Select-Object -First 8; git status --short; Get-Content tsconfig.json; (Get-Item 
+test/fixtures/reporters/vitest-evidence-json-schema.json).Length; Get-Content .gitignore
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, node -e " import('./src/intake/parse/vitest-evidence.ts').then(async m=>{const {classifyFailure}=await 
+import('./src/classify/rules.ts');const fs=require('fs');const r=m.parseVitestEvidence(fs.readFileSync('test/fixtures/r
+eporters/vitest-evidence-json-schema.json','utf8'),'C:/work/json-schema');console.log(r.total,r.failed,r.failures.lengt
+h);const by={};for(const f of r.failures){const 
+c=classifyFailure(f);(by[c.cls]??=[]).push([f.file,f.title.slice(0,50),c.evidence.slice(0,60)]);}for(const k in 
+by){console.log(k,by[k].length);console.log(JSON.stringify(by[k].slice(0,4)))}}) "
+tool: grep, failed: provider response interrupted before completion; tool was not executed
+tool: grep, result-json|exit_classification|estimated_usd_micros|quota exhausted|--resume
+tool: shell, Get-ChildItem prompts, .tirion, .agents -Recurse -File -ErrorAction SilentlyContinue | Select-Object 
+-First 30 FullName; Test-Path "$env:LOCALAPPDATA\Programs\tirion\tirion.exe"
+tool: tirion_doc_search, headless result-json format exit_classification session_id
+tool: read_slice
+tool: tirion_doc_search, result-json outcome status usage turn estimated_usd_micros final_text exit_classification 
+table
+tool: apply_patch, src/intake/exec.ts
+tool: apply_patch, src/witness/compare.ts
+tool: write_file, src/witness/flaky.ts
+tool: write_file, test/witness/flaky.test.ts
+tool: shell, node --test "test/witness/flaky.test.ts" "test/intake/command.test.ts" "test/intake/exec.test.ts"
+tool: shell, node --test "test/witness/flaky.test.ts" "test/intake/command.test.ts" "test/intake/exec.test.ts", 
+failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test "test/witness/flaky.test.ts" "test/intake/command.test.ts" "test/intake/exec.test.ts"
+tool: tirion_doc_search, outcome.status usage.turn estimated_usd_micros quota exhausted resets in
+tool: tirion_doc_search, --prompt-permission-mode auto-approve-ask --access workspace --timeout headless flags
+tool: write_file, src/diagnose/cluster.ts
+tool: write_file, test/diagnose/cluster.test.ts
+tool: shell, node --test "test/diagnose/**/*.test.ts"
+tool: shell, node --test "test/diagnose/**/*.test.ts", failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test "test/diagnose/**/*.test.ts"
+tool: grep, failAt|failed
+tool: read_slice, src/durable/atomic-file.ts
+tool: write_file, src/fix/result.ts
+tool: write_file, src/fix/binary.ts
+tool: write_file, src/fix/prompt.ts
+tool: write_file, src/fix/worktree.ts
+tool: write_file, src/fix/tirion.ts
+tool: grep, idempotencyKey
+tool: apply_patch, src/fix/prompt.ts
+tool: write_file, src/fix/fixer.ts
+tool: write_file, test/fixtures/fake-tirion.mjs
+tool: write_file, test/fix/fake.ts
+tool: write_file, test/fix/result.test.ts
+tool: write_file, test/fix/prompt.test.ts
+tool: write_file, test/fix/binary.test.ts
+tool: write_file, test/fix/tirion.test.ts
+tool: apply_patch, test/fixtures/fake-tirion.mjs
+tool: write_file, test/fix/fixer.test.ts
+tool: apply_patch, test/fix/fixer.test.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -First 30
+tool: shell, npm run typecheck 2>&1 | Select-Object -First 30, failed: exit 1
+tool: apply_patch, src/fix/tirion.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -First 30
+permission: shell, allowed once without asking
+tool: shell, node --test "test/fix/**/*.test.ts"
+tool: shell, node --test "test/fix/**/*.test.ts", failed: exit 1
+tool: apply_patch, src/fix/worktree.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 8
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 8, failed: exit 1
+tool: apply_patch, src/fix/worktree.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 5; node --test "test/fix/fixer.test.ts"
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 5; node --test "test/fix/fixer.test.ts", failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test "test/fix/fixer.test.ts"
+tool: shell, node --test "test/fix/fixer.test.ts", failed: exit 1
+tool: apply_patch, test/fix/fixer.test.ts
+tool: shell, node --test "test/fix/fixer.test.ts"
+tool: shell, node --test "test/fix/fixer.test.ts", failed: exit 1
+tool: write_file, src/inspect/patch.ts
+tool: write_file, src/inspect/anti-cheat.ts
+tool: write_file, src/inspect/inspector.ts
+tool: write_file, src/inspect/loop.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 12
+tool: write_file, test/inspect/anti-cheat.test.ts
+tool: write_file, test/inspect/loop.test.ts
+tool: apply_patch, test/inspect/loop.test.ts
+tool: write_file, test/inspect/inspector.test.ts
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 12
+permission: shell, allowed once without asking
+tool: shell, node --test "test/witness/**/*.test.ts" "test/diagnose/**/*.test.ts" "test/fix/**/*.test.ts" 
+"test/inspect/**/*.test.ts" 2>&1 | Select-String -Pattern '^\s*(✖|ℹ (tests|pass|fail))|failing 
+tests|Error|AssertionError|actual|expected' | Select-Object -First 60
+tirion: provider retry 1, stream reconnect, retrying in 0s
+tirion: failed after 21m 19s, 66 tool calls, 8 incomplete, 68 files, claude-sonnet-5-5, 4,674,736 input and 105,454 
+output tokens, $2.71, session sess_2ab950489880ed2e
+error: provider stream failed: Claude Code stopped before it answered · try again; gave up after 5 reconnect attempts 
+over 71s; try again
+  next: retry it in the session with `tirion --resume sess_2ab950489880ed2e`

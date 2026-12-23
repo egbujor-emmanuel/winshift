@@ -1,0 +1,43 @@
+tirion : tirion: session sess_2ab950489880ed2e
+At line:1 char:669
++ ... = Get-Date; tirion --resume sess_2ab950489880ed2e --prompt "The provi ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_2ab950489880ed2e:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: shell, failed: provider response interrupted before completion; tool was not executed
+tool: shell, failed: provider response interrupted before completion; tool was not executed
+tool: shell, failed: provider response interrupted before completion; tool was not executed
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit · choose a Utility model in /config
+tool: shell, git status --short
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+permission: shell, allowed once without asking
+tool: shell, node --test "test/witness/**/*.test.ts" "test/diagnose/**/*.test.ts" "test/fix/**/*.test.ts" 
+"test/inspect/**/*.test.ts" > $env:TEMP\winshift-012.txt 2>&1; $LASTEXITCODE; Select-String -Path 
+$env:TEMP\winshift-012.txt -Pattern '^ℹ (tests|pass|fail|cancelled|skipped)'; Select-String -Path 
+$env:TEMP\winshift-012.txt -Pattern '^\s*✖' | Select-Object -First 30
+tirion: provider retry 1, stream reconnect, retrying in 0s
+warning: session finalization is waiting for 1 background task (#62 shell running — shell yielded its task handle 
+after 120000 ms and is still running); no later turn can use its result, so it has 60s to finish before this run stops 
+it and exits
+tirion: failed after 3m 56s, 5 tool calls, 4 incomplete, claude-sonnet-5-5, 1,670,771 input and 558 output tokens, 
+$0.73, session sess_2ab950489880ed2e
+error: provider stream failed: Claude Code stopped before it answered · try again; gave up after 5 reconnect attempts 
+over 37s; try again
+  next: retry it in the session with `tirion --resume sess_2ab950489880ed2e`

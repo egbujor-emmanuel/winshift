@@ -1,0 +1,18 @@
+tirion : tirion: session sess_cd4e19b8036e7001
+At line:1 char:786
++ ... = Get-Date; tirion --resume sess_cd4e19b8036e7001 --prompt "Step 1 is ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_cd4e19b8036e7001:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+permission: shell, denied once: approval required but no permission prompt handler is available; network egress needs 
+a posture stated up front — a bare `--allow-network` or `[permissions] unattended_network_consent` for any command, 
+or, for a command that names its host, `--allow-network=<host>`, an `allow = ["Net(<host>)"]` rule or the shell 
+sandbox `egress_allowed_host_patterns` setting; the permission was applied
+tool: shell, npm install 2>&1 | Select-Object -Last 15
+tool: shell, npm install 2>&1 | Select-Object -Last 15, denied: no up-front headless network posture was stated; this 
+command names no host, so only a bare `--allow-network` or `[permissions] unattended_network_consent = "allow"` stated 
+before the run covers it, if this egress is intended; capability=network target=npm install 2>&1 | Select-Object -Last 
+15 risk=high
+tirion: completed in 19s, 1 tool call denied, claude-sonnet-5-5, 98,314 input and 725 output tokens, $0.16, session 
+sess_cd4e19b8036e7001

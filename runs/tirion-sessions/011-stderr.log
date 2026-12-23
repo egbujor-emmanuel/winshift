@@ -1,0 +1,117 @@
+tirion : tirion: session sess_492c3d837345ea9d
+At line:1 char:669
++ ... = Get-Date; tirion --prompt "@prompts/005-intake-runners-and-parsers. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_492c3d837345ea9d:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: shell, Get-ChildItem -Recurse -File src,test,bin | Select-Object -ExpandProperty FullName; Get-Content 
+package.json; git log --oneline | Select-Object -First 15; Select-String -Path PRD.md -Pattern 'Intake' | 
+Select-Object -First 20
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, Get-Content src/classify/rules.ts; Get-Content src/classify/scan.ts; Get-Content 
+test/fixtures/reporters/README.md; Get-Content tsconfig.json; Get-Content test/classify/rules.test.ts -TotalCount 30
+tool: shell, Get-Content test/fixtures/reporters/ava-trash-cli.tap -TotalCount 120; (Get-Item 
+test/fixtures/reporters/*).Length
+tool: shell, $j = Get-Content test/fixtures/reporters/vitest-json-schema.json -Raw | ConvertFrom-Json; $j | Get-Member 
+-MemberType NoteProperty | Select -Expand Name; 
+$j.numTotalTests,$j.numPassedTests,$j.numFailedTests,$j.numPendingTests; $j.testResults.Count; $j.testResults[0] | 
+ConvertTo-Json -Depth 6 | Select -First 70; $j.testResults|%{ $_.assertionResults.Count } | Select -First 5; 
+($j.testResults|%{$_.assertionResults}|group status|%{"$($_.Name) $($_.Count)"})
+tool: shell, $j = Get-Content test/fixtures/reporters/vitest-json-schema.json -Raw | ConvertFrom-Json; 
+$j.testResults|%{ $f=$_.name; $_.assertionResults|?{$_.status -eq 'failed'}|%{ $m=$_.failureMessages[0]; "{0} | {1} | 
+{2}" -f $f.Substring(0,[Math]::Min(60,$f.Length)), $_.failureMessages.Count, 
+$m.Substring(0,[Math]::Min(230,$m.Length)).Replace("`n",'\n') } } | Select -First 40; 
+($j.testResults|%{$_.status}|group|%{"$($_.Name) $($_.Count)"}); 
+$j.testResults|?{$_.message}|%{$_.message.Substring(0,[Math]::Min(100,$_.message.Length))}
+permission: shell, allowed once without asking
+tool: shell, $d = Join-Path $env:TEMP 'wsprobe'; New-Item -ItemType Directory -Force $d | Out-Null; Set-Content 
+"$d/a.test.js" @" import test from 'node:test'; import assert from 'node:assert/strict'; import path from 'node:path'; 
+test('passes', () => { assert.equal(1,1); }); test('fails', () => { assert.equal(path.join('a','b'), 'a/b'); }); 
+test('skipped', { skip: true }, () => {}); test('todo', { todo: true }, () => {}); test('throws', () => { throw new 
+Error('boom\nline2'); }); "@; Set-Location $d; node --test --test-reporter=tap 2>&1 | Select -First 120; Set-Location 
+'<HOME>\hackathons\nightshift\winshift'
+tool: shell, $d = Join-Path $env:TEMP 'wsprobe'; Set-Location $d; node --test --test-isolation=none 
+--test-reporter=tap 2>&1 | Select -First 150; Set-Location '<HOME>\hackathons\nightshift\winshift'
+permission: shell, allowed once without asking
+tool: shell, $d = Join-Path $env:TEMP 'wsprobe'; Set-Location $d; Rename-Item a.test.js a.test.mjs -ErrorAction 
+SilentlyContinue; node --test --test-isolation=none --test-reporter=tap 2>&1 | Select -First 150; Set-Location 
+'<HOME>\hackathons\nightshift\winshift'
+permission: shell, allowed once without asking
+tool: shell, $d = Join-Path $env:TEMP 'wsprobe'; Set-Location $d; Set-Content "$d/b.test.mjs" @" import { describe, it 
+} from 'node:test'; import assert from 'node:assert/strict'; describe('outer', () => { describe('inner', () => { 
+it('ok one', () => {}); it('bad one', () => { assert.deepEqual({a:'x/y'}, {a:'x\\y'}); }); }); }); "@; Remove-Item 
+a.test.mjs; node --test --test-isolation=none --test-reporter=tap 2>&1 | Select -First 150; Set-Location 
+'<HOME>\hackathons\nightshift\winshift'
+tool: shell, New-Item -ItemType Directory -Force src/intake/parse, test/intake/parse | Out-Null; Get-Content 
+src/classify/scan.ts -TotalCount 40; Get-Content test/classify/linear-time.test.ts -TotalCount 40
+tool: apply_patch, src/intake/types.ts
+tool: apply_patch, src/intake/parse/ansi.ts
+tool: apply_patch, src/intake/parse/yaml-lite.ts
+tool: write_file, src/intake/parse/tap.ts
+tool: write_file, src/intake/parse/jest-json.ts
+tool: write_file, src/intake/detect.ts
+tool: apply_patch, src/intake/detect.ts
+tool: write_file, src/intake/command.ts
+tool: write_file, src/intake/exec.ts
+tool: write_file, src/intake/run.ts
+tool: shell, npm run typecheck 2>&1 | Select -First 40; Get-ChildItem src/intake -Recurse -File | % { "$($_.Name) 
+$((Get-Content $_.FullName).Count)" }
+tool: apply_patch, src/intake/run.ts
+tool: shell, npm run typecheck 2>&1 | Select -First 30
+tool: write_file, test/intake/parse/jest-json.test.ts
+tool: write_file, test/intake/parse/tap.test.ts
+tool: write_file, test/intake/parse/helpers.test.ts
+tool: shell, node --test "test/intake/**/*.test.ts" 2>&1 | Select-String -Pattern 'not ok|^# 
+(tests|pass|fail)|Error|expected|actual|\+|\- ' | Select -First 60
+tool: shell, node --test "test/intake/**/*.test.ts" 2>&1 | Select-String -Pattern 'not ok|^# 
+(tests|pass|fail)|Error|expected|actual|\+|\- ' | Select -First 60, failed: exit 1
+tool: shell, node --test --test-isolation=none "test/intake/**/*.test.ts" 2>&1 | Select-String -Pattern '^\s*not ok|^# 
+(tests|pass|fail)|rror|expected|actual' | Select -First 60
+tool: shell, node --test --test-isolation=none "test/intake/**/*.test.ts" 2>&1 | Select-String -Pattern '^\s*not ok|^# 
+(tests|pass|fail)|rror|expected|actual' | Select -First 60, failed: exit 1
+tool: shell, node --test --test-isolation=none "test/intake/**/*.test.ts" 2>&1 | Select-String -Pattern '✖|^# 
+(tests|pass|fail)' | Select -First 30
+tool: shell, node --test --test-isolation=none "test/intake/**/*.test.ts" 2>&1 | Select-String -Pattern '✖|^# 
+(tests|pass|fail)' | Select -First 30, failed: exit 1
+tool: shell, node --input-type=module -e " import {readFileSync} from 'node:fs'; import {parseJestJson} from 
+'./src/intake/parse/jest-json.ts'; import {classifyFailure} from './src/classify/rules.ts'; const 
+r=parseJestJson(readFileSync('test/fixtures/reporters/vitest-json-schema.json','utf8'),'C:/work/json-schema'); 
+for(const f of r.failures){const 
+c=classifyFailure(f);console.log(c.cls,c.rule,'|',f.message.split('\n')[0].slice(0,110))} "
+tool: apply_patch, test/intake/parse/jest-json.test.ts
+tool: shell, node --test --test-isolation=none "test/intake/**/*.test.ts" 2>&1 | Select-String -Pattern '✖|^# 
+(tests|pass|fail)|rror' | Select -First 30
+tool: write_file, test/intake/detect.test.ts
+tool: write_file, test/intake/command.test.ts
+tool: write_file, test/intake/exec.test.ts
+tool: shell, node --test --test-isolation=none "test/intake/**/*.test.ts" 2>&1 | Select-String -Pattern '✖|^# 
+(tests|pass|fail)|rror|actual|expected' | Select -First 40
+tool: shell, node --test --test-isolation=none "test/intake/**/*.test.ts" 2>&1 | Select-String -Pattern '✖|^# 
+(tests|pass|fail)|rror|actual|expected' | Select -First 40, failed: exit 1
+tool: write_file, test/intake/run.test.ts
+permission: shell, allowed once without asking
+tool: shell, node --test "test/intake/**/*.test.ts" "test/classify/**/*.test.ts" 2>&1 | Select-String -Pattern '✖|^ℹ 
+(tests|pass|fail)|rror|actual|expected' | Select -First 40
+tool: shell, npm run typecheck 2>&1 | Select -Last 8; git status --short
+tool: shell, git add src/intake test/intake; git commit -m "feat: intake detects the runner, runs it without shims and 
+parses Vitest, Jest and TAP output" 2>&1 | Select -Last 3; git status --short
+tool: shell, npm run typecheck
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 10m 37s, 41 tool calls, 4 failed, 31 files, claude-sonnet-5-5, 2,018,121 input and 68,309 output 
+tokens, $1.26, session sess_492c3d837345ea9d

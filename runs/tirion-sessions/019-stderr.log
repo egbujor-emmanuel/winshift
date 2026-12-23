@@ -1,0 +1,97 @@
+tirion : tirion: session sess_6cbe88eef60ca015
+At line:1 char:997
++ ... = Get-Date; tirion --prompt "@prompts/011-witness-linux-run.md" --for ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_6cbe88eef60ca015:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: read_slice
+tool: glob, {src,test,bin}/**/*
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit · choose a Utility model in /config
+tool: read_slice
+tool: grep, idempotencyKey
+tool: read_slice, test/intake/run.test.ts
+tool: read_slice, test/durable/journal.test.ts
+tool: grep, OmegaDurableTaskStepHandler|OmegaDurableTaskEpochReceipt\b|interface OmegaDurableTaskStepContext|interface 
+OmegaDurableTaskStepResult
+tool: read_slice, node_modules/@future-agi/omega-core/dist/durable-task.d.ts
+tool: read_slice, src/durable/shift-runner.ts
+tool: apply_patch, src/durable/journal.ts
+tool: apply_patch, src/witness/workflow.ts
+tool: apply_patch, src/witness/repo-name.ts
+tool: shell, node -e "const fs=require('fs');const p='src/witness/github.ts';const t=fs.readFileSync(p,'utf8');const 
+i=t.indexOf('export function 
+createGithubClient');fs.writeFileSync(p,t.slice(0,i));console.log(t.slice(0,i).split('\n').length)"
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: read_slice, src/witness/github.ts
+tool: shell, Add-Content -Path src/witness/github.ts -Encoding utf8 -Value @' function errorMessage(error: unknown): 
+string { return error instanceof Error ? error.message : String(error); } async function dropBody(response: Response): 
+Promise<void> { await response.body?.cancel().catch(() => undefined); } class HttpGithubClient implements GithubClient 
+{ readonly baseUrl: string; private readonly token: string; private readonly base: URL; private readonly doFetch: 
+typeof fetch; private readonly sleep: (ms: number) => Promise<void>; private readonly now: () => number; private 
+readonly maxWait: number; private readonly maxRetries: number; private readonly timeout: number; constructor(options: 
+GithubClientOptions) { const { token } = options; if (typeof token !== 'string' || token === '' || /[\s\0] …[cut]
+tool: apply_patch, src/witness/fork.ts
+tool: apply_patch, src/witness/branch.ts
+tool: apply_patch, src/witness/witness.ts
+tool: apply_patch, src/witness/witness.ts
+tool: apply_patch, src/cli/types.ts
+tool: apply_patch, src/cli/witness-run.ts
+tool: apply_patch, test/cli/main.test.ts
+tool: shell, npm run typecheck
+tool: shell, npm run typecheck, failed: exit 2
+tool: apply_patch, src/witness/fork.ts
+tool: shell, npm run typecheck
+tool: read_slice, test/intake/parse/vitest-evidence.test.ts
+tool: apply_patch, test/witness/zip-builder.ts
+tool: apply_patch, test/witness/zip.test.ts
+tool: shell, node --test "test/witness/**/*.test.ts"
+tool: shell, node --test "test/witness/**/*.test.ts", failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test "test/witness/**/*.test.ts"
+tool: apply_patch, test/witness/github.test.ts
+tool: apply_patch, test/witness/github.test.ts
+tool: apply_patch, test/witness/fork.test.ts
+tool: shell, node --test "test/witness/**/*.test.ts"
+tool: shell, node --test "test/witness/**/*.test.ts", failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test "test/witness/**/*.test.ts" 2>&1 | Select-String -Pattern '✖|failing|Error|expected|actual|^ℹ 
+(tests|pass|fail)' | Select-Object -First 60
+tool: shell, node --test "test/witness/**/*.test.ts" 2>&1 | Select-String -Pattern '✖|failing|Error|expected|actual|^ℹ 
+(tests|pass|fail)' | Select-Object -First 60, failed: exit 1
+tool: apply_patch, test/witness/workflow.test.ts
+tool: apply_patch, test/witness/server.ts
+tool: apply_patch, test/witness/witness.test.ts
+permission: shell, allowed once without asking
+tool: shell, npm run typecheck; node --test "test/witness/**/*.test.ts" "test/intake/**/*.test.ts" 
+"test/cli/**/*.test.ts" 2>&1 | Select-String -Pattern '✖|failing|Error|expected|actual|^ℹ (tests|pass|fail)' | 
+Select-Object -First 60
+permission: shell, allowed once without asking
+tool: shell, node --test "test/witness/**/*.test.ts" "test/intake/**/*.test.ts" "test/cli/**/*.test.ts" 2>&1 | 
+Select-String -Pattern '^ℹ|# SKIP|skip' | Select-Object -First 12; git status --short
+permission: shell, allowed once without asking
+tool: shell, git add bin/winshift.ts src/cli src/durable/journal.ts src/witness test/cli test/witness; git commit -q 
+-m "feat: Witness proves Windows failures pass on Linux through GitHub Actions on our fork"; git status --short; git 
+log --oneline -1
+permission: shell, allowed once without asking
+tool: shell, node --test "test/witness/**/*.test.ts" "test/intake/**/*.test.ts" "test/cli/**/*.test.ts"
+tool: shell, npm run typecheck
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 15m 22s, 43 tool calls, 2 failed, 44 files, claude-sonnet-5-5, 3,824,538 input and 92,243 output 
+tokens, $1.90, session sess_6cbe88eef60ca015

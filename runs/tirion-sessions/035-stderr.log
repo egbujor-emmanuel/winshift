@@ -1,0 +1,33 @@
+tirion : tirion: session sess_02c8cc787cc2b4b3
+At line:5 char:3
++   tirion --prompt $p --format result-json --access workspace --prompt ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_02c8cc787cc2b4b3:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tirion: provider retry 1, stream reconnect, retrying in 0s
+tool: shell
+tool: shell, failed: stream ended before this tool call's content_block_stop; arguments are incomplete
+tool: shell, git status --short; git diff --stat
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: read_slice, prompts/021-fixer-backoff-on-rate-limit.md
+tool: shell, git add src/fix/backoff.ts test/export src prompts/021-fixer-backoff-on-rate-limit.md 
+test/fix/fixer.test.ts; git commit -m "feat: the Fixer backs off and retries fresh on rate limits, and defers instead 
+of giving up"; git status --short
+tirion: completed in 7m 22s, 4 tool calls, 1 failed, 1 file, claude-sonnet-5-5, 87,288 input and 590 output tokens, 
+$0.10, session sess_02c8cc787cc2b4b3

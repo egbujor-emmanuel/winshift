@@ -1,0 +1,77 @@
+tirion : tirion: session sess_c3dd41238819d8f6
+At line:1 char:669
++ ... = Get-Date; tirion --prompt "@prompts/006-mocha-and-url-paths.md" --f ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_c3dd41238819d8f6:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: glob, {src,test}/**/*
+tool: read_slice
+tool: read_slice, test/fixtures/reporters/mocha-sample.json
+tool: read_slice, test/fixtures/reporters/README.md
+tool: read_slice
+tool: grep, mocha
+tool: read_slice, src/intake/parse/diff-text.ts
+tool: read_slice, package.json
+tool: write_file, src/intake/parse/mocha-json.ts
+tool: apply_patch, src/intake/command.ts
+tool: apply_patch, src/classify/scan.ts
+tool: shell, node -e "const {classifyFailure}=require('node:module')" 2>$null; node --input-type=module -e " import 
+{readFileSync} from 'node:fs'; import {parseMochaJson} from './src/intake/parse/mocha-json.ts'; import {parseJestJson} 
+from './src/intake/parse/jest-json.ts'; import {classifyFailure} from './src/classify/rules.ts'; const 
+m=parseMochaJson(readFileSync('test/fixtures/reporters/mocha-sample.json','utf8'),'C:/work/mocha-sample'); 
+console.log(m.total,m.passed,m.failed,m.skipped); for(const f of m.failures) 
+console.log(f.file,f.title,JSON.stringify(f.expected),JSON.stringify(f.actual),classifyFailure(f)); const 
+j=parseJestJson(readFileSync('test/fixtures/reporters/vitest-json-schema.json','utf8'),'C:/work/json-schema'); const 
+counts={};const other=[]; for(const f of j.failures){const c= …[cut]
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, node --input-type=module -e " import {readFileSync} from 'node:fs'; import {parseJestJson} from 
+'./src/intake/parse/jest-json.ts'; import {classifyFailure} from './src/classify/rules.ts'; const 
+j=parseJestJson(readFileSync('test/fixtures/reporters/vitest-json-schema.json','utf8'),'C:/work/json-schema'); 
+for(const f of j.failures){const c=classifyFailure(f); 
+console.log(c.rule,'|',f.title.slice(0,50),'|',/Invalid|IRI|URL|URI/i.test(f.message),/\\\\/.test(f.message), 
+/\\\\/.test(f.stack||''));} const g=j.failures.find(f=>/IRI/.test(f.message)&&classifyFailure(f).cls==='OTHER'); 
+console.log(g&&g.message.slice(0,600)); "
+tool: grep, ^(describe| test|import)|RULE_ORDER
+tool: read_slice, test/classify/rules.test.ts
+tool: read_slice, test/classify/rules.test.ts
+tool: apply_patch, test/classify/rules.test.ts
+tool: apply_patch, test/classify/linear-time.test.ts
+tool: write_file, test/intake/parse/mocha-json.test.ts
+tool: apply_patch, test/intake/command.test.ts
+tool: write_file, test/intake/vitest-classes.test.ts
+tool: shell, node --test "test/intake/**/*.test.ts" "test/classify/**/*.test.ts" 2>&1 | Select-Object -Last 40; npm 
+run typecheck 2>&1 | Select-Object -Last 20
+permission: shell, allowed once without asking
+tool: shell, node --test "test/intake/**/*.test.ts" "test/classify/**/*.test.ts" 2>&1 | Select-Object -Last 30
+tool: shell, node --test "test/intake/**/*.test.ts" "test/classify/**/*.test.ts" 2>&1 | Select-Object -Last 30, 
+failed: exit 1
+tool: apply_patch, test/classify/rules.test.ts
+tool: shell, node --test "test/intake/**/*.test.ts" "test/classify/**/*.test.ts" 2>&1 | Select-Object -Last 14
+tool: shell, node --test "test/intake/**/*.test.ts" "test/classify/**/*.test.ts" 2>&1 | Select-Object -Last 14, 
+failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test "test/intake/**/*.test.ts" "test/classify/**/*.test.ts" 2>&1 | Select-Object -Last 14; npm 
+run typecheck 2>&1 | Select-Object -Last 5
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: failed after 3m 38s, 26 tool calls, 2 failed, 23 files, claude-sonnet-5-5, 893,310 input and 20,589 output 
+tokens, $0.59, session sess_c3dd41238819d8f6
+error: quota exhausted; resets in 1h 6m (2026-12-21 20:10)
+  next: your allowance with the provider is used up until it resets in 1h 6m: continue it in the session with `tirion 
+--resume sess_c3dd41238819d8f6` once it does, or now on another provider's model with `tirion --resume 
+sess_c3dd41238819d8f6 --build-provider-profile <profile> --build-base-model <id>`

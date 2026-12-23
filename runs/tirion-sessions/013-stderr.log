@@ -1,0 +1,65 @@
+tirion : tirion: resuming a session recorded under claude_code/claude-sonnet-5-5 with google/gemini-3-flash-preview; 
+provider-specific continuation state may not apply
+At line:1 char:669
++ ... = Get-Date; tirion --resume sess_c3dd41238819d8f6 --build-provider-pr ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: resumin...e may not apply:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tirion: session sess_c3dd41238819d8f6
+tool: glob, prompts/007-fix-sonarqube-intake.md
+tool: diff_context
+tool: shell, node --input-type=module -e " import {readFileSync} from 'node:fs'; import {parseJestJson} from 
+'./src/intake/parse/jest-json.ts'; import {classifyFailure} from './src/classify/rules.ts'; const 
+j=parseJestJson(readFileSync('test/fixtures/reporters/vitest-json-schema.json','utf8'),'C:/work/json-schema'); 
+for(const f of j.failures){ const c=classifyFailure(f); if(c.cls==='OTHER') console.log(f.title + ' | ' + 
+f.message.split('\n')[0]); } "
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. — Credential variables are withheld because this sandbox cannot block network access. Hiding variables 
+does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, git add src/classify/rules.ts src/classify/scan.ts src/intake/command.ts src/intake/parse/mocha-json.ts 
+src/intake/run.ts test/classify/linear-time.test.ts test/classify/rules.test.ts test/intake/command.test.ts 
+test/intake/parse/mocha-json.test.ts test/intake/run.test.ts test/intake/vitest-classes.test.ts 
+prompts/007-fix-sonarqube-intake.md && git commit -m "feat: Mocha support and URL/IRI backslash paths classified as 
+PATH_SEPARATOR" && git status --short
+tool: read_slice
+tool: grep, execFile|spawn|spawnSync
+tirion: provider retry 1, rate limited, retrying in 48s, You exceeded your current quota, please check your plan and 
+billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor 
+your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: 
+generativelanguage.goog…
+tool: grep, \b(exec|spawn)(Sync|File)?\s*\(
+tool: read_slice, src/intake/command.ts
+tool: grep, ['"]git['"]
+tirion: provider retry 1, rate limited, retrying in 48s, You exceeded your current quota, please check your plan and 
+billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor 
+your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: 
+generativelanguage.goog…
+tool: read_slice, src/intake/parse/tap.ts
+tool: read_slice, test/intake/exec.test.ts
+tool: grep, execFile|spawn|exec
+tirion: provider retry 1, rate limited, retrying in 37s, You exceeded your current quota, please check your plan and 
+billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor 
+your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: 
+generativelanguage.goog…
+tool: grep, \bgit\b
+tool: list_dir, src/durable
+tool: read_slice, src/durable/shift-runner.ts
+tirion: provider retry 1, rate limited, retrying in 39s, You exceeded your current quota, please check your plan and 
+billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor 
+your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: 
+generativelanguage.goog…
+tool: apply_patch, src/intake/exec.ts

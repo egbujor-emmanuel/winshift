@@ -1,0 +1,61 @@
+tirion : tirion: session sess_eb85a41ef9413afa
+At <HOME>\hackathons\nightshift\winshift-build-chain.ps1:30 char:5
++     tirion --prompt $prompt --format result-json --access workspace - ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_eb85a41ef9413afa:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit ┬╖ choose a Utility model in /config
+tool: shell, git status --short; git diff --stat; git log --oneline | Select-Object -First 8
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: grep, ^#|^##
+tool: read_slice, prompts/013-reporter-and-night-loop.md
+permission: shell, allowed once without asking
+tool: shell, Get-ChildItem -Recurse src/night,src/report,test/night,src/cli/night.ts,test/fixtures/night-child.ts | 
+Where-Object {!$_.PSIsContainer} | ForEach-Object { "$($_.FullName) $((Get-Content $_.FullName).Count)" }; Get-Content 
+prompts/026b-finish-night-loop.md; git diff
+tool: read_slice, test/night/night.e2e.test.ts
+tool: read_slice, test/fixtures/night-child.ts
+tool: shell, node --test test/night/night.e2e.test.ts 2>&1 | Select-Object -Last 40 | ForEach-Object { if ($_.Length 
+-gt 300) { $_.Substring(0,300) } else { $_ } }
+tool: shell, node --test test/night/night.e2e.test.ts 2>&1 | Select-Object -Last 40 | ForEach-Object { if ($_.Length 
+-gt 300) { $_.Substring(0,300) } else { $_ } }, failed: exit 1
+permission: shell, allowed once without asking
+tool: shell, node --test test/night/night.e2e.test.ts 2>&1 | Select-Object -Last 40 | ForEach-Object { if ($_.Length 
+-gt 300) { $_.Substring(0,300) } else { $_ } }
+tool: apply_patch, test/fixtures/night-child.ts
+tool: grep, DEBUG|process\.stderr\.write\(.*elapsed|console\.log
+permission: shell, allowed once without asking
+tool: shell, npm run typecheck 2>&1 | Select-Object -Last 8; node --test "test/night/**/*.test.ts" 
+"test/report/**/*.test.ts" "test/cli/**/*.test.ts" 2>&1 | Select-Object -Last 14
+tool: read_slice, src/report/minimal.ts
+tool: write_file, test/report/minimal.test.ts
+tool: shell, node --test test/report/minimal.test.ts 2>&1 | Select-Object -Last 10; npm run typecheck 2>&1 | 
+Select-Object -Last 4
+permission: shell, allowed once without asking
+tool: shell, node --test test/report/minimal.test.ts 2>&1 | Select-Object -Last 10; if ($LASTEXITCODE -eq 0) { git add 
+patients.json src/night src/report src/cli src/fix/fixer.ts src/witness/witness.ts test/night test/report 
+test/fixtures/night-child.ts test/fixtures/fake-tirion.mjs; git commit -q -m 'feat: night loop with quota sleep, 
+heartbeat, lock and resume'; git status --short }
+permission: shell, allowed once without asking
+tool: shell, node --test test/report/minimal.test.ts
+tool: shell, npm run typecheck
+tool: shell, git log --oneline -1; git show --stat --format= HEAD | Select-Object -Last 5
+tirion: completed in 3m 30s, 18 tool calls, 1 failed, 6 files, claude-sonnet-5-5, 438,602 input and 4,304 output 
+tokens, $0.17, session sess_eb85a41ef9413afa

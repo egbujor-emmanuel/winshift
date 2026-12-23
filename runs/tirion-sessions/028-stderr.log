@@ -1,0 +1,43 @@
+tirion : tirion: session sess_76634432d9282626
+At <HOME>\hackathons\nightshift\winshift-build-chain.ps1:30 char:5
++     tirion --prompt $prompt --format result-json --access workspace - ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_76634432d9282626:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: read_slice
+tool: glob, test/witness/**
+tool: read_slice, test/witness/compare.test.ts
+tool: grep, linuxOnly|Comparison|compareRuns|\.winshift
+warning: Utility model: Utility is off this session: google/gemini-3-flash-preview can't run because its provider 
+account is out of credit ┬╖ choose a Utility model in /config
+tool: apply_patch, src/witness/workflow.ts
+tool: shell, node --test "test/witness/**/*.test.ts" 2>&1 | Select-Object -Last 30; npm run typecheck 2>&1 | 
+Select-Object -Last 15
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+permission: shell, allowed once without asking
+tool: shell, node --test "test/witness/**/*.test.ts" 2>&1 | Select-Object -Last 14; npm run typecheck 2>&1 | 
+Select-Object -Last 5
+tool: shell, git add src/witness/workflow.ts src/witness/compare.ts test/inspect/inspector.test.ts 
+test/witness/compare.test.ts test/witness/workflow.test.ts; git commit -m "fix: witness checks the patient and 
+WinShift out side by side so the patient's runner never collects WinShift's tests"; git status --short
+permission: shell, allowed once without asking
+tool: shell, node --test "test/witness/**/*.test.ts"
+tool: shell, npm run typecheck
+tirion: completed in 4m 01s, 10 tool calls, 5 files, claude-sonnet-5-5, 262,068 input and 5,987 output tokens, $0.20, 
+session sess_76634432d9282626

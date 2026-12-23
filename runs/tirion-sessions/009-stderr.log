@@ -1,0 +1,13 @@
+tirion : tirion: session sess_666a292be8e1d2ca
+At line:1 char:945
++ ... = Get-Date; tirion --resume $sid --prompt "The connection dropped bef ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_666a292be8e1d2ca:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tirion: provider retry 1, stream reconnect, retrying in 0s
+tirion: failed after 45s, no tool calls, claude-sonnet-5-5, 271,800 input and 106 output tokens, $0.16, session 
+sess_666a292be8e1d2ca
+error: provider stream failed: Claude Code stopped before it answered · try again; gave up after 5 reconnect attempts 
+over 35s; try again
+  next: retry it in the session with `tirion --resume sess_666a292be8e1d2ca`

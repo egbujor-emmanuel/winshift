@@ -20,8 +20,10 @@ git clone https://github.com/egbujor-emmanuel/winshift.git
 cd winshift
 npm ci
 npm run typecheck
-npm test                                        # about 660 tests on node:test
+node --test test/night/night.e2e.test.ts        # the pull-the-plug test, about 1 minute
+npm run demo:plug                               # the same kill and resume, narrated, about 1 minute
 node bin/winshift.ts --help
+npm test                                        # optional: the whole suite, about 660 tests, about 20 minutes
 ```
 
 ### Watch the night
@@ -97,9 +99,13 @@ A real night needs Tirion installed and signed in. WinShift forks each patient i
 | json-schema `c-fc606f283872` | DRIVE_LETTER (`File URL path must be absolute`) | 10 | **needs a person**: Tirion made no change in answer to the findings | — |
 | json-schema `c-98caf2ce4673` | OTHER (`Test timed out in 5000ms`) | 1 | accepted, but **we do not count it**: the change raises Vitest's `testTimeout`, which hides a slow test instead of fixing it. Prompt [032](prompts/032-anti-cheat-raised-timeouts.md) extends the anti-cheat (rules `raised-timeout` and `runner-config`) to reject a raised timeout and test-runner config changes. | [#5](https://github.com/egbujor-emmanuel/json-schema/pull/5) |
 
+The night's own report and board list 6 fixes, because they replay the night's log and the night's anti-cheat predates prompt 032. We count 5: PR #5 stays open as a draft only as the record of what the stricter anti-cheat now rejects.
+
 The Reporter checks the fork before it acts. Draft PRs json-schema #1–#4 and trash-cli #1 had first been opened by an earlier, stopped attempt the same day, so this night found them (`pr.opened … created=false` in the log), pushed its own fix commits to their branches and rewrote their descriptions; every commit on them is from this night (20:09–20:56 UTC). PR #5 was created this night.
 
 Tirion's cost for the night was $3.14 across the Fixer sessions; every session id is in the report. The SonarQube check was configured off for both patients this night: SonarQube Cloud's free organisation plan does not serve branch results through the API ("Organization is not allowed to access data from non main branches"), and the check reads those.
+
+**Why the night is quiet after 21:00.** All seven clusters were settled by 20:59. Each later watch round (every 30 minutes) checks the upstream repositories for new commits and retries only clusters that were cut short (rate limit, quota, low disk, an incomplete Tirion session): that is how Short path was retried and accepted in round 1. Drive letter is not retried on purpose: Tirion had two full tries and made no change in answer to the Inspector's findings, so the night leaves it for a person instead of spending more on it. Upstream did not move during the night, so rounds 2 to 10 found nothing to do; the heartbeats show the process stayed up.
 
 Two earlier starts on the same day were stopped and are not this log. One lost its clones to a flaky network; the other was a shakedown, restarted to deploy the network fixes it had found.
 
@@ -159,9 +165,9 @@ Handoffs are Omega workflow steps with typed payloads ([src/night/patient-flow.t
 
 ## Tirion and SonarQube
 
-**Tirion built WinShift.** The project went from the initial commit on 21 Dec 2026 to 53 commits in two days:
-- every feature started as a prompt in [prompts/](prompts/) (32 of them);
-- each prompt was run through headless Tirion sessions, whose results are logged in `runs/build/`;
+**Tirion built WinShift.** The project went from the initial commit on 21 Dec 2026 to 84 commits in three days:
+- every feature started as a prompt in [prompts/](prompts/) (48 of them);
+- each prompt was run through headless Tirion sessions; every session's record (session id, outcome, tool calls, tokens, estimated cost) and the chain log that started them are in [runs/tirion-sessions/](runs/tirion-sessions/INDEX.md), redacted, with the SHA-256 of each original;
 - a second reviewer then ran the full suite, reviewed the security-sensitive parts and pushed.
 
 **SonarQube Cloud analyses every push to `main`.** CI runs the tests on Ubuntu and Windows, measures coverage with c8, then runs a SonarQube Cloud scan with `sonar.qualitygate.wait=true` ([.github/workflows/ci.yml](.github/workflows/ci.yml)). Each issue SonarQube found became a Tirion prompt and a fix commit you can see:
@@ -173,6 +179,9 @@ Handoffs are Omega workflow steps with typed payloads ([src/night/patient-flow.t
 | S3403 | an ambiguous default message | `d5e6d1b` |
 | S4036 | package-manager and git paths | `df202da` absolute paths, secrets withheld from installs and from code under repair |
 | S2871, S8786 | sort without a compare function; regex | `7f09d55` |
+| tssecurity S8707 ×11, S8705; S9383; S8786 ×2; githubactions S6505 ×2; S6845 | a command-line folder reaching the file system and git in the plug demo; an unawaited promise; two regexes; `npm ci` running install scripts | `1b80acd` ([prompt 043](prompts/043-sonar-autoscan-findings.md)): the demo makes its own temp folder, `npm ci --ignore-scripts`; the board's cluster table no longer needs a focusable scroller (`2e91b6c`) |
+
+The repository is also bound to a second SonarQube Cloud project, `egbujor-emmanuel_longshore` (Automatic Analysis, shown as the "SonarCloud Code Analysis" check). It scans the whole tree, `scripts/` and `web/src/` included, and [.sonarcloud.properties](.sonarcloud.properties) tells it what is source, test and generated output. Its gate passes on `main` as well.
 
 **The Inspector also reads SonarQube.** The `sonar` check ([src/inspect/sonar-check.ts](src/inspect/sonar-check.ts), [src/sonar/client.ts](src/sonar/client.ts)) works like this:
 1. A separate `sonar` job in the witness workflow analyses the patient commit and then the fix head. Both analyses run on the main branch of a SonarQube project that exists only for the patient's fork, with `sonar.projectVersion` set to each commit, so the fix's analysis has exactly the fix as new code. The job passes the main branch's own name (read once per patient from `/api/project_branches/list`) as `sonar.branch.name`, because the scanner otherwise takes the branch from CI (`GITHUB_REF`) and files the analysis under the witness branch. That job never runs the patient's code. It is not analysed on a branch because the free plan analyses branches but does not serve their results: `Organization is not allowed to access data from non main branches.`
@@ -193,7 +202,7 @@ It is turned on per patient with a `sonar` entry in `patients.json`, and `winshi
 
 - **Tirion** (main tool): built WinShift from the prompts in `prompts/`, and is WinShift's Fixer agent at night. It uses Claude through Tirion's Claude Code provider.
 - **Claude Code**: wrote the Tirion prompts, ran the full test suite after each Tirion commit, reviewed security-sensitive code, pushed, and watched the night's log.
-  When Tirion's provider cut a session off mid-task, Claude Code checked Tirion's partial edits and committed them (prompts 033, 041 and 042). It also made a few small changes by hand, each its own commit: the front end's dependencies when Tirion's `npm install` was blocked (3e8c4bd), pinning `three` (ceb7d5d), a test timing fix (fa3c5d0), two phone layout fixes (4ef2e22, 2a3267b) and the README screenshot (5990890).
+  When Tirion's provider cut a session off mid-task, Claude Code checked Tirion's partial edits and committed them (prompts 033, 041 and 042). It also made a few small changes by hand, each its own commit: the front end's dependencies when Tirion's `npm install` was blocked (3e8c4bd), pinning `three` (ceb7d5d), a test timing fix (fa3c5d0), two phone layout fixes (4ef2e22, 2a3267b), the README screenshot (5990890), the board fixes after the judges' review (2e91b6c) and two test expectations Tirion missed after prompt 045 (d4109e5).
 - **Firecrawl** (via MCP): research on the hackathon rules, SonarQube Cloud plans and APIs, and the patients' issues.
 
 ## License

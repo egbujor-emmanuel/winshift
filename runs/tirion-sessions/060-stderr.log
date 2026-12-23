@@ -1,0 +1,49 @@
+tirion : tirion: session sess_0c7a0eb3d6ff9e27
+At <HOME>\hackathons\nightshift\winshift-chain-044.ps1:19 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_0c7a0eb3d6ff9e27:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: diff_context
+tool: shell, git log --oneline -3; git status --short
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: shell, node -v; npx tsc --noEmit -p .; "tsc exit $LASTEXITCODE"; node --test 
+test/scripts/pull-the-plug-path.test.ts
+tool: shell, node -v; npx tsc --noEmit -p .; "tsc exit $LASTEXITCODE"; node --test 
+test/scripts/pull-the-plug-path.test.ts, failed: exit 1
+tool: shell, node --test --test-isolation=none test/scripts/pull-the-plug-path.test.ts
+tool: shell, node --test --test-isolation=none test/scripts/pull-the-plug-path.test.ts, failed: exit 1
+tool: apply_patch, scripts/pull-the-plug.ts
+tool: shell, npx tsc --noEmit -p . ; node --test --test-isolation=none test/scripts/pull-the-plug-path.test.ts
+permission: shell, allowed once without asking
+tool: shell, node --test test/scripts/pull-the-plug.test.ts
+tool: shell, node --test test/scripts/pull-the-plug.test.ts, failed: exit 1
+tool: shell, git add -- scripts/pull-the-plug.ts test/scripts/pull-the-plug.test.ts 
+test/scripts/pull-the-plug-path.test.ts README.md; git commit -m "fix: the plug demo prints a view command you can 
+paste"; git status --short
+tool: grep, low disk|MIN_FREE|minFree|3 GB|FREE_GB
+tool: grep, WINSHIFT_[A-Z_]*DISK|disk
+permission: shell, allowed once without asking
+tool: shell, $env:WINSHIFT_MIN_FREE_GB='1'; node --test test/scripts/pull-the-plug.test.ts
+tirion: incomplete after 4m 27s, 11 tool calls, 2 failed, 2 files, claude-sonnet-5-5, 313,178 input and 3,744 output 
+tokens, $0.17, session sess_0c7a0eb3d6ff9e27
+warning: stopped early because the model did not produce a usable result after retrying. Completion recovery stopped: 
+the check still fails after one request, with no file changed since. The check `shell: node --test 
+test/scripts/pull-the-plug.test.ts` still fails, continue it in the session with `tirion --resume 
+sess_0c7a0eb3d6ff9e27`

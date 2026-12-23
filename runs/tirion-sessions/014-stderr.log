@@ -1,0 +1,12 @@
+tirion : tirion: session sess_c3dd41238819d8f6
+At line:1 char:721
++ ... = Get-Date; tirion --resume sess_c3dd41238819d8f6 --build-base-model  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_c3dd41238819d8f6:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tirion: failed after 5s, no tool calls, claude-sonnet-5-5, session sess_c3dd41238819d8f6
+error: provider request failed: Google rejected request (NOT_FOUND): models/claude-sonnet-5-5 is not found for API 
+version v1beta, or is not supported for generateContent. Call ModelService.ListModels to see the list of available 
+models and their supported methods.
+  next: retry it in the session with `tirion --resume sess_c3dd41238819d8f6`

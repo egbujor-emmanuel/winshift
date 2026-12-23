@@ -1,0 +1,44 @@
+tirion : tirion: session sess_8c8c72b95d377928
+At <HOME>\hackathons\nightshift\winshift-chain-045.ps1:19 char:5
++     tirion --prompt $p --format result-json --access workspace --prom ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tirion: session sess_8c8c72b95d377928:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tool: shell, git status --short; git log --oneline -3; git diff --stat
+warning: Credential variables are withheld because this sandbox cannot block network access. Hiding variables does not 
+isolate files: credential files may still be accessible without a working read sandbox. Explicitly allowlisted 
+variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+warning: declined request_user_input (shell_credentials: How should commands use your credentials without network 
+isolation? A choice for this session applies to this session, including its workers; an Always choice is saved in your 
+User settings. ΓÇö Credential variables are withheld because this sandbox cannot block network access. Hiding 
+variables does not isolate files: credential files may still be accessible without a working read sandbox. Explicitly 
+allowlisted variables still pass through.; Cause (windows-restricted-token): This command's Windows sandbox tier 
+cannot block network access; the process container, on Windows 11 24H2 and later, can.); a headless run has nobody to 
+answer it
+warning: No one could answer the credential question. Automatically inherited credential variables stay hidden; this 
+is not a missing sign-in. Explicitly allowlisted variables and credential files remain accessible where no read 
+sandbox blocks them. An explicit credential-sharing setting in User or Local settings, or Full Access, can authorize 
+sharing before an unattended run.; Cause (windows-restricted-token): This command's Windows sandbox tier cannot block 
+network access; the process container, on Windows 11 24H2 and later, can.
+tool: diff_context
+tool: shell, npx tsc --noEmit -p . ; "tsc exit $LASTEXITCODE"; grep -rn "SONAR_BRANCH\|branch.name" src test 
+--include=*.ts | Select-Object -First 10
+tool: shell, npx tsc --noEmit -p . ; "tsc exit $LASTEXITCODE"; grep -rn "SONAR_BRANCH\|branch.name" src test 
+--include=*.ts | Select-Object -First 10, failed: exit 1
+tool: shell, node --test test/witness/workflow.test.ts 2>&1 | Select-Object -Last 12
+tool: shell, node --test test/witness/workflow.test.ts 2>&1 | Select-Object -Last 12, failed: exit 1
+tool: grep, SONAR_BRANCH|branch\.name
+permission: shell, allowed once without asking
+tool: shell, node --test test/witness/workflow.test.ts 2>&1 | Select-Object -Last 12
+permission: shell, allowed once without asking
+tool: shell, foreach ($f in 'test/sonar/client.test.ts','test/inspect/sonar-check.test.ts','test/inspect/sonar-findings
+.test.ts','test/night/sonar.e2e.test.ts') { "== $f"; node --test $f 2>&1 | Select-String -Pattern '^Γä╣ 
+(tests|pass|fail)|Γ£û' }
+tool: shell, git add -- README.md src/inspect/sonar-check.ts src/night/patient-steps.ts src/sonar/client.ts 
+src/witness/workflow.ts test/inspect/sonar-check.test.ts test/inspect/sonar-findings.test.ts 
+test/night/sonar.e2e.test.ts test/sonar/client.test.ts test/sonar/fake.ts test/witness/workflow.test.ts; git commit -m 
+"feat: the SonarQube check reads the main branch, so the free plan serves it"; git status --short
+tirion: completed in 3m 16s, 8 tool calls, 2 failed, claude-sonnet-5-5, 281,078 input and 2,473 output tokens, $0.17, 
+session sess_8c8c72b95d377928
