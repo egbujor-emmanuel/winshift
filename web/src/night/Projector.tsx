@@ -38,8 +38,9 @@ export function Projector({ pins, labels, playheadX }: Props) {
       vector.set(point[0], point[1], point[2]).project(camera);
       const x = (vector.x * 0.5 + 0.5) * size.width;
       const y = (-vector.y * 0.5 + 0.5) * size.height;
-      const shown = vector.z < 1 && Math.abs(vector.x) < 1.02;
+      const shown = vector.z < 1 && x >= 0 && x <= size.width;
       el.style.transform = `translate(${x}px, ${y}px)`;
+      el.style.display = shown ? '' : 'none';
       visible.set(key, shown);
       if (spaced && shown) spots.push({ key, x, y, along: point[0] - playheadX });
     }

@@ -13,6 +13,9 @@ import type { Pin } from './Projector';
 import { SceneCanvas } from './SceneCanvas';
 import { MARKER_LOOK, gapAt, hourTicks, lanesOf, laneZ, progressOf, riseOf, skyCss, xOf } from './sceneMath';
 
+/** The scene wrapper clips everything inside it (hidden labels included) so nothing can widen the page: `overflow: hidden` is the fallback for `overflow: clip`. */
+export const SCENE_CLASS = 'relative h-[360px] w-full overflow-hidden overflow-clip [contain:paint] min-[900px]:h-[520px]';
+
 /** If the 3D scene throws (no usable WebGL after all), the same night is drawn as SVG. */
 class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -61,7 +64,7 @@ export function NightScene() {
 
   const graphic = <NightSvg night={night} lanes={lanes} height={height} />;
   return (
-    <section aria-label="The night" className="relative h-[360px] w-full overflow-hidden min-[900px]:h-[520px]" style={{ background: skyCss(progressOf(bounds, playhead)) }}>
+    <section aria-label="The night" className={SCENE_CLASS} style={{ background: skyCss(progressOf(bounds, playhead)) }}>
       <div className="absolute inset-0" style={{ filter: gapAt(gaps, playhead) ? 'saturate(0.15)' : undefined }}>
         {use3d ? (
           <div className="h-full w-full" aria-hidden="true">

@@ -35,6 +35,17 @@ test('the built page loads nothing from the network: no http:// or https:// in a
   assert.doesNotMatch(markup, /<link[^>]*\bhref=/i);
 });
 
+test('the scene wrapper clips its contents so hidden labels cannot widen the page', () => {
+  const scene = readFileSync(join(WEB_SRC, 'night', 'NightScene.tsx'), 'utf8');
+  const classes = /SCENE_CLASS\s*=\s*'([^']*)'/.exec(scene)?.[1]?.split(/\s+/) ?? [];
+  for (const name of ['overflow-hidden', 'overflow-clip', '[contain:paint]']) assert.ok(classes.includes(name), `scene wrapper lacks ${name}`);
+  assert.match(scene, /<section\b[^>]*className=\{SCENE_CLASS\}/);
+  const built = readFileSync(INDEX_FILE, 'utf8');
+  assert.match(built, /overflow:\s*clip/);
+  assert.match(built, /contain:\s*paint/);
+  assert.match(readFileSync(join(WEB_SRC, 'night', 'Projector.tsx'), 'utf8'), /style\.display\s*=\s*shown\s*\?\s*''\s*:\s*'none'/);
+});
+
 test('no component sets inner HTML from event text', () => {
   const files = sourceFiles(WEB_SRC);
   assert.ok(files.length > 0, 'web/src has source files');
