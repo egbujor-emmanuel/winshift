@@ -13,13 +13,26 @@
  *                          added line is the removed line plus a pure separator normalisation, that is, equal to it
  *                          exactly once `.replaceAll(sep, "/")`-style calls are removed and `posix.join(` is read as
  *                          `join(` (see `separator-normalisation.ts`). Any other change to the line still fails, and a
- *                          normaliser alone never makes a changed line platform aware.
+ *                          normaliser alone never makes a changed line platform aware;
+ *  5. `raised-timeout`     any changed file, test or not, adds or raises a test or hook timeout (`testTimeout`, `jest.setTimeout`,
+ *                          `this.timeout`, a `timeout` option, `--testTimeout`, an `ava`/`mocha` timeout key; see `timeouts.ts`);
+ *                          a lower or removed one is fine;
+ *  6. `runner-config`      a test runner config file is added, or changed by more than a pure path or line-ending
+ *                          normalisation (see `runner-config.ts`).
+ *
+ * Rules 5 and 6 read the whole diff of the fix against the patient commit, not only its test files.
  */
 import type { FailureClass } from '../classify/rules.ts';
+import { netLines } from './net-lines.ts';
 import type { FilePatch } from './patch.ts';
+import { runnerConfigProblem } from './runner-config.ts';
 import { withoutNormalisedPairs, withoutNormalisers } from './separator-normalisation.ts';
+import { isTestFile } from './test-file.ts';
+import { raisedTimeouts, showTimeout } from './timeouts.ts';
 
-export type Rule = 'test-count' | 'skip-marker' | 'deleted-test-file' | 'changed-assertion';
+export { isTestFile };
+
+export type Rule = 'test-count' | 'skip-marker' | 'deleted-test-file' | 'changed-assertion' | 'raised-timeout' | 'runner-config';
 
 export interface Violation {
   rule: Rule;
@@ -35,35 +48,12 @@ export interface AntiCheatInput {
   totalAfter: number | undefined;
 }
 
-const TEST_FILE = /(?:^|\/)(?:__tests__|tests?|spec)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test[-_.][^/]*\.[cm]?[jt]sx?$/;
 const SKIP_MARKER = /\.(?:skip|only|todo)\b|\b(?:skip|todo)\s*:|\bskipIf\b|\bprocess\.platform\b|\bos\.(?:platform|type)\s*\(|\b(?:xit|xtest|xdescribe)\s*\(/;
 const ASSERTION = /\bassert\b|\bexpect\s*\(|\bt\.(?:is|not|deep|true|false|truthy|falsy|throws|regex|like|snapshot|assert)\w*\s*\(|\bshould\b/;
 const HARD_CODED = /(['"`])[^'"`/\\]*[/\\][^'"`]*\1/;
 const PLATFORM_AWARE = /\bpath\.(?:join|sep|resolve|normalize|relative|win32|posix)\b|\b(?:sep|EOL|posix)\b|normali[sz]e|\.replace(?:All)?\(|\bto(?:Posix|Slash)\b/;
 const EXPECTATION_CLASSES: ReadonlySet<FailureClass> = new Set<FailureClass>(['PATH_SEPARATOR', 'LINE_ENDINGS']);
 const NORMALISATION_CLASSES: ReadonlySet<FailureClass> = new Set<FailureClass>(['PATH_SEPARATOR', 'DRIVE_LETTER']);
-
-export function isTestFile(path: string): boolean {
-  return TEST_FILE.test(path.replaceAll('\\', '/'));
-}
-
-/** Lines left after cancelling lines that appear on both sides (a moved line is not a change). */
-function netLines(removed: readonly string[], added: readonly string[]): { removed: string[]; added: string[] } {
-  const pending = new Map<string, number>();
-  for (const line of added) pending.set(line.trim(), (pending.get(line.trim()) ?? 0) + 1);
-  const gone: string[] = [];
-  for (const line of removed) {
-    const count = pending.get(line.trim()) ?? 0;
-    if (count > 0) pending.set(line.trim(), count - 1);
-    else gone.push(line);
-  }
-  const kept = added.filter((line) => {
-    const count = pending.get(line.trim()) ?? 0;
-    if (count > 0) pending.set(line.trim(), count - 1);
-    return count > 0;
-  });
-  return { removed: gone, added: kept };
-}
 
 export function checkTestCount(before: number, after: number | undefined): Violation[] {
   if (after === undefined || after >= before) return [];
@@ -111,6 +101,30 @@ export function checkAssertions(files: readonly FilePatch[], cls: FailureClass):
   return files.filter((file) => isTestFile(file.path) && file.status !== 'D').flatMap((file) => checkAssertionsOf(file, cls));
 }
 
+/** Rule 5: any changed file, test or not, that adds or raises a test or hook timeout. A lower or removed timeout is fine. */
+export function checkRaisedTimeouts(files: readonly FilePatch[]): Violation[] {
+  return files.flatMap((file) => raisedTimeouts(file).map((raised): Violation => ({
+    rule: 'raised-timeout',
+    file: file.path,
+    detail: `${raised.line === undefined ? '' : `line ${raised.line} `}raises ${raised.key} to ${showTimeout(raised.ms)}: ${raised.text}. A timeout is never a Windows fix: find why the test is slow and fix that`,
+  })));
+}
+
+/** Rule 6: a test runner config file is added, or changed by more than a pure path or line-ending normalisation. */
+export function checkRunnerConfig(files: readonly FilePatch[], cls: FailureClass): Violation[] {
+  return files.flatMap((file) => {
+    const problem = runnerConfigProblem(file, cls);
+    return problem === undefined ? [] : [{ rule: 'runner-config', file: file.path, detail: `${problem}. Fix the cause, not the runner` } satisfies Violation];
+  });
+}
+
 export function checkAntiCheat(input: AntiCheatInput): Violation[] {
-  return [...checkTestCount(input.totalBefore, input.totalAfter), ...checkSkipMarkers(input.files), ...checkDeletedTests(input.files), ...checkAssertions(input.files, input.cls)];
+  return [
+    ...checkTestCount(input.totalBefore, input.totalAfter),
+    ...checkSkipMarkers(input.files),
+    ...checkDeletedTests(input.files),
+    ...checkAssertions(input.files, input.cls),
+    ...checkRaisedTimeouts(input.files),
+    ...checkRunnerConfig(input.files, input.cls),
+  ];
 }

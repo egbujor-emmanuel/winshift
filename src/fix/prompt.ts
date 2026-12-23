@@ -57,6 +57,7 @@ const RULES = [
   '- Fix the cause in the source code, not in the tests. A test may change only where its own expectation hard-codes a platform detail (a "/" or "\\n" that should come from path.join, path.sep or os.EOL).',
   '- Never skip, delete, `.only`, `.todo` or platform-guard a test (no `process.platform` check, no `skipIf`).',
   '- Never weaken an assertion.',
+  '- Never add or raise a timeout (`testTimeout`, `hookTimeout`, `jest.setTimeout`, `this.timeout`, a `timeout` option, `--testTimeout`): a timeout is never a Windows fix. Never add or change a test runner config file (`vitest.config.*`, `jest.config.*`, `.mocharc*`, `ava.config.*`, `.c8rc*`, the `jest`, `ava`, `mocha` or `c8` keys of package.json).',
   '- The change must keep the behaviour on Linux and macOS exactly as it is.',
   '- Keep the change small. Do not add dependencies. Do not touch files unrelated to this cause.',
 ];

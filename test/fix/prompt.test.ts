@@ -25,6 +25,8 @@ describe('buildFixPrompt', () => {
     assert.match(prompt, /in the source code, not in the tests/);
     assert.match(prompt, /Never skip, delete, `\.only`/);
     assert.match(prompt, /Never weaken an assertion/);
+    assert.match(prompt, /Never add or raise a timeout/);
+    assert.match(prompt, /Never add or change a test runner config file/);
     assert.match(prompt, /node:path/);
   });
 

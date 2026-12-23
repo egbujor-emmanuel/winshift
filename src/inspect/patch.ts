@@ -11,6 +11,10 @@ export interface FilePatch {
   oldPath?: string;
   added: string[];
   removed: string[];
+  /** The line number (in the new file) of each entry of `added`, when known. */
+  addedAt?: number[];
+  /** For a `package.json`: the runner keys (`jest`, `ava`, `mocha`, `c8`, `nyc`) whose value differs from the patient's. */
+  runnerKeys?: string[];
 }
 
 function pathFromHeader(line: string): string {
@@ -32,16 +36,22 @@ export function parsePatch(text: string): FilePatch[] {
   const files: FilePatch[] = [];
   let current: FilePatch | undefined;
   let inHunk = false;
+  let newLine = 0;
   for (const raw of text.split('\n')) {
     const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
     if (line.startsWith('diff --git ')) {
-      current = { path: pathFromHeader(line), status: 'M', added: [], removed: [] };
+      current = { path: pathFromHeader(line), status: 'M', added: [], removed: [], addedAt: [] };
       files.push(current);
       inHunk = false;
     } else if (current === undefined) continue;
-    else if (line.startsWith('@@')) inHunk = true;
-    else if (!inHunk) readHeader(current, line);
-    else if (line.startsWith('+')) current.added.push(line.slice(1));
+    else if (line.startsWith('@@')) {
+      inHunk = true;
+      newLine = Number(/\+(\d+)/.exec(line)?.[1] ?? 0);
+    } else if (!inHunk) readHeader(current, line);
+    else if (line.startsWith('+')) {
+      current.added.push(line.slice(1));
+      current.addedAt?.push(newLine++);
+    }
     else if (line.startsWith('-')) current.removed.push(line.slice(1));
   }
   return files;

@@ -24,6 +24,7 @@ import { testKey } from '../witness/compare.ts';
 import { confirmFailures } from '../witness/flaky.ts';
 import type { WitnessReport } from '../witness/witness.ts';
 import { checkAntiCheat } from './anti-cheat.ts';
+import { withRunnerKeys } from './package-keys.ts';
 import { diffAgainst, parsePatch } from './patch.ts';
 import { sonarStep } from './sonar-check.ts';
 import type { SonarInspect, SonarSummary } from './sonar-check.ts';
@@ -139,10 +140,10 @@ async function antiCheat(input: InspectorInput, totalAfter: number | undefined):
   await mkdir(input.runDir, { recursive: true });
   const diffPath = join(input.runDir, 'fix.diff');
   await writeFile(diffPath, `${diff}\n`);
-  const files = parsePatch(diff);
+  const files = await withRunnerKeys(parsePatch(diff), input.worktreeDir, input.sha);
   const violations = checkAntiCheat({ files, cls: input.cluster.cls, totalBefore: input.baseline.totals.total, totalAfter });
   if (violations.length > 0) return fail('anti-cheat', `${violations.length} violations`, violations.slice(0, SHOWN).map((v) => `${v.rule}${v.file === '' ? '' : ` ${v.file}`}: ${v.detail}`), [diffPath]);
-  return pass('anti-cheat', `${files.length} files changed, no test weakened`, [diffPath]);
+  return pass('anti-cheat', `${files.length} files changed, no test weakened, no timeout raised, no test runner config changed`, [diffPath]);
 }
 
 async function linuxWitness(input: InspectorInput, windows: IntakeResult): Promise<CheckResult> {
