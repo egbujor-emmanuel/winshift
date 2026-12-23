@@ -58,7 +58,8 @@ export async function readAttempt(file: string): Promise<number> {
   }
 }
 
-function fixInput(ctx: RepairContext, cluster: Cluster, attempt: number): Omit<FixerInput, 'round'> {
+/** The Fixer's input for a cluster: it always carries the night's clock and stop time, never the real-clock default backoff. */
+export function fixInput(ctx: RepairContext, cluster: Cluster, attempt: number): Omit<FixerInput, 'round'> {
   return {
     repo: ctx.repo,
     repoDir: ctx.repoDir,

@@ -11,12 +11,15 @@ import { git } from '../../src/witness/git.ts';
 import { fakeTirion } from '../fix/fake.ts';
 import type { FakeStep, FakeTirion } from '../fix/fake.ts';
 import { commitFile } from '../witness/repo.ts';
+import { startWatchdog } from './diagnose.ts';
 import { startFakeGithub } from '../witness/server.ts';
 import type { FakeGithub } from '../witness/server.ts';
 import { buildZip } from '../witness/zip-builder.ts';
 
 export const LINUX = { status: 'completed', runner: 'node-test', totals: { total: 1, passed: 1, failed: 0, skipped: 0 }, failures: [] };
 export const TEST_FILE = "import assert from 'node:assert/strict';\nimport test from 'node:test';\nimport { join } from '../src/join.js';\n\ntest('joins with a slash', () => {\n  assert.equal(join('a', 'b'), 'a/b');\n});\n";
+/** A night test that is still running after this long prints its last events and the Tirion calls (the tests' own limits are longer). */
+const WATCHDOG_MS = 150_000;
 export const FIXED_JOIN = "export const join = (...parts) => parts.join('/');\n";
 
 export async function patientRepo(root: string): Promise<string> {
@@ -31,13 +34,19 @@ export async function patientRepo(root: string): Promise<string> {
   return upstream;
 }
 
-/** Keeps the fake run's head at the newest witness branch the night pushed to the fork. One git call at a time. */
+/**
+ * Gives every witness branch the night pushed to the fork its own fake run (the run of a commit the fork holds carries
+ * that commit). Ordering by commit date is not enough: the commit dates have a resolution of one second, and a fast
+ * runner puts the patient's witness commit and the fix's in the same second. One git call at a time.
+ */
 export function followWitnessHead(fork: string, fake: FakeGithub): () => void {
   let polling = true;
   void (async () => {
     while (polling) {
-      const head = await git(['for-each-ref', '--sort=-committerdate', '--count=1', '--format=%(objectname)', 'refs/heads/winshift/witness'], { cwd: fork }).catch(() => '');
-      if (head !== '') fake.state.headSha = head;
+      const heads = await git(['for-each-ref', '--format=%(objectname)', 'refs/heads/winshift/witness'], { cwd: fork }).catch(() => '');
+      for (const head of heads.split(/\r?\n/)) {
+        if (head !== '') fake.state.heads.add(head);
+      }
       await delay(100);
     }
   })();
@@ -100,6 +109,7 @@ export async function createWorld(steps: FakeStep[]): Promise<World> {
   cleanups.push(followWitnessHead(fork, fake));
   const tirion = await fakeTirion(steps);
   cleanups.push(() => tirion.cleanup());
+  cleanups.push(startWatchdog(work, tirion, WATCHDOG_MS));
   const env = { ...tirion.env, GITHUB_TOKEN: 'tok' };
   const configFile = join(root, 'config.json');
   await writeFile(configFile, JSON.stringify({ cloneUrl: upstream, baseUrl: fake.server.url, pushUrl: fork }));

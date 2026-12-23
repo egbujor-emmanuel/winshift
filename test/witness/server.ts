@@ -64,13 +64,13 @@ export type FakePull = Record<string, unknown> & { number: number; head: { ref: 
 
 export interface FakeGithub {
   server: TestServer;
-  state: { forkExists: boolean; actionsEnabled: boolean; runPolls: number; forkGets: number; headSha: string; pulls: FakePull[]; comments: Array<{ issue: number; body: string }> };
+  state: { forkExists: boolean; actionsEnabled: boolean; runPolls: number; forkGets: number; headSha: string; heads: Set<string>; pulls: FakePull[]; comments: Array<{ issue: number; body: string }> };
 }
 
 /** Routes for the calls the Witness makes, for the repository `upstream-owner/widgets`. */
 export async function startFakeGithub(options: FakeGithubOptions = {}): Promise<FakeGithub> {
   const me = options.me ?? 'bot';
-  const state = { forkExists: options.forkExists ?? false, actionsEnabled: options.actionsEnabled ?? false, runPolls: 0, forkGets: 0, createdAt: -1, headSha: options.headSha ?? 'a'.repeat(40), pulls: [] as FakePull[], comments: [] as Array<{ issue: number; body: string }> };
+  const state = { forkExists: options.forkExists ?? false, actionsEnabled: options.actionsEnabled ?? false, runPolls: 0, forkGets: 0, createdAt: -1, headSha: options.headSha ?? 'a'.repeat(40), heads: new Set<string>(), pulls: [] as FakePull[], comments: [] as Array<{ issue: number; body: string }> };
   const forkBody = { full_name: `${me}/widgets`, fork: true, default_branch: 'main', parent: { full_name: 'upstream-owner/widgets' } };
   const statuses = options.runStatuses ?? ['completed'];
   const server = await startServer((request, response) => {
@@ -118,7 +118,9 @@ export async function startFakeGithub(options: FakeGithubOptions = {}): Promise<
     }
     if (path === `/repos/${me}/widgets/actions/runs`) {
       const status = statuses[Math.min(state.runPolls++, statuses.length - 1)];
-      const run = { id: 77, status, conclusion: status === 'completed' ? 'success' : null, head_sha: state.headSha, path: '.github/workflows/winshift-witness.yml' };
+      const asked = new URLSearchParams(request.url.split('?')[1] ?? '').get('head_sha') ?? '';
+      // GitHub runs the workflow of every pushed commit: a commit in `heads` has its own run, any other gets `headSha`.
+      const run = { id: 77, status, conclusion: status === 'completed' ? 'success' : null, head_sha: state.heads.has(asked) ? asked : state.headSha, path: '.github/workflows/winshift-witness.yml' };
       return sendJson(response, 200, { workflow_runs: status === 'none' ? [] : [run] });
     }
     if (path === `/repos/${me}/widgets/actions/runs/77/artifacts`) {

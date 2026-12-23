@@ -22,6 +22,7 @@ import { commitFile } from '../witness/repo.ts';
 import { startFakeGithub } from '../witness/server.ts';
 import type { FakeGithub } from '../witness/server.ts';
 import { buildZip } from '../witness/zip-builder.ts';
+import { followWitnessHead } from './world.ts';
 
 const CHILD = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'night-child.ts');
 const LINUX = { status: 'completed', runner: 'node-test', totals: { total: 1, passed: 1, failed: 0, skipped: 0 }, failures: [] };
@@ -66,17 +67,8 @@ async function world(): Promise<World> {
   const zip = buildZip([{ name: 'witness.json', data: Buffer.from(JSON.stringify(LINUX)) }]);
   const fake = await startFakeGithub({ runStatuses: ['completed'], artifactZip: zip });
   cleanups.push(() => fake.server.close());
-  // The fake run must carry the head of the witness branch the night pushed last.
-  // One git call at a time: an overlapping interval of git processes starves the whole machine on Windows.
-  let polling = true;
-  void (async () => {
-    while (polling) {
-      const head = await git(['for-each-ref', '--sort=-committerdate', '--count=1', '--format=%(objectname)', 'refs/heads/winshift/witness'], { cwd: fork }).catch(() => '');
-      if (head !== '') fake.state.headSha = head;
-      await delay(100);
-    }
-  })();
-  cleanups.push(() => { polling = false; });
+  // Every witness branch the night pushed gets a fake run of its own commit.
+  cleanups.push(followWitnessHead(fork, fake));
   const fixed = { write: { 'src/join.js': "export const join = (...parts) => parts.join('/');\n" }, result: okResult('sess-1', 'joined with a slash') };
   const tirion = await fakeTirion([{ hang: true, exit: 1 } as never, fixed]);
   cleanups.push(() => tirion.cleanup());
