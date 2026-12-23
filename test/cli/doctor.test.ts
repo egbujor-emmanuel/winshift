@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { doctorCommand, renderTable } from '../../src/cli/doctor.ts';
 import { realHost, runChecks } from '../../src/cli/doctor-checks.ts';
 import type { DoctorHost } from '../../src/cli/doctor-checks.ts';
+import { createRedactor } from '../../src/util/redact.ts';
 import type { Patient } from '../../src/night/patients.ts';
 import type { SonarClient } from '../../src/sonar/client.ts';
 import type { GithubClient } from '../../src/witness/github.ts';
@@ -181,6 +182,38 @@ test('the real host reads patients.json from the file it is given, an absent fil
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('doctor prints <HOME> and <TMP> for the profile and temp paths, and the columns still line up', async () => {
+  await withTirion(async (tirion) => {
+    const home = dirname(tirion);
+    const redact = createRedactor({ home, tmp: 'C:\\Fake Person\\Temp', realpath: (path) => path });
+    const problem = 'EPERM: symlink C:\\Fake Person\\Temp\\winshift-doctor-1\\a';
+    const result = await doctorCommand([], host(tirion, { symlinkProblem: async () => problem }), redact);
+    assert.equal(result.code, 0, result.stdout);
+    assert.match(result.stdout, /Tirion binary\s+ok\s+yes\s+<HOME>[\\/]tirion\.exe/);
+    assert.match(result.stdout, /Symlink privilege\s+\w+\s+no\s+.*<TMP>[\\/]winshift-doctor-1/);
+    assert.ok(!result.stdout.includes('Fake Person'));
+    assert.ok(!result.stdout.includes(home));
+    const lines = result.stdout.split('\n');
+    const header = lines[0] ?? '';
+    const table = lines.slice(0, lines.indexOf(''));
+    assert.ok(table.length > 2);
+    for (const line of table) {
+      assert.equal(line.slice(header.indexOf('Status') - 2, header.indexOf('Status')), '  ', line);
+      assert.match(line.slice(header.indexOf('Required') - 2, header.indexOf('Required')), /^ {2}$/, line);
+      assert.match(line.slice(header.indexOf('Detail') - 2, header.indexOf('Detail')), /^ {2}$/, line);
+    }
+  });
+});
+
+test('renderTable measures its columns after redaction', () => {
+  const redact = createRedactor({ home: 'C:\\Users\\Jane Doe', tmp: 'C:\\Fake\\Tmp', realpath: (path) => path });
+  const table = renderTable([{ name: 'C:\\Users\\Jane Doe\\x', status: 'ok', required: true, detail: 'fine' }, { name: 'b', status: 'warn', required: false, detail: 'd' }], redact);
+  const lines = table.split('\n');
+  assert.equal(lines[0]?.indexOf('Status'), lines[1]?.indexOf('ok'));
+  assert.equal(lines[0]?.indexOf('Status'), lines[2]?.indexOf('warn'));
+  assert.ok(lines[1]?.startsWith('<HOME>\\x'));
 });
 
 test('doctor refuses arguments, the table aligns its columns, and the real host answers', async () => {

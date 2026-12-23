@@ -5,6 +5,8 @@ import { nightCommand, resumeCommand } from './night.ts';
 import { reportCommand } from './report.ts';
 import { viewCommand } from './view.ts';
 import { witnessRun } from './witness-run.ts';
+import { redactProfile } from '../util/redact.ts';
+import type { Redactor } from '../util/redact.ts';
 
 export type { CliResult } from './types.ts';
 
@@ -33,7 +35,13 @@ function commandName(entry: string): string {
   return entry.split(' ')[0] ?? entry;
 }
 
-export async function run(argv: readonly string[]): Promise<CliResult> {
+/** Run a command and keep the profile and temp directories out of everything it prints. */
+export async function run(argv: readonly string[], redact: Redactor = redactProfile): Promise<CliResult> {
+  const result = await dispatch(argv);
+  return { ...result, stdout: redact(result.stdout), stderr: redact(result.stderr) };
+}
+
+async function dispatch(argv: readonly string[]): Promise<CliResult> {
   const [first, ...rest] = argv;
   if (first === '--help' || first === '-h') {
     return { code: 0, stdout: usage(), stderr: '' };

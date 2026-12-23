@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { resumeNight, startNight } from '../night/night.ts';
 import type { NightDeps, NightSummary } from '../night/night.ts';
 import { loadPatients } from '../night/patients.ts';
+import { redactProfile } from '../util/redact.ts';
 import type { CliResult } from './types.ts';
 
 export interface NightArgs {
@@ -35,7 +36,7 @@ function describe(summary: NightSummary): string {
 const WATCH_LINE = 'Watch the night: winshift view\n';
 
 function announce(text: string): void {
-  process.stdout.write(text);
+  process.stdout.write(redactProfile(text));
 }
 
 function failure(command: string, error: unknown): CliResult {

@@ -93,7 +93,7 @@ function untilInterrupted(): Promise<void> {
 }
 
 async function serve(args: ViewArgs, runDir: string, deps: ViewDeps): Promise<CliResult> {
-  const write = deps.write ?? ((text: string) => void process.stdout.write(text));
+  const write = deps.write ?? ((text: string) => void process.stdout.write(redactProfile(text)));
   const server = await startViewServer({ runDir, port: args.port, ...(deps.pollMs === undefined ? {} : { pollMs: deps.pollMs }) });
   write(`WinShift view: ${server.url}  (watching ${redactProfile(runDir)})\n`);
   if (args.open && !(deps.open ?? openBrowser)(server.url)) write('--open only works on Windows: open the address above yourself\n');
