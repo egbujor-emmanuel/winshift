@@ -187,7 +187,8 @@ The repository is also bound to a second SonarQube Cloud project, `egbujor-emman
 1. A separate `sonar` job in the witness workflow analyses the patient commit and then the fix head. Both analyses run on the main branch of a SonarQube project that exists only for the patient's fork, with `sonar.projectVersion` set to each commit, so the fix's analysis has exactly the fix as new code. The job passes the main branch's own name (read once per patient from `/api/project_branches/list`) as `sonar.branch.name`, because the scanner otherwise takes the branch from CI (`GITHUB_REF`) and files the analysis under the witness branch. That job never runs the patient's code. It is not analysed on a branch because the free plan analyses branches but does not serve their results: `Organization is not allowed to access data from non main branches.`
 2. The Inspector waits until the newest analysis of the main branch is the one of the fix head (if another analysis replaced it, the check fails instead of reading someone else's gate).
 3. It reads the quality gate and the new issues of the main branch through the SonarQube Web API.
-4. A failed gate goes back to Tirion as findings (`<rule> <severity> <file>:<line> <message>`).
+4. When SonarQube computes no gate (`NONE`, because the project has no new-code period), the `inNewCodePeriod` filter returns every open issue of the patient as "new", so the check counts only the issues dated after the patient commit (SonarQube dates an issue by SCM blame, so a line the fix wrote is dated at the fix). Older issues are recorded in `sonar.json` as not counted, and the check passes when none is left.
+5. A failed gate goes back to Tirion as findings (`<rule> <severity> <file>:<line> <message>`).
 
 It is turned on per patient with a `sonar` entry in `patients.json`, and `winshift doctor` checks that the project and the fork's `SONAR_TOKEN` secret exist.
 

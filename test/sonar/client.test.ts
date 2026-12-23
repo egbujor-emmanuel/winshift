@@ -136,6 +136,31 @@ describe('gate, issues and project', () => {
     assert.equal(http.urls[0]?.searchParams.has('branch'), false);
   });
 
+  test('gate says whether the project has a new-code period: `periods`, the older `period`, or none', async () => {
+    const read = async (projectStatus: object) => {
+      const gate = await createSonarClient({ fetch: stub([{ body: { projectStatus } }]).fetch }).gate(KEY);
+      assert.ok(gate.ok);
+      return gate.value.hasNewCodePeriod;
+    };
+    assert.equal(await read({ status: 'OK', periods: [{ index: 1, mode: 'PREVIOUS_VERSION' }] }), true);
+    assert.equal(await read({ status: 'OK', period: { mode: 'days', date: '2026-01-01' } }), true);
+    assert.equal(await read({ status: 'NONE', conditions: [], periods: [] }), false);
+    assert.equal(await read({ status: 'NONE', period: {} }), false);
+    assert.equal(await read({ status: 'NONE' }), false);
+  });
+
+  test('newIssues keeps the creation date SonarQube sends, and leaves it out when there is none or it is no string', async () => {
+    const body = { issues: [
+      { rule: 'r1', component: `${KEY}:a.ts`, message: 'm', creationDate: '2021-01-01T13:00:56+0000' },
+      { rule: 'r2', component: `${KEY}:b.ts`, message: 'm' },
+      { rule: 'r3', component: `${KEY}:c.ts`, message: 'm', creationDate: 5 },
+    ] };
+    const found = await createSonarClient({ fetch: stub([{ body }]).fetch }).newIssues(KEY);
+    assert.ok(found.ok);
+    assert.deepEqual(found.value.issues.map((issue) => issue.creationDate), ['2021-01-01T13:00:56+0000', undefined, undefined]);
+    assert.equal('creationDate' in (found.value.issues[1] ?? {}), false);
+  });
+
   test('HTTP 404 is a typed error, never a throw; an answer with no status is invalid', async () => {
     const missing = await createSonarClient({ fetch: stub([{ status: 404, body: { errors: [{ msg: 'nope' }] } }]).fetch }).gate(KEY);
     assert.deepEqual(missing, { ok: false, kind: 'not-found', status: 404, detail: 'HTTP 404' });

@@ -8,6 +8,8 @@ import type { SonarInspect, SonarRequest } from '../../src/inspect/sonar-check.t
 import type { LogRecord, RunLog } from '../../src/log/events.ts';
 import { ERROR_GATE, ISSUES, analysisOf, fakeSonar, mainBranchLookup } from '../sonar/fake.ts';
 import type { FakeSonar, FakeSonarParts } from '../sonar/fake.ts';
+import type { SonarResult } from '../../src/sonar/client.ts';
+import type { SonarGate, SonarIssue } from '../../src/sonar/parse.ts';
 
 const HEAD = 'c'.repeat(40);
 const AT = `main at ${HEAD.slice(0, 7)}`;
@@ -75,7 +77,7 @@ describe('sonarStep', () => {
     const failed = await sonarStep((await setup({ gate: { ok: true, value: ERROR_GATE }, issues: { ok: true, value: many } })).request);
     assert.equal(failed.check.problems.length, 1 + 50 + 1);
     assert.equal(failed.check.problems.at(-1), '...and 30 more new issues on SonarQube');
-    const none = await sonarStep((await setup({ gate: { ok: true, value: { status: 'NONE', conditions: [] } } })).request);
+    const none = await sonarStep((await setup({ gate: { ok: true, value: { status: 'NONE', conditions: [], hasNewCodePeriod: true } } })).request);
     assert.equal(none.check.status, 'failed');
     assert.equal(none.check.detail, `quality gate NONE on ${AT}, 0 new issues`);
     assert.deepEqual(none.check.problems, []);
@@ -133,6 +135,84 @@ describe('sonarStep', () => {
     const { request } = await setup({ analysis: () => (seen.push('polled'), analysisOf(HEAD)) });
     await sonarStep(request);
     assert.deepEqual(seen, ['polled']);
+  });
+});
+
+const BASE = 'b'.repeat(40);
+const NO_PERIOD: SonarResult<SonarGate> = { ok: true, value: { status: 'NONE', conditions: [], hasNewCodePeriod: false } };
+const NO_GATE = `no quality gate on ${AT} (SonarQube has no new-code period for ${PROJECT})`;
+const dated = (rule: string, creationDate?: string, line = 1): SonarIssue => ({ rule, severity: 'MAJOR', type: 'CODE_SMELL', path: 'package.json', line, message: 'm', ...(creationDate === undefined ? {} : { creationDate }) });
+const OLD = [dated('S8564', '2021-01-01T13:00:56+0000'), dated('S6505', '2026-02-02T05:21:10+0000', 20)];
+const withBase = { baseSha: BASE, baseCommittedAt: '2026-12-20T10:00:00+01:00' };
+
+describe('gate NONE without a new-code period', () => {
+  test('issues dated before the patient commit are not counted: the check passes and says how many', async () => {
+    const { request, events } = await setup({ gate: NO_PERIOD, issues: { ok: true, value: { total: 2, issues: OLD } } }, withBase);
+    const { check, summary } = await sonarStep(request);
+    assert.equal(check.status, 'passed');
+    assert.equal(check.detail, `${NO_GATE}; 0 issues dated after the patient commit ${BASE.slice(0, 7)}, 2 older issues not counted`);
+    assert.deepEqual(check.problems, []);
+    assert.equal(summary.status, 'passed');
+    const saved = JSON.parse(await readFile(check.evidence[0] as string, 'utf8')) as Record<string, unknown>;
+    assert.equal(saved.baseSha, BASE);
+    assert.equal(saved.baseCommittedAt, withBase.baseCommittedAt);
+    assert.deepEqual(saved.counted, []);
+    assert.deepEqual(saved.notCounted, ['S8564 package.json:1', 'S6505 package.json:20']);
+    assert.deepEqual(events[0]?.data, { repo: 'acme/widgets', clusterId: 'c-0123456789ab', revision: HEAD, status: 'NONE', newIssues: 0, olderIssues: 2 });
+  });
+
+  test('an issue dated after the patient commit fails the check, and it is the only problem', async () => {
+    const fresh = dated('S1', '2026-12-23T01:02:03+0000', 7);
+    const { request, events } = await setup({ gate: NO_PERIOD, issues: { ok: true, value: { total: 3, issues: [...OLD, fresh] } } }, withBase);
+    const { check, summary } = await sonarStep(request);
+    assert.equal(check.status, 'failed');
+    assert.equal(check.detail, `${NO_GATE}; 1 issues dated after the patient commit ${BASE.slice(0, 7)}`);
+    assert.deepEqual(check.problems, [issueLine(fresh)]);
+    assert.equal(summary.status, 'failed');
+    assert.deepEqual(events[0]?.data, { repo: 'acme/widgets', clusterId: 'c-0123456789ab', revision: HEAD, status: 'NONE', newIssues: 1, olderIssues: 2 });
+  });
+
+  test('an issue with no (or an unreadable) creation date counts as new', async () => {
+    const { request } = await setup({ gate: NO_PERIOD, issues: { ok: true, value: { total: 3, issues: [...OLD, dated('S2'), dated('S3', 'yesterday')] } } }, withBase);
+    const { check } = await sonarStep(request);
+    assert.equal(check.status, 'failed');
+    assert.match(check.detail, /; 2 issues dated after the patient commit/);
+    assert.deepEqual(check.problems.map((line) => line.split(' ')[0]), ['S2', 'S3']);
+  });
+
+  test('a gate NONE with a new-code period still fails as before, whatever the dates', async () => {
+    const { request } = await setup({ gate: { ok: true, value: { status: 'NONE', conditions: [], hasNewCodePeriod: true } }, issues: { ok: true, value: { total: 2, issues: OLD } } }, withBase);
+    const { check } = await sonarStep(request);
+    assert.equal(check.status, 'failed');
+    assert.equal(check.detail, `quality gate NONE on ${AT}, 2 new issues`);
+    assert.equal(check.problems.length, 2);
+  });
+
+  test('OK and ERROR are not judged by dates', async () => {
+    const ok = await sonarStep((await setup({ issues: { ok: true, value: { total: 2, issues: OLD } } }, withBase)).request);
+    assert.equal(ok.check.status, 'passed');
+    assert.equal(ok.check.detail, `quality gate OK on ${AT}, 2 new issues`);
+    const error = await sonarStep((await setup({ gate: { ok: true, value: ERROR_GATE }, issues: { ok: true, value: { total: 2, issues: OLD } } }, withBase)).request);
+    assert.equal(error.check.status, 'failed');
+    assert.equal(error.check.problems.length, 1 + 2);
+  });
+
+  test('a base date that cannot be read fails the check with the reason, before SonarQube is asked', async () => {
+    const { request, client } = await setup({}, { baseSha: BASE, baseDateError: 'git show failed: bad object' });
+    const { check, summary } = await sonarStep(request);
+    assert.equal(check.status, 'failed');
+    assert.equal(check.detail, `could not read the date of the patient commit ${BASE.slice(0, 7)}: git show failed: bad object`);
+    assert.equal(summary.status, 'failed');
+    assert.deepEqual(client.calls, []);
+  });
+
+  test('with no base date given, or unreadable issues, the check fails instead of guessing', async () => {
+    const none = await sonarStep((await setup({ gate: NO_PERIOD, issues: { ok: true, value: { total: 2, issues: OLD } } })).request);
+    assert.equal(none.check.status, 'failed');
+    assert.equal(none.check.detail, `${NO_GATE}; the date of the patient commit is not known`);
+    const bad = await sonarStep((await setup({ gate: NO_PERIOD, issues: { ok: false, kind: 'http', status: 500, detail: 'HTTP 500' } }, withBase)).request);
+    assert.equal(bad.check.status, 'failed');
+    assert.equal(bad.check.detail, `${NO_GATE}; could not read the issues: http: HTTP 500`);
   });
 });
 

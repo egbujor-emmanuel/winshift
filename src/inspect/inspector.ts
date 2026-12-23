@@ -21,6 +21,7 @@ import type { CommandOptions } from '../intake/command.ts';
 import { runIntake } from '../intake/run.ts';
 import type { ClassifiedFailure, Evidence, IntakeResult } from '../intake/run.ts';
 import { testKey } from '../witness/compare.ts';
+import { git } from '../witness/git.ts';
 import { confirmFailures } from '../witness/flaky.ts';
 import type { WitnessReport } from '../witness/witness.ts';
 import { checkAntiCheat } from './anti-cheat.ts';
@@ -169,6 +170,17 @@ async function guard(name: CheckName, run: () => Promise<CheckResult>): Promise<
   }
 }
 
+/** The committer date of the patient commit (ISO), or why it could not be read; the sonar check never guesses it. */
+async function baseDate(input: InspectorInput): Promise<{ baseCommittedAt: string } | { baseDateError: string }> {
+  try {
+    const date = await git(['show', '-s', '--format=%cI', input.sha], { cwd: input.worktreeDir });
+    if (Number.isNaN(Date.parse(date))) return { baseDateError: `git show gave no date: ${date.slice(0, 100)}` };
+    return { baseCommittedAt: date };
+  } catch (error) {
+    return { baseDateError: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 export async function inspect(input: InspectorInput): Promise<Inspection> {
   let knockOnFixed: string[] = [];
   const cluster = await guard('cluster-tests', async () => {
@@ -187,7 +199,9 @@ export async function inspect(input: InspectorInput): Promise<Inspection> {
   const ready = checks.every((check) => check.status === 'passed') && suite !== undefined;
   const linux = ready && suite !== undefined ? await guard('linux-witness', () => linuxWitness(input, suite as Completed)) : { name: 'linux-witness' as const, status: 'skipped' as const, detail: 'not run: an earlier check failed', problems: [], evidence: [] };
   checks.push(linux);
-  const gate = await sonarStep({ sonar: input.sonar, clusterId: input.cluster.id, headSha: input.headSha, runDir: input.runDir, linuxPassed: linux.status === 'passed' });
+  const linuxPassed = linux.status === 'passed';
+  const base = input.sonar !== undefined && linuxPassed ? await baseDate(input) : {};
+  const gate = await sonarStep({ sonar: input.sonar, clusterId: input.cluster.id, headSha: input.headSha, runDir: input.runDir, linuxPassed, baseSha: input.sha, ...base });
   checks.push(gate.check);
   const accepted = linux.status === 'passed' && checks.every((check) => check.status !== 'failed');
   return { accepted, headSha: input.headSha, checks, knockOnFixed, sonar: gate.summary };

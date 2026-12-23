@@ -1,13 +1,15 @@
 /**
  * The `sonar` check of the Inspector: the SonarQube Cloud analysis of the fix head must exist and its quality gate must
  * be `OK`. The witness push of the fix head started the analysis (the `sonar` job of the workflow). A failed gate goes
- * back to Tirion as problems: each failed condition and one line per new issue. Nothing here needs a token.
+ * back to Tirion as problems: each failed condition and one line per new issue. Nothing here needs a token. When SonarQube
+ * computes no gate (`NONE`, no new-code period) every open issue comes back as "new"; then only the issues dated after the
+ * patient commit count.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { RunLog } from '../log/events.ts';
 import type { SonarClient, SonarResult } from '../sonar/client.ts';
-import type { GateCondition, SonarIssue } from '../sonar/parse.ts';
+import type { GateCondition, SonarAnalysis, SonarGate, SonarIssue, SonarIssues } from '../sonar/parse.ts';
 import type { SonarProject } from '../sonar/project.ts';
 import type { CheckResult } from './inspector.ts';
 
@@ -46,6 +48,12 @@ export interface SonarRequest {
   runDir: string;
   /** Did `linux-witness` pass? The check runs only then. */
   linuxPassed: boolean;
+  /** The patient commit. */
+  baseSha?: string;
+  /** The committer date of the patient commit (ISO). Needed when SonarQube computes no gate, to tell old issues from new ones. */
+  baseCommittedAt?: string;
+  /** Why the date of the patient commit could not be read; the check then fails with it. */
+  baseDateError?: string;
 }
 
 function skipped(detail: string): SonarOutcome {
@@ -80,11 +88,15 @@ function plural(count: number): string {
   return `${count} new issue${count === 1 ? '' : 's'}`;
 }
 
-async function runCheck(request: SonarRequest, sonar: SonarInspect): Promise<SonarOutcome> {
+interface Read {
+  analysis: SonarAnalysis;
+  gate: SonarGate;
+  found: SonarResult<SonarIssues>;
+}
+
+/** What SonarQube says about the fix head, or the failed outcome when it cannot be read. */
+async function readSonar(request: SonarRequest, sonar: SonarInspect, failed: (detail: string) => SonarOutcome): Promise<Read | SonarOutcome> {
   const { projectKey } = sonar.project;
-  const at = `main at ${request.headSha.slice(0, 7)}`;
-  const url = sonar.client.projectUrl(projectKey);
-  const failed = (detail: string) => outcome(url, 'failed', detail);
   const branch = await sonar.mainBranch();
   if (!branch.ok) return failed(`could not read the main branch of ${projectKey}: ${branch.kind}: ${branch.detail}`);
   const wait = { stopAt: sonar.stopAt, ...(sonar.deadlineMs === undefined ? {} : { deadlineMs: sonar.deadlineMs }), ...(sonar.intervalMs === undefined ? {} : { intervalMs: sonar.intervalMs }) };
@@ -94,16 +106,82 @@ async function runCheck(request: SonarRequest, sonar: SonarInspect): Promise<Son
     return failed(`could not read the SonarQube analysis of ${request.headSha.slice(0, 7)} on main: ${analysis.kind}: ${analysis.detail}`);
   }
   const gate = await sonar.client.gate(projectKey, sonar.stopAt);
-  if (!gate.ok) return failed(`could not read the quality gate on ${at}: ${gate.kind}: ${gate.detail}`);
-  const found = await sonar.client.newIssues(projectKey, sonar.stopAt);
-  const issues = found.ok ? found.value : { total: 0, issues: [] };
+  if (!gate.ok) return failed(`could not read the quality gate on main at ${request.headSha.slice(0, 7)}: ${gate.kind}: ${gate.detail}`);
+  return { analysis: analysis.value, gate: gate.value, found: await sonar.client.newIssues(projectKey, sonar.stopAt) };
+}
+
+/** SonarQube dates look like `2026-02-02T05:21:10+0000`; the offset gets its colon. `NaN` when it is no date. */
+function timeOf(text: string): number {
+  return Date.parse(text.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
+}
+
+/** The issues SonarQube returned, split by the patient commit's date: an issue without a readable date counts as new. */
+export interface DatedIssues {
+  counted: SonarIssue[];
+  older: SonarIssue[];
+}
+
+function splitByDate(issues: readonly SonarIssue[], baseTime: number): DatedIssues {
+  const split: DatedIssues = { counted: [], older: [] };
+  for (const issue of issues) {
+    const created = issue.creationDate === undefined ? Number.NaN : timeOf(issue.creationDate);
+    (created <= baseTime ? split.older : split.counted).push(issue);
+  }
+  return split;
+}
+
+/** Without a gate and a new-code period every open issue is returned as new: count those dated after the patient commit. A string is the reason it cannot be done. */
+function countAfterBase(request: SonarRequest, found: SonarResult<SonarIssues>): DatedIssues | string {
+  if (!found.ok) return `could not read the issues: ${found.kind}: ${found.detail}`;
+  const baseTime = request.baseCommittedAt === undefined ? Number.NaN : timeOf(request.baseCommittedAt);
+  if (Number.isNaN(baseTime)) return 'the date of the patient commit is not known';
+  return splitByDate(found.value.issues, baseTime);
+}
+
+const where = (issue: SonarIssue): string => `${issue.rule} ${issue.line === undefined ? issue.path : `${issue.path}:${issue.line}`}`;
+
+async function record(request: SonarRequest, read: Read, split: DatedIssues | undefined): Promise<string> {
   await mkdir(request.runDir, { recursive: true });
   const file = join(request.runDir, 'sonar.json');
-  await writeFile(file, JSON.stringify({ analysis: analysis.value, gate: gate.value, issues: found.ok ? found.value : { error: `${found.kind}: ${found.detail}` } }, null, 2));
-  sonar.log?.event('sonar.gate', { repo: sonar.repo, clusterId: request.clusterId, revision: request.headSha, status: gate.value.status, ...(found.ok ? { newIssues: found.value.total } : {}) });
+  const { found } = read;
+  const base = { ...(request.baseSha === undefined ? {} : { baseSha: request.baseSha }), ...(request.baseCommittedAt === undefined ? {} : { baseCommittedAt: request.baseCommittedAt }) };
+  const dated = split === undefined ? {} : { counted: split.counted.map(where), notCounted: split.older.map(where) };
+  await writeFile(file, JSON.stringify({ analysis: read.analysis, gate: read.gate, issues: found.ok ? found.value : { error: `${found.kind}: ${found.detail}` }, ...base, ...dated }, null, 2));
+  return file;
+}
+
+function noGateDetail(request: SonarRequest, sonar: SonarInspect): string {
+  return `no quality gate on main at ${request.headSha.slice(0, 7)} (SonarQube has no new-code period for ${sonar.project.projectKey})`;
+}
+
+function noPeriodOutcome(request: SonarRequest, sonar: SonarInspect, split: DatedIssues, file: string): SonarOutcome {
+  const url = sonar.client.projectUrl(sonar.project.projectKey);
+  const base = (request.baseSha ?? '').slice(0, 7);
+  const head = noGateDetail(request, sonar);
+  if (split.counted.length === 0) return outcome(url, 'passed', `${head}; 0 issues dated after the patient commit ${base}, ${split.older.length} older issues not counted`, [], [file]);
+  return outcome(url, 'failed', `${head}; ${split.counted.length} issues dated after the patient commit ${base}`, problemsOf([], split.counted, split.counted.length), [file]);
+}
+
+async function runCheck(request: SonarRequest, sonar: SonarInspect): Promise<SonarOutcome> {
+  const { projectKey } = sonar.project;
+  const at = `main at ${request.headSha.slice(0, 7)}`;
+  const url = sonar.client.projectUrl(projectKey);
+  const failed = (detail: string) => outcome(url, 'failed', detail);
+  if (request.baseDateError !== undefined) return failed(`could not read the date of the patient commit ${(request.baseSha ?? '').slice(0, 7)}: ${request.baseDateError}`);
+  const read = await readSonar(request, sonar, failed);
+  if ('check' in read) return read;
+  const { gate, found } = read;
+  const noPeriod = gate.status === 'NONE' && !gate.hasNewCodePeriod;
+  const split = noPeriod ? countAfterBase(request, found) : undefined;
+  if (typeof split === 'string') return failed(`${noGateDetail(request, sonar)}; ${split}`);
+  const file = await record(request, read, split);
+  const counts = split === undefined ? (found.ok ? { newIssues: found.value.total } : {}) : { newIssues: split.counted.length, olderIssues: split.older.length };
+  sonar.log?.event('sonar.gate', { repo: sonar.repo, clusterId: request.clusterId, revision: request.headSha, status: gate.status, ...counts });
+  if (split !== undefined) return noPeriodOutcome(request, sonar, split, file);
+  const issues = found.ok ? found.value : { total: 0, issues: [] };
   const count = found.ok ? plural(issues.total) : 'new issues unknown';
-  if (gate.value.status === 'OK') return outcome(url, 'passed', `quality gate OK on ${at}, ${count}`, [], [file]);
-  return outcome(url, 'failed', `quality gate ${gate.value.status} on ${at}, ${count}`, problemsOf(gate.value.conditions, issues.issues, issues.total), [file]);
+  if (gate.status === 'OK') return outcome(url, 'passed', `quality gate OK on ${at}, ${count}`, [], [file]);
+  return outcome(url, 'failed', `quality gate ${gate.status} on ${at}, ${count}`, problemsOf(gate.conditions, issues.issues, issues.total), [file]);
 }
 
 /** The `sonar` check and the gate summary. Never throws: a crash is a failed check. */

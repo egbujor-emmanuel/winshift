@@ -223,6 +223,18 @@ describe('inspect', () => {
     assert.deepEqual(rest, ['new_reliability_rating 3 > 1', 'typescript:S1 BLOCKER src/lib.ts:7 Fix this bug', 'typescript:S2 MINOR src/util.ts Remove this smell']);
   });
 
+  test('with no SonarQube gate and no new-code period, the patient commit date read from git separates old issues from new ones', async () => {
+    const gate = { ok: true as const, value: { status: 'NONE', conditions: [], hasNewCodePeriod: false } };
+    const old = { rule: 'S8564', severity: 'MAJOR', type: 'CODE_SMELL', path: 'package.json', message: 'm', creationDate: '2021-01-01T13:00:56+0000' };
+    const fresh = { rule: 'S1', severity: 'MAJOR', type: 'BUG', path: 'lib.js', line: 3, message: 'm', creationDate: '2999-01-01T00:00:00+0000' };
+    const passed = await sonarRun({ gate, issues: { ok: true, value: { total: 1, issues: [old] } } });
+    assert.equal(passed.accepted, true, JSON.stringify(passed.checks.map((c) => [c.name, c.status, c.detail])));
+    assert.match(check(passed, 'sonar').detail, /^no quality gate on main at [0-9a-f]{7} \(SonarQube has no new-code period for o_k\); 0 issues dated after the patient commit [0-9a-f]{7}, 1 older issues not counted$/);
+    const rejected = await sonarRun({ gate, issues: { ok: true, value: { total: 2, issues: [old, fresh] } } });
+    assert.equal(rejected.accepted, false);
+    assert.deepEqual(check(rejected, 'sonar').problems, ['S1 MAJOR lib.js:3 m']);
+  });
+
   test('a main branch that cannot be read fails the sonar check with the project and the reason, and the other checks still pass', async () => {
     const result = await sonarRun({ mainBranch: { ok: false, kind: 'network', detail: 'fetch failed' } });
     assert.equal(result.accepted, false);

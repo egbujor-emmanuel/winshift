@@ -32,7 +32,7 @@ export function fakeSonar(parts: FakeSonarParts = {}): FakeSonar {
     },
     async gate(projectKey) {
       calls.push(`gate ${projectKey}`);
-      return parts.gate ?? { ok: true, value: { status: 'OK', conditions: [] } };
+      return parts.gate ?? { ok: true, value: { status: 'OK', conditions: [], hasNewCodePeriod: true } };
     },
     async newIssues(projectKey) {
       calls.push(`issues ${projectKey}`);
@@ -52,6 +52,7 @@ export function fakeSonar(parts: FakeSonarParts = {}): FakeSonar {
 /** A gate that failed the way SonarQube reports it: one broken condition. */
 export const ERROR_GATE: SonarGate = {
   status: 'ERROR',
+  hasNewCodePeriod: true,
   conditions: [
     { metric: 'new_reliability_rating', status: 'ERROR', actual: '3', threshold: '1', comparator: 'GT' },
     { metric: 'new_coverage', status: 'OK', actual: '95', threshold: '80', comparator: 'LT' },

@@ -23,6 +23,8 @@ export interface SonarGate {
   /** `OK`, `ERROR`, `WARN` or `NONE`. */
   status: string;
   conditions: GateCondition[];
+  /** Does SonarQube compute a new-code period for the project? Without one it computes no gate (`NONE`) and `inNewCodePeriod` filters nothing. */
+  hasNewCodePeriod: boolean;
 }
 
 export interface SonarIssue {
@@ -33,6 +35,8 @@ export interface SonarIssue {
   path: string;
   line?: number;
   message: string;
+  /** When SonarQube dated the issue (by SCM blame), as it sends it, e.g. `2026-02-02T05:21:10+0000`. */
+  creationDate?: string;
 }
 
 export interface SonarIssues {
@@ -83,7 +87,13 @@ export function parseGate(value: unknown): SonarGate | undefined {
   if (status === undefined || typeof status.status !== 'string') return undefined;
   const list = Array.isArray(status.conditions) ? status.conditions : [];
   const conditions = list.map(conditionOf).filter((condition): condition is GateCondition => condition !== undefined);
-  return { status: status.status, conditions };
+  return { status: status.status, conditions, hasNewCodePeriod: hasPeriod(status) };
+}
+
+/** `periods` (a non-empty list) or the older `period` (a non-empty object) is present. */
+function hasPeriod(status: Record<string, unknown>): boolean {
+  if (Array.isArray(status.periods) && status.periods.length > 0) return true;
+  return isObject(status.period) && Object.keys(status.period).length > 0;
 }
 
 /** `<projectKey>:<path>` to `<path>`; a component of another shape loses what precedes its first colon. */
@@ -98,7 +108,8 @@ function issueOf(item: unknown, projectKey: string): SonarIssue | undefined {
   if (!isObject(item) || typeof item.rule !== 'string' || typeof item.message !== 'string') return undefined;
   const component = typeof item.component === 'string' ? pathOf(item.component, projectKey) : '';
   const line = typeof item.line === 'number' && Number.isSafeInteger(item.line) ? item.line : undefined;
-  return { rule: item.rule, severity: optionalString(item.severity) ?? 'UNKNOWN', type: optionalString(item.type) ?? 'UNKNOWN', path: component, message: item.message, ...(line === undefined ? {} : { line }) };
+  const creationDate = optionalString(item.creationDate);
+  return { rule: item.rule, severity: optionalString(item.severity) ?? 'UNKNOWN', type: optionalString(item.type) ?? 'UNKNOWN', path: component, message: item.message, ...(line === undefined ? {} : { line }), ...(creationDate === undefined ? {} : { creationDate }) };
 }
 
 /** An `issues/search` answer; `undefined` when it is not an object with an `issues` list. */
