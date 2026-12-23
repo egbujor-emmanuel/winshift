@@ -193,6 +193,7 @@ It is turned on per patient with a `sonar` entry in `patients.json`, and `winshi
 
 - **Tirion** (main tool): built WinShift from the prompts in `prompts/`, and is WinShift's Fixer agent at night. It uses Claude through Tirion's Claude Code provider.
 - **Claude Code**: wrote the Tirion prompts, ran the full test suite after each Tirion commit, reviewed security-sensitive code, pushed, and watched the night's log.
+  When Tirion's provider cut a session off mid-task, Claude Code checked Tirion's partial edits and committed them (prompts 033, 041 and 042). It also made a few small changes by hand, each its own commit: the front end's dependencies when Tirion's `npm install` was blocked (3e8c4bd), pinning `three` (ceb7d5d), a test timing fix (fa3c5d0), two phone layout fixes (4ef2e22, 2a3267b) and the README screenshot (5990890).
 - **Firecrawl** (via MCP): research on the hackathon rules, SonarQube Cloud plans and APIs, and the patients' issues.
 
 ## License
