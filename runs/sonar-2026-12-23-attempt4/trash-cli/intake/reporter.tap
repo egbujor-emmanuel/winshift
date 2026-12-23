@@ -1,0 +1,62 @@
+TAP version 13
+not ok 1 - trash file
+  ---
+    name: AssertionError
+    assertion: t.false()
+    details:
+      'Value is not `false`:': 'true'
+    message: ''
+    at: >-
+      ExecutionContext.false
+      (file:///C:/ws-sonar4/.winshift/patients/trash-cli/node_modules/ava/lib/assert.js:732:15)
+  ...
+not ok 2 - ignore rm flags
+  ---
+    name: AssertionError
+    assertion: t.false()
+    details:
+      'Value is not `false`:': 'true'
+    message: ''
+    at: >-
+      ExecutionContext.false
+      (file:///C:/ws-sonar4/.winshift/patients/trash-cli/node_modules/ava/lib/assert.js:732:15)
+  ...
+not ok 3 - dotfiles are not matched without dot flag
+  ---
+    name: AssertionError
+    assertion: t.false()
+    details:
+      'Value is not `false`:': 'true'
+    message: ''
+    at: >-
+      ExecutionContext.false
+      (file:///C:/ws-sonar4/.winshift/patients/trash-cli/node_modules/ava/lib/assert.js:732:15)
+  ...
+not ok 4 - verbose mode
+  ---
+    name: AssertionError
+    assertion: t.false()
+    details:
+      'Value is not `false`:': 'true'
+    message: ''
+    at: >-
+      ExecutionContext.false
+      (file:///C:/ws-sonar4/.winshift/patients/trash-cli/node_modules/ava/lib/assert.js:732:15)
+  ...
+not ok 5 - dot flag matches dotfiles
+  ---
+    name: AssertionError
+    assertion: t.false()
+    details:
+      'Value is not `false`:': 'true'
+    message: ''
+    at: >-
+      ExecutionContext.false
+      (file:///C:/ws-sonar4/.winshift/patients/trash-cli/node_modules/ava/lib/assert.js:732:15)
+  ...
+
+1..5
+# tests 5
+# pass 0
+# fail 5
+
