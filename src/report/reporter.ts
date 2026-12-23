@@ -45,7 +45,7 @@ export interface ReporterInput {
 }
 
 export type ReporterResult =
-  | { ok: true; url: string; number: number; fork: string; created: boolean }
+  | { ok: true; url: string; number: number; fork: string; created: boolean; updated: boolean; updateError?: string }
   | { ok: false; step: string; detail: string };
 
 /** Refuse anything but a fork the authenticated user owns, and the upstream repository itself. */
@@ -98,19 +98,39 @@ function pullOf(value: unknown): { url: string; number: number } | undefined {
   return { url: value.html_url, number: value.number as number };
 }
 
-/** The open pull request from our branch, or a new draft. */
-async function pullStep(input: ReporterInput, fork: ReporterFork): Promise<{ url: string; number: number; created: boolean }> {
+type PullOutcome = {
+  url: string;
+  number: number;
+  created: boolean;
+  updated: boolean;
+  updateError?: string;
+};
+
+/** Bring an open pull request's title and body up to the head just pushed; the draft state is left alone. A failure is reported, never thrown. */
+async function updatePull(input: ReporterInput, fork: ReporterFork, known: { url: string; number: number }): Promise<PullOutcome> {
+  try {
+    const { title, body } = await input.compose(fork);
+    const patched = await input.client.json('PATCH', `/repos/${fork.fullName}/pulls/${known.number}`, { title, body });
+    if (patched.ok) return { ...known, created: false, updated: true };
+    return { ...known, created: false, updated: false, updateError: `${patched.kind}: ${patched.detail}` };
+  } catch (error) {
+    return { ...known, created: false, updated: false, updateError: `compose: ${error instanceof Error ? error.message : String(error)}` };
+  }
+}
+
+/** The open pull request from our branch (its description refreshed), or a new draft. */
+async function pullStep(input: ReporterInput, fork: ReporterFork): Promise<PullOutcome> {
   const path = `/repos/${fork.fullName}/pulls`;
   const open = await input.client.json('GET', `${path}?state=open&head=${encodeURIComponent(`${fork.login}:${input.branch}`)}`);
   if (!open.ok) return fail(`listing pull requests: ${open.kind}: ${open.detail}`);
   const existing = Array.isArray(open.value) ? open.value.find((item) => isObject(item) && isObject(item.head) && item.head.ref === input.branch) : undefined;
   const known = pullOf(existing);
-  if (known !== undefined) return { ...known, created: false };
+  if (known !== undefined) return updatePull(input, fork, known);
   const { title, body } = await input.compose(fork);
   const made = await input.client.json('POST', path, { title, body, head: input.branch, base: fork.defaultBranch, draft: true });
   if (!made.ok) return fail(`opening the pull request: ${made.kind}: ${made.detail}`);
   const pull = pullOf(made.value);
-  return pull === undefined ? fail('the pull request answer has no html_url and number') : { ...pull, created: true };
+  return pull === undefined ? fail('the pull request answer has no html_url and number') : { ...pull, created: true, updated: false };
 }
 
 function forkOf(prior: Readonly<Record<string, JsonValue>>): ReporterFork {
@@ -148,5 +168,6 @@ export async function openDraftPr(input: ReporterInput): Promise<ReporterResult>
   const fork = receipt.steps.find((step) => step.stepId === 'fork')?.result;
   const pull = receipt.steps.find((step) => step.stepId === 'pull')?.result;
   if (!isObject(fork) || !isObject(pull) || typeof fork.fullName !== 'string' || typeof pull.url !== 'string' || typeof pull.number !== 'number') return { ok: false, step: 'journal', detail: 'the journal holds no usable pull request result' };
-  return { ok: true, url: pull.url, number: pull.number, fork: fork.fullName, created: pull.created === true };
+  const updateError = typeof pull.updateError === 'string' ? { updateError: pull.updateError } : {};
+  return { ok: true, url: pull.url, number: pull.number, fork: fork.fullName, created: pull.created === true, updated: pull.updated === true, ...updateError };
 }

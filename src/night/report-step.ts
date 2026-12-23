@@ -84,7 +84,7 @@ async function reportCluster(ctx: PatientCtx, cluster: Cluster, outcome: Accepte
     ...(github.fork === undefined ? {} : { fork: github.fork }),
   });
   if (!result.ok) throw new Error(`the Reporter failed at ${result.step}: ${result.detail}`);
-  config.log.event('pr.opened', { repo: patient.upstream, clusterId: cluster.id, url: result.url, number: result.number, fork: result.fork, branch, draft: true, created: result.created });
+  config.log.event('pr.opened', { repo: patient.upstream, clusterId: cluster.id, url: result.url, number: result.number, fork: result.fork, branch, draft: true, created: result.created, updated: result.updated, ...(result.updateError === undefined ? {} : { updateError: result.updateError }) });
   await ctx.store.write(`pr-${cluster.id}`, { url: result.url, number: result.number, fork: result.fork });
 }
 

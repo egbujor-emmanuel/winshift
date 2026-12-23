@@ -7,6 +7,7 @@ import { buildPrBody, inline, prTitle } from '../../src/report/pr-body.ts';
 import { assertOwnFork, openDraftPr } from '../../src/report/reporter.ts';
 import type { ReporterInput } from '../../src/report/reporter.ts';
 import { createGithubClient } from '../../src/witness/github.ts';
+import type { ApiResult, GithubClient } from '../../src/witness/github.ts';
 import { git } from '../../src/witness/git.ts';
 import { makeRepos } from '../witness/repo.ts';
 import { startFakeGithub } from '../witness/server.ts';
@@ -63,6 +64,77 @@ test('opens one draft pull request on the fork, pushes the branch, and a second 
   assert.equal(fake.server.seen.filter((seen) => seen.method === 'POST' && seen.url.includes('/pulls')).length, 1);
   assert.equal(fake.server.seen.every((seen) => !/merge/.test(seen.url)), true, 'nothing is ever merged');
   assert.equal(fake.server.seen.some((seen) => seen.url.includes('/repos/upstream-owner/')), false, 'the upstream repository is never called');
+});
+
+interface Patched {
+  path: string;
+  body: unknown;
+}
+
+/** The real client with PATCH answered locally (the fake GitHub has no such route): `answer` is the reply, every PATCH is recorded. */
+function withPatch(client: GithubClient, answer: ApiResult<unknown>): { client: GithubClient; patches: Patched[] } {
+  const patches: Patched[] = [];
+  const wrapped: GithubClient = {
+    baseUrl: client.baseUrl,
+    download: (path, maxBytes) => client.download(path, maxBytes),
+    json: async (method, path, body) => {
+      if (method !== 'PATCH') return client.json(method, path, body);
+      patches.push({ path, body });
+      return answer;
+    },
+  };
+  return { client: wrapped, patches };
+}
+
+const posts = (fake: Awaited<ReturnType<typeof setup>>['fake']) => fake.server.seen.filter((seen) => seen.method === 'POST' && seen.url.includes('/pulls')).length;
+
+test('an open pull request gets the title and body of the head just pushed, and stays a draft', async () => {
+  const { fake, input } = await setup();
+  const first = await openDraftPr(input);
+  assert.ok(first.ok && first.created && !first.updated, JSON.stringify(first));
+  const patching = withPatch(input.client, { ok: true, status: 200, value: {} });
+  const next = await openDraftPr({ ...input, client: patching.client, epochId: 'night-2', compose: async (fork) => ({ title: 'fix: newer', body: `newer on ${fork.fullName}` }) });
+  assert.ok(next.ok, JSON.stringify(next));
+  assert.equal(next.created, false);
+  assert.equal(next.updated, true);
+  assert.equal(next.updateError, undefined);
+  assert.equal(next.number, first.number);
+  assert.deepEqual(patching.patches, [{ path: `/repos/bot/widgets/pulls/${first.number}`, body: { title: 'fix: newer', body: 'newer on bot/widgets' } }]);
+  assert.equal(posts(fake), 1, 'no second pull request');
+  assert.equal(fake.state.pulls[0]?.draft, true);
+});
+
+test('a failed description update is reported, never thrown, and opens no second pull request', async () => {
+  const { fake, input } = await setup();
+  await openDraftPr(input);
+  const patching = withPatch(input.client, { ok: false, kind: 'http', status: 422, detail: 'Validation Failed' });
+  const next = await openDraftPr({ ...input, client: patching.client, epochId: 'night-2' });
+  assert.ok(next.ok, JSON.stringify(next));
+  assert.equal(next.created, false);
+  assert.equal(next.updated, false);
+  assert.equal(next.updateError, 'http: Validation Failed');
+  assert.equal(patching.patches.length, 1);
+  assert.equal(posts(fake), 1);
+});
+
+test('a compose that throws on an open pull request is a failed update, not a failed night', async () => {
+  const { input } = await setup();
+  await openDraftPr(input);
+  const patching = withPatch(input.client, { ok: true, status: 200, value: {} });
+  const next = await openDraftPr({ ...input, client: patching.client, epochId: 'night-2', compose: async () => { throw new Error('no evidence'); } });
+  assert.ok(next.ok, JSON.stringify(next));
+  assert.equal(next.updated, false);
+  assert.equal(next.updateError, 'compose: no evidence');
+  assert.equal(patching.patches.length, 0);
+});
+
+test('with no open pull request one POST opens it and nothing is patched', async () => {
+  const { fake, input } = await setup();
+  const patching = withPatch(input.client, { ok: true, status: 200, value: {} });
+  const first = await openDraftPr({ ...input, client: patching.client });
+  assert.ok(first.ok && first.created && !first.updated, JSON.stringify(first));
+  assert.equal(posts(fake), 1);
+  assert.equal(patching.patches.length, 0);
 });
 
 test('a branch that moved off the accepted head is not pushed', async () => {
